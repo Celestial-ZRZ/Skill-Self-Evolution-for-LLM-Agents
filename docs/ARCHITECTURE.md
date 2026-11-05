@@ -1,6 +1,6 @@
 # 系统架构（规划版）
 
-> TASK 001 已通过官方 `AlfredTWEnv` 验证文本交互。入口见 [环境冒烟测试](../tests/test_alfworld_smoke.py)。下列项目模块仍处于设计阶段。
+> TASK 001 已通过官方 `AlfredTWEnv` 验证文本交互。S4 在阶段分支实现，当前测试记录见 [TASK 002](TASKS/002-S4-AGENT-LOOP.md)。
 
 ## 1. 目标
 
@@ -66,6 +66,10 @@ Environment Adapter                  │
 | `game_id` / `task_type` | 可选 | 可稳定识别关卡及进行任务类型分析的元数据 |
 
 一次任务可执行多次：`task_id` 稳定，**每次尝试分配新的 `run_id`**。测试任务不得用于构建 Skill 或优化门控。
+
+S4 的 `skillevo.contracts.TaskSpec` 是可独立解析的 Pydantic 类型。`AlfworldEnvironment.task_spec(task_text, seed)` 从单个训练 trial 的目录生成 `alfworld:<数据版本>/train/<任务类型及场景>/<trial>`，校验实际训练池路径。`reset(task)` 核对真实 gamefile 与初始观察中的目标。预先声明目标文本使 reset 失败时仍可识别所尝试的任务。
+
+`skillevo.environment.TaskEnvironment` 提供 `reset(task)`、`step(action)` 与 `close()`。前两者返回 `Observation(text, admissible_actions, done, won, truncated, score)`。当前 S3 的 TextWorld Limit 包装器把达到步数上限合并到 done 中。适配器按真实执行步数与原生上限识别未取胜的限步终止，保留原始 done/won。
 
 ### 5.2 `StepRecord`：执行轨迹中的一次决策/动作
 

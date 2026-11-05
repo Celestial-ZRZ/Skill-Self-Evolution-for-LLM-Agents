@@ -1,12 +1,12 @@
 # TASK 002 — S4 无 Skill Agent Loop 与执行日志
 
-> **状态：Ready**。2026-11-06 项目负责人批准现有 T4.1–T4.4 范围与验收标准，先用 Mock 和 S3 训练关卡开发验证。
+> **状态：In Progress**。2026-11-06 项目负责人批准现有 T4.1–T4.4 范围与验收标准，先用 Mock 和 S3 训练关卡开发验证。
 
 ## 1. 基本信息（负责人确认）
 
 - 对应阶段：S4
 - 主负责人：赵睿哲
-- 推荐分支：`feat/s4-agent-loop`
+- 实施分支：`feat/s4-agent-loop`，基于本地 `main@16b26e4`，范围批准记录为 `95e8508`。仓库未配置远端。
 - 前置依赖：TASK 001（S0–S3）已验收；以最新 `main` 的真实代码为准。
 - 范围批准：2026-11-06 由项目负责人确认从 `Draft` 转为 `Ready`。本次授权本地实现、测试和提交。真实模型调用另行批准。
 - 付费 API 调用：单独确认预算后方可执行。
@@ -84,7 +84,7 @@ S3 的演示轨迹回放仅说明环境可用，不能用它替代模型自主�
 
 | 子任务 | 状态 | 关键实现 / 验证 | Commit |
 |---|---|---|---|
-| T4.1 环境适配 | 未开始 |  |  |
+| T4.1 环境适配 | 已实现并本地验证 | 复用 S3 配置和原生环境。稳定训练任务 ID、目标校验、合法动作、原生限步及重复 reset 通过测试。 | 本子任务提交 |
 | T4.2 LLM Client | 未开始 |  |  |
 | T4.3 Agent Loop | 未开始 |  |  |
 | T4.4 日志与验证 | 未开始 |  |  |
@@ -94,6 +94,7 @@ S3 的演示轨迹回放仅说明环境可用，不能用它替代模型自主�
 | 测试命令或方法 | 结果 | 说明 |
 |---|---|---|
 | `docker compose run --rm --pull never -T app python -m unittest discover -s tests -p test_alfworld_smoke.py -v` | 2 项通过 | 开工前复验，Linux x86_64，成功与限步终止。保留 TextWorld 的已知 ResourceWarning。 |
+| `docker compose run --rm -T app python -m unittest discover -s tests -v`（T4.1） | 6 项通过 | 2 项 S3 回归、4 项协议与适配器测试。 |
 | Mock Agent tests | 未执行 | 完成后填写 |
 | 真实 API 小规模验证 | 未执行，需授权 | 完成后填写 |
 
