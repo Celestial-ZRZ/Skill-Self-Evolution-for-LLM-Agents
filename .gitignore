@@ -1,0 +1,41 @@
+# 本地环境变量 / 密钥
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 下载数据、运行日志和大体积生成结果
+data/alfworld/
+.cache/
+.cache-*/
+logs/
+outputs/
+artifacts/
+checkpoints/
+*.vhdx
+
+# 常见本地临时文件
+*.log
+*.tmp
+*.bak
