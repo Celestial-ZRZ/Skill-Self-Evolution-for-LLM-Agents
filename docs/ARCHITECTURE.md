@@ -98,6 +98,12 @@ S4 的 `skillevo.contracts.TaskSpec` 是可独立解析的 Pydantic 类型。`Al
 
 S4 至少支持 `mode=no_skill`；S5/S6 在**不改变核心 Agent Loop**的前提下启用其余模式。环境反馈中的 `won` / 真实终止信息用于判断成功；`termination_reason` 必须区分 `success`、`environment_failure`、`step_limit`、`invalid_action`、`model_error`、`environment_error` 等实际原因（具体枚举在 S4 测试中冻结）。
 
+阶段分支上的 `skillevo.agent.AgentLoop(environment, client, *, max_steps)` 接受可替换的环境与客户端。`run_task(task, context=None)` 返回 `skillevo.contracts.TaskRun`。提示协议 `s4-actions-json-v1` 使用当前任务、初始与当前观察、合法动作、同一 run 的动作及反馈。模型须返回一个形如 `{"action":"look"}` 的 JSON 对象。每个决策最多调用一次模型，格式或合法性检查失败立即结束该次尝试。
+
+`schema_version="1.0"`。决策下标从 0 开始，`result.step_count == len(steps)` 包括失败的决策。收到环境反馈才填写 `action/observation_after/done/won/score`。发出合法动作后环境抛错时，`attempted_action` 保留发出的命令。初始化失败仍保留 TaskSpec、run_id 和结构化错误，初始观察为空。客户端返回的模型 ID 按步记录，顶层保留请求 ID 及最近一次已知响应 ID。Token 缺失用 null，部分用量可在单步中读取。
+
+正常终止有 `success`、`environment_failure`、`step_limit`。异常终止有 `invalid_output`（JSON 格式）、`invalid_action`（动作不在合法列表）、`model_error`（如 timeout、HTTP 错误）、`environment_error`（如 reset/step 失败）。关闭环境若抛错，单列 `cleanup_error`，保留已观察到的任务结果。
+
 一个便于 S5 消费的示意结构：
 
 ```json
@@ -157,6 +163,8 @@ def run_task(task: TaskSpec, context: InjectedContext | None = None) -> TaskRun:
 ```
 
 `InjectedContext` 建议包含：`content`（提供给模型的文字）、`source`（如 `skill_library`）、`skill_snapshot_id`、`skill_ids`。S4 无 Skill 模式传 `None`，并在 `TaskRun` 中记录未注入；S5 使用冻结库检索后构建上下文；S6 复用同一接口。Python 函数形式可根据项目工程实现调整，**上下文可选、来源可追溯、核心循环不依赖技能库**这三项语义不可省略。
+
+已实现的 `skillevo.contracts.InjectedContext` 接受上述四个字段，可选 `mode` 默认为 `static_skill`，也支持 `dynamic_skill`。调用方负责构造上下文。循环仅将 content 加入本次用户消息，并记录 source、快照和 Skill ID。默认 CLI 始终传入 None。接口测试使用合成文本验证注入以及不同运行间的隔离。
 
 ### 5.5 `Experience` / `Skill` / `SkillSnapshot`（S5 实现）
 

@@ -12,6 +12,12 @@ docker compose run --rm app python scripts/fetch_alfworld_smoke.py
 docker compose run --rm app python -m unittest discover -s tests -v
 ```
 
+S4 阶段分支可使用 Mock 客户端在同一训练样本中执行无 Skill 循环。默认配置上限为 4 步，退出时打印 run_id、成功标志、终止原因和决策数。
+
+```sh
+docker compose run --rm -T app python -m skillevo.baseline --config configs/s4-baseline.yaml
+```
+
 ## 已选定的第一阶段方案
 
 | 项目 | 方案 | 备注 |

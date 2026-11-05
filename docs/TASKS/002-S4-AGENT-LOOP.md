@@ -85,8 +85,8 @@ S3 的演示轨迹回放仅说明环境可用，不能用它替代模型自主�
 | 子任务 | 状态 | 关键实现 / 验证 | Commit |
 |---|---|---|---|
 | T4.1 环境适配 | 已实现并本地验证 | 复用 S3 配置和原生环境。稳定训练任务 ID、目标校验、合法动作、原生限步及重复 reset 通过测试。 | `905d355` |
-| T4.2 LLM Client | 已实现并离线验证 | 可替换协议、确定性 Mock、DeepSeek 请求与响应解析、超时和脱敏错误。 | 本子任务提交 |
-| T4.3 Agent Loop | 未开始 |  |  |
+| T4.2 LLM Client | 已实现并离线验证 | 可替换协议、确定性 Mock、DeepSeek 请求与响应解析、超时和脱敏错误。 | `65380fe` |
+| T4.3 Agent Loop | 已实现并离线验证 | 无 Skill 默认入口、可选上下文、合法动作校验、真实终止反馈和异常轨迹。训练关卡在 4 步上限结束。 | 本子任务提交 |
 | T4.4 日志与验证 | 未开始 |  |  |
 
 ### 测试记录
@@ -96,7 +96,8 @@ S3 的演示轨迹回放仅说明环境可用，不能用它替代模型自主�
 | `docker compose run --rm --pull never -T app python -m unittest discover -s tests -p test_alfworld_smoke.py -v` | 2 项通过 | 开工前复验，Linux x86_64，成功与限步终止。保留 TextWorld 的已知 ResourceWarning。 |
 | `docker compose run --rm -T app python -m unittest discover -s tests -v`（T4.1） | 6 项通过 | 2 项 S3 回归、4 项协议与适配器测试。 |
 | `docker compose run --rm -T app python -m unittest discover -s tests -p test_s4_llm.py -v` | 6 项通过 | 本地 MockTransport 核对请求、实际响应模型 ID、用量、超时、429、协议错误和缺密钥路径。 |
-| Mock Agent tests | 未执行 | 完成后填写 |
+| 禁网 Compose 容器内 `python -m unittest discover -s tests -v`（T4.3） | 22 项通过 | 包括已有 S3、环境、客户端测试，以及 8 项循环和 2 项命令行测试。 |
+| `python -m skillevo.baseline --config configs/s4-baseline.yaml` | 禁网运行通过 | Mock + 真实 ALFWorld train。run_id `a0e222b5-97b7-43b8-803d-883e271bcaeb`，4 次决策，`success=false, termination_reason=step_limit`。 |
 | 真实 API 小规模验证 | 未执行，需授权 | 完成后填写 |
 
 ### 风险、阻塞与未决事项

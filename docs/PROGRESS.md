@@ -10,8 +10,8 @@
 - Docker Desktop 与 WSL：Docker Desktop 4.98.0 已运行，WSL2 Linux 容器验证通过。
 - Docker 容器环境：`app` 服务通过构建与启动检查，Python 3.11.18。
 - ALFWorld Text-only：0.4.2，TextWorld 1.7.0。真实训练关卡的成功与限步终止均已验证。
-- Agent Loop：未开发。
-- DeepSeek API：尚未接入。
+- Agent Loop：无 Skill 主循环已在 Mock 和真实训练关卡上离线运行。
+- DeepSeek API：客户端已实现，HTTP 协议经过本地模拟验证。真实请求待单独授权。
 - TASK 002 已获项目负责人批准，按 T4.1–T4.4 实施。范围包括 Mock 与本地训练关卡，付费 API 验证另行授权。
 - 任务管理：S4 赵睿哲、S5 蒋豪、S6 李子坤。S5/S6 为草案，S7/S8 仅保留 ROADMAP 目标。
 
@@ -60,6 +60,7 @@
 
 - 项目负责人已批准 TASK 002 原范围，Ready 记录为 `95e8508`。T4.1 复用了 S3 的镜像、训练样本与环境配置。Docker 内 6 项测试通过。
 - T4.2 客户端使用统一的 `complete(messages)` 协议。Mock 默认根据当前合法动作列表返回第一项。DeepSeek 的请求、响应、用量和异常经过 6 项离线测试。真实服务调用待单独批准。
+- T4.3 运行入口为 `python -m skillevo.baseline`，默认使用 Mock。真实训练关卡在第 4 步限步退出。禁网容器内 22 项测试通过。
 
 ### S0 初始文档准备
 

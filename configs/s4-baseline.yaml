@@ -1,0 +1,8 @@
+experiment_id: s4-offline-smoke
+environment_config: configs/alfworld-smoke.yaml
+# Goal observed on reset of this specific S3 training trial.
+task_text: put a alarmclock in desk.
+seed: 0
+max_steps: 4
+model:
+  provider: mock
