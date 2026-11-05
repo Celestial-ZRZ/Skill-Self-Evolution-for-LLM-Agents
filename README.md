@@ -40,25 +40,16 @@
 - 实验设计：[`docs/EXPERIMENT_PLAN.md`](docs/EXPERIMENT_PLAN.md)。
 - 团队协作：[`docs/TEAM_WORKFLOW.md`](docs/TEAM_WORKFLOW.md)。
 
-## 全新仓库的第一次本地提交
+## 仓库结构
 
-只在**确认当前目录确实不是 Git 仓库**时运行 `git init -b main`。如已经存在 `.git`，**不要删除或重新初始化**，先检查 `git status` 与 `git log`。
-
-在仓库根目录（各成员自行选择本地克隆位置）运行：
-
-```powershell
-# 仅当此前未初始化过 Git 时执行
-# git init -b main
-
-git status
-git add .gitattributes .editorconfig .gitignore .env.example AGENTS.md README.md docs/
-git diff --cached --check
-git diff --cached --stat
-git commit -m "chore：初始化项目文档与协作规范"
-git status
+```text
+src/skillevo/   Python 包
+configs/        共享配置
+tests/          环境验收与测试
+experiments/    实验定义
+data/           本地数据，内容由 Git 忽略
+docs/           任务说明、设计和验证记录
 ```
-
-如 `git commit` 提示未配置 Git 用户名/邮箱，应由使用者按自己的账号配置，Agent 不得伪造身份。**不自动 Push**。
 
 ## 后续开发
 

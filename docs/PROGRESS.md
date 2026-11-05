@@ -4,7 +4,7 @@
 
 ## 当前阶段
 
-- 阶段：S0、S1 已验收，下一项为 TASK 001 的 T1 项目结构。
+- 阶段：S0、S1 和 TASK 001 的 T1 项目结构已验收。下一项为 S2 Docker / Python 环境。
 - 仓库根目录：以当前开发者本地 Git clone 为准；无固定绝对路径。
 - Git 分支：`main`，初始文档提交为 `5b9b4b3`。当前提交可用 `git log -1 --oneline` 查看。
 - Docker Desktop 与 WSL：Docker Desktop 4.98.0 已运行，WSL2 Linux 容器验证通过。
@@ -51,6 +51,13 @@
 - `docker run --rm --pull=never --network none hello-world` 使用本地镜像，输出 `Hello from Docker!`，退出码 0。
 - 宿主机 `python --version` 为 3.13.5。项目 Python 版本以 S2 的容器实测为准。
 - 首次在受限沙箱内查询 Docker 命名管道和 WSL 列表遇到访问拒绝。获得只读访问后，同一引擎与发行版查询成功。
+- 本地提交：`2594745`。
+
+### 2026-11-05 — T1 项目结构与版本控制
+
+- 建立 `src/skillevo/`、`configs/`、`tests/`、`experiments/`、`data/`，README 记录各目录用途。
+- 从仓库根目录运行 `python -B -c "import sys; sys.path.insert(0, 'src'); import skillevo"`，包导入通过。
+- `git check-ignore` 验证本地密钥、下载数据和缓存均被忽略，共享的 `.env.example` 和数据目录占位文件可跟踪。`git check-attr eol` 确认 Python、Markdown、Compose 和 Dockerfile 均使用 LF。
 
 ## 每次阶段性交付记录模板
 

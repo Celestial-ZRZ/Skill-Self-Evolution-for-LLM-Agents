@@ -1,5 +1,7 @@
 # 共享仓库统一使用 LF，避免跨 Windows/Linux 无意义 diff
 * text=auto
+.gitattributes text eol=lf
+.gitignore text eol=lf
 *.md text eol=lf
 *.py text eol=lf
 *.json text eol=lf

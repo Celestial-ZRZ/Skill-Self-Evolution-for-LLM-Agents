@@ -26,7 +26,8 @@ dist/
 Thumbs.db
 
 # 下载数据、运行日志和大体积生成结果
-data/alfworld/
+data/*
+!data/.gitkeep
 .cache/
 .cache-*/
 logs/
