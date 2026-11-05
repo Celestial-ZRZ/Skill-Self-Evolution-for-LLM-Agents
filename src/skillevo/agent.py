@@ -1,14 +1,13 @@
 """A single-task decision loop. All success signals come from the environment."""
 
 import json
+from collections.abc import Callable
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from pydantic import ValidationError
-
 from skillevo.contracts import (
     Execution, FailureReason, InjectedContext, NonEmptyText, Record, RunError, RunModel,
-    RunResult, RunTrace, StepRecord, TaskRun, TaskSpec, TerminationReason, TokenUsage,
+    RunTrace, StepRecord, TaskRun, TaskSpec,
 )
 from skillevo.environment import Observation, TaskEnvironment
 from skillevo.llm import Completion, LLMClient, Message, ModelCallError
@@ -23,6 +22,13 @@ SYSTEM = (
 
 class ActionReply(Record):
     action: NonEmptyText
+
+
+def unique_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("Duplicate JSON field")
+    return fields
 
 
 def decision_messages(trace: RunTrace, state: Observation, context: InjectedContext | None) -> tuple[Message, ...]:
@@ -40,26 +46,6 @@ def decision_messages(trace: RunTrace, state: Observation, context: InjectedCont
     )
 
 
-def total_usage(steps: tuple[StepRecord, ...]) -> TokenUsage | None:
-    calls = [s.usage for s in steps if not (s.error and s.error.code == "no_admissible_actions")]
-    if not any(usage is not None for usage in calls):
-        return None
-
-    def total(field: str) -> int | None:
-        counts = [getattr(usage, field, None) for usage in calls]
-        return sum(counts) if None not in counts else None
-
-    return TokenUsage(input_tokens=total("input_tokens"), output_tokens=total("output_tokens"))
-
-
-def finish_run(trace: RunTrace, reason: TerminationReason, error: RunError | None = None) -> TaskRun:
-    return TaskRun(
-        **trace.model_dump(), finished_at=datetime.now(timezone.utc), usage=total_usage(trace.steps),
-        result=RunResult(success=reason == "success", termination_reason=reason,
-                         step_count=len(trace.steps), error=error),
-    )
-
-
 class AgentLoop:
     def __init__(self, environment: TaskEnvironment, client: LLMClient, *, max_steps: int,
                  experiment_id: str = "s4-debug", environment_version: str | None = None,
@@ -71,7 +57,10 @@ class AgentLoop:
         self.environment_version = environment_version
         self.code_revision = code_revision
 
-    def run_task(self, task: TaskSpec, context: InjectedContext | None = None) -> TaskRun:
+    def run_task(
+        self, task: TaskSpec, context: InjectedContext | None = None, *,
+        on_checkpoint: Callable[[RunTrace], None] | None = None,
+    ) -> TaskRun:
         info = self.client.description
         trace = RunTrace(
             schema_version="1.0", run_id=uuid4(), experiment_id=self.experiment_id, task=task,
@@ -85,43 +74,58 @@ class AgentLoop:
         )
         cleanup_error = None
         try:
-            run = self._execute(trace, context)
+            if on_checkpoint:
+                on_checkpoint(trace)
+            run = self._execute(trace, context, on_checkpoint)
+            if on_checkpoint:
+                on_checkpoint(run)
         finally:
             try:
                 self.environment.close()
             except Exception:
                 cleanup_error = RunError(category="environment_error", code="close_failed")
-        return run.model_copy(update={"cleanup_error": cleanup_error})
+        if cleanup_error is not None:
+            run = run.model_copy(update={"cleanup_error": cleanup_error})
+            if on_checkpoint:
+                on_checkpoint(run)
+        return run
 
-    def _execute(self, trace: RunTrace, context: InjectedContext | None) -> TaskRun:
+    def _execute(
+        self, trace: RunTrace, context: InjectedContext | None,
+        on_checkpoint: Callable[[RunTrace], None] | None,
+    ) -> TaskRun:
         try:
             state = self.environment.reset(trace.task)
         except Exception:
             error = RunError(category="environment_error", code="reset_failed")
-            return finish_run(trace, error.category, error)
+            return TaskRun.finish(trace, error.category, error)
         trace = trace.model_copy(update={
             "initial_observation": state.text, "initial_done": state.done, "initial_won": state.won,
+            "initial_truncated": state.truncated,
         })
         while True:
             if state.won:
-                return finish_run(trace, "success")
+                return TaskRun.finish(trace, "success")
             if state.done:
-                return finish_run(trace, "step_limit" if state.truncated else "environment_failure")
+                return TaskRun.finish(trace, "step_limit" if state.truncated else "environment_failure")
             if len(trace.steps) >= self.max_steps:
-                return finish_run(trace, "step_limit")
+                return TaskRun.finish(trace, "step_limit")
 
+            if on_checkpoint:
+                on_checkpoint(trace)
             step, next_state = self._step(trace, state, context)
             model = trace.model
             if step.response_model_id is not None:
                 model = model.model_copy(update={"model_id": step.response_model_id})
             trace = trace.model_copy(update={"steps": (*trace.steps, step), "model": model})
             if step.error is not None:
-                return finish_run(trace, step.error.category, step.error)
+                return TaskRun.finish(trace, step.error.category, step.error)
             assert next_state is not None
             state = next_state
 
-    def _step(self, trace: RunTrace, state: Observation, context: InjectedContext | None
-              ) -> tuple[StepRecord, Observation | None]:
+    def _step(
+        self, trace: RunTrace, state: Observation, context: InjectedContext | None,
+    ) -> tuple[StepRecord, Observation | None]:
         fields = {"step_index": len(trace.steps), "observation_before": state.text,
                   "admissible_actions": state.admissible_actions}
 
@@ -147,8 +151,9 @@ class AgentLoop:
         if reply.finish_reason != "stop":
             return failed("model_error", "incomplete_response")
         try:
-            action = ActionReply.model_validate_json(reply.content).action
-        except ValidationError:
+            data = json.loads(reply.content, object_pairs_hook=unique_fields)
+            action = ActionReply.model_validate(data).action
+        except (ValueError, RecursionError):
             return failed("invalid_output", "invalid_action_json")
         if action not in state.admissible_actions:
             return failed("invalid_action", "action_not_admissible")

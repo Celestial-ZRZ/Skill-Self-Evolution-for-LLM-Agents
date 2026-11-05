@@ -86,8 +86,8 @@ S3 的演示轨迹回放仅说明环境可用，不能用它替代模型自主�
 |---|---|---|---|
 | T4.1 环境适配 | 已实现并本地验证 | 复用 S3 配置和原生环境。稳定训练任务 ID、目标校验、合法动作、原生限步及重复 reset 通过测试。 | `905d355` |
 | T4.2 LLM Client | 已实现并离线验证 | 可替换协议、确定性 Mock、DeepSeek 请求与响应解析、超时和脱敏错误。 | `65380fe` |
-| T4.3 Agent Loop | 已实现并离线验证 | 无 Skill 默认入口、可选上下文、合法动作校验、真实终止反馈和异常轨迹。训练关卡在 4 步上限结束。 | 本子任务提交 |
-| T4.4 日志与验证 | 未开始 |  |  |
+| T4.3 Agent Loop | 已实现并离线验证 | 无 Skill 默认入口、可选上下文、合法动作校验、真实终止反馈和异常轨迹。训练关卡在 4 步上限结束。 | `2820c3e` |
+| T4.4 日志与验证 | 离线部分已实现并验证，真实调用待授权 | 每次尝试各写一条可验证的 JSONL，错误轨迹和检查点可恢复。提供 S5 Reader、禁网 Compose 配置及真实模型验收步骤。 | 见本次实现提交 |
 
 ### 测试记录
 
@@ -98,13 +98,22 @@ S3 的演示轨迹回放仅说明环境可用，不能用它替代模型自主�
 | `docker compose run --rm -T app python -m unittest discover -s tests -p test_s4_llm.py -v` | 6 项通过 | 本地 MockTransport 核对请求、实际响应模型 ID、用量、超时、429、协议错误和缺密钥路径。 |
 | 禁网 Compose 容器内 `python -m unittest discover -s tests -v`（T4.3） | 22 项通过 | 包括已有 S3、环境、客户端测试，以及 8 项循环和 2 项命令行测试。 |
 | `python -m skillevo.baseline --config configs/s4-baseline.yaml` | 禁网运行通过 | Mock + 真实 ALFWorld train。run_id `a0e222b5-97b7-43b8-803d-883e271bcaeb`，4 次决策，`success=false, termination_reason=step_limit`。 |
-| 真实 API 小规模验证 | 未执行，需授权 | 完成后填写 |
+| `docker compose -f docker-compose.yml -f docker-compose.offline.yml run --rm --pull never -T app python -m unittest discover -s tests -v`（T4.4） | 33 项通过 | 2 项 S3、4 项环境、7 项客户端、8 项循环、3 项 CLI、9 项日志。成功/环境失败/模型错误三类测试轨迹均可逐行读取。 |
+| 独立 Python 进程读取及中断恢复 | 通过，包含在上述 33 项内 | 读取过程只需公共契约。活跃进程受锁保护。中断保留已确认前缀，终局已写入时保留终局，多次恢复返回同一 run。 |
+| 真实配置经 HTTP MockTransport 执行 CLI | 禁网通过 | 在 S3 真实训练关卡上用模拟响应完成 2 次请求的解析与落盘，确认请求模型与响应模型区分、逐步和总用量一致。 |
+| 真实 DeepSeek 单关卡 | 未执行 | 等待项目负责人配置 Key、选择模型并单独批准预算。[真实模型验收命令与判断依据](../ENVIRONMENT.md#7-s4-离线运行与真实模型验收) |
+
+### S5 可使用的接口
+
+- `skillevo.contracts` 提供 `TaskSpec`、`StepRecord`、`TaskRun` 和 `InjectedContext`。`TaskRun.model_json_schema()` 可导出版本 1.0 的字段定义。
+- `skillevo.runlog.read_task_runs(path)` 逐行返回已验证的 `TaskRun`。用 `run.run_id` 标识一次执行，`run.task.task_id` 关联同一底层关卡，`run.task.dataset_split` 区分数据用途。
+- `AgentLoop.run_task(task, context=None)` 返回内存轨迹。`run_logged_task(loop, task, output_dir, context=None)` 同时写 JSONL。S5 可传含文本、来源、快照及 Skill ID 的 `InjectedContext`。调用示例和错误语义见[架构第 5 节](../ARCHITECTURE.md#5-s4--s5--s6-责任边界)。
 
 ### 风险、阻塞与未决事项
 
-- 具体基础模型 ID、默认推理模式和 API 费用预算待确认。
-- 小规模调试任务数量和可用任务范围待确定；不得提前使用保留测试任务集。
-- 公共轨迹 Schema 的核心字段已在 `ARCHITECTURE.md` 约定；S4 实现时仍需确定错误枚举、实际任务标识来源和异常/崩溃恢复方式，完成后提供解析测试。
+- 离线验证仅使用已有一个训练 trial。Mock 的成功分支在受控单元环境中验证。S3 对真实关卡的演示回放只作为环境回归。
+- 真实调用需负责人配置密钥、选择账户可用模型并确认预算。示例限制为一个训练任务、最多两次请求。正式实验的任务池和预算另行确定。
+- TextWorld 1.7.0 读取 PDDL 文件时仍报告上游 `ResourceWarning`，已有用例与 S4 用例均通过。第 6 节的阶段验收及 PR 状态由团队填写。
 
 ## 8. 最终 PR 与验收（项目负责人更新）
 
@@ -112,4 +121,4 @@ S3 的演示轨迹回放仅说明环境可用，不能用它替代模型自主�
 - 审查者：待指定
 - 验收：未开始
 - 合并记录：无
-- S5 交接：待 S4 实际完成后填写 Agent/环境接口、轨迹 Schema 和复现命令。
+- S5 交接：第 7 节已提供离线接口和复现证据。正式交接以负责人验收的合并版本为准。

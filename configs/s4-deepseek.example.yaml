@@ -1,0 +1,14 @@
+# Example limits for a separately approved live check on exactly one training task.
+experiment_id: s4-live-smoke
+environment_config: configs/alfworld-smoke.yaml
+task_text: put a alarmclock in desk.
+seed: 0
+max_steps: 2
+model:
+  provider: deepseek
+  # Resolve the approved model ID from DEEPSEEK_MODEL.
+  parameters:
+    thinking: disabled
+    temperature: 0.0
+    max_tokens: 128
+    timeout_seconds: 30.0

@@ -102,6 +102,7 @@ class LoopTest(unittest.TestCase):
 
     def test_parse_and_illegal_action_never_reach_environment(self):
         for response, reason in [('not JSON', 'invalid_output'), ('{"x":"unlock"}', 'invalid_output'),
+                                 ('{"action":"wait","action":"unlock"}', 'invalid_output'),
                                  ('{"action":"invented"}', 'invalid_action')]:
             with self.subTest(reason=reason):
                 run = self.run_with(MockClient([response]))

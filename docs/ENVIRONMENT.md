@@ -63,11 +63,30 @@ docker compose run --rm app python -m unittest discover -s tests -v
 
 冒烟测试只打开配置指定的训练关卡。它验证初始观察、每一步的合法动作和文本反馈，并分别断言 `done`（回合结束）与 `won`（任务成功）。回放关卡自带的四步演示，把闹钟放到桌上，最后得到 `score=1, done=True, won=True`。将同一关卡的步数上限设为 1，走到边桌时回合结束，得到 `score=0, done=True, won=False`。配置中的 `dqn` 供上游选择步数限制和包装器，运行命令只调用环境接口。
 
-## 7. DeepSeek API
+## 7. S4 离线运行与真实模型验收
 
-- 仓库仅提交 `.env.example`，密钥保存在本地 `.env`（已忽略）。
-- 模型名不要写死；接入时核对官方可用模型和能力：https://api-docs.deepseek.com/ 。
-- 环境初始化阶段不必调用付费 API。
+已有镜像及第 6 节训练样本时，从仓库根目录运行以下命令。离线覆盖文件将容器网络设为 `none`，`--pull never` 仅使用本地镜像。默认 Mock 无需密钥。
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.offline.yml run --rm --pull never -T app python -m skillevo.baseline
+docker compose -f docker-compose.yml -f docker-compose.offline.yml run --rm --pull never -T app python -m skillevo.runlog read logs/s4
+```
+
+日志保存于 `logs/s4/<run_id>/run.jsonl`，退出摘要给出 `log_file`。正常结束或达到限步时进程退出码为 0，任务是否成功看 `result.success`。模型、环境或清理出错时返回非零，已知错误写入同一份轨迹。离线测试与单关卡运行只使用 `train`。
+
+### 负责人授权后的 DeepSeek 单关卡验收
+
+1. 在本地创建已被 Git 忽略的 `.env`，参考 `.env.example`。已有文件时只编辑需要的字段。填入 `DEEPSEEK_API_KEY` 与 `DEEPSEEK_MODEL`。模型 ID 以账户可用且已批准的官方 ID 为准。可选 `DEEPSEEK_BASE_URL` 默认为 `https://api.deepseek.com`，也支持官方 `/v1` 路径。[官方模型说明](https://api-docs.deepseek.com/) · [Chat Completions](https://api-docs.deepseek.com/api/create-chat-completion/)
+2. 和项目负责人确认模型及本次预算。示例只运行现有 1 个训练关卡，最多 2 次请求，每次最多 128 个输出 Token，禁用思考模式，温度 0，HTTP 超时 30 秒。客户端不重试。输入提示及历史也计费用，256 仅是两次请求合计的输出 Token 上限。
+3. **仅在密钥已配置、付费调用已单独获批后**，在 PowerShell 运行以下命令。Compose 显式把本地变量传入该容器。输出与 Mock 分目录保存。
+
+```powershell
+docker compose run --rm --pull never -T --env-from-file .env app python -m skillevo.baseline --config configs/s4-deepseek.example.yaml --allow-paid-api --output-dir logs/s4-live --code-revision (git rev-parse HEAD)
+```
+
+4. 根据输出的 `log_file` 打开 JSONL。核对 `task.dataset_split=train`、`execution.mode=no_skill`、`model.provider=deepseek` 和 `model.requested_model_id`。确认每个已执行的 `steps[].action` 在当步的 `admissible_actions` 中，核对 `response_model_id`、`observation_after`、`done/won`、服务返回的 `usage` 及最终 `termination_reason`。模型自主执行了合法动作并收到环境反馈，即可提供该项证据；限步与未取胜均按实记录。若鉴权、超时或输出失败，保留原始运行 ID 和结构化错误，再由负责人决定是否重试。
+
+仅填入密钥不会激活默认 Mock。真实请求需同时选择 DeepSeek 配置并显式启用 `--allow-paid-api`。项目中只提交无密钥的示例配置。
 
 ## 8. 实际版本记录（2026-11-05）
 

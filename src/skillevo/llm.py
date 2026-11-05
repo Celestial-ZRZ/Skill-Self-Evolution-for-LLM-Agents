@@ -25,6 +25,7 @@ class Completion(Record):
 
 
 class ErrorCode(StrEnum):
+    PAID_API_DISABLED = "paid_api_disabled"
     MISSING_KEY = "missing_api_key"
     TIMEOUT = "timeout"
     TRANSPORT = "transport_error"
@@ -79,11 +80,15 @@ class DeepSeekParameters(GenerationParameters):
 
 
 class DeepSeekClient:
-    def __init__(self, model_id: str, parameters: DeepSeekParameters, *, transport: httpx.BaseTransport | None = None):
+    def __init__(
+        self, model_id: str, parameters: DeepSeekParameters, *, allow_paid_api: bool = False,
+        transport: httpx.MockTransport | None = None,
+    ):
         origin = (os.environ.get("DEEPSEEK_BASE_URL") or "https://api.deepseek.com").rstrip("/")
         if origin not in {"https://api.deepseek.com", "https://api.deepseek.com/v1"}:
             raise ValueError("DEEPSEEK_BASE_URL must be the official HTTPS endpoint")
         self.description = ModelDescription(provider="deepseek", model_id=model_id, parameters=parameters)
+        self._requests_enabled = allow_paid_api or isinstance(transport, httpx.MockTransport)
         self._http = httpx.Client(base_url=origin + "/", timeout=parameters.timeout_seconds,
                                   transport=transport, follow_redirects=False)
 
@@ -91,6 +96,8 @@ class DeepSeekClient:
         self._http.close()
 
     def complete(self, messages: Sequence[Message]) -> Completion:
+        if not self._requests_enabled:
+            raise ModelCallError(ErrorCode.PAID_API_DISABLED)
         key = os.environ.get("DEEPSEEK_API_KEY")
         if not key:
             raise ModelCallError(ErrorCode.MISSING_KEY)

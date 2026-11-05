@@ -10,7 +10,7 @@
 - Docker Desktop 与 WSL：Docker Desktop 4.98.0 已运行，WSL2 Linux 容器验证通过。
 - Docker 容器环境：`app` 服务通过构建与启动检查，Python 3.11.18。
 - ALFWorld Text-only：0.4.2，TextWorld 1.7.0。真实训练关卡的成功与限步终止均已验证。
-- Agent Loop：无 Skill 主循环已在 Mock 和真实训练关卡上离线运行。
+- Agent Loop：S4 的 T4.1–T4.4 离线实现与测试已就绪。无 Skill 循环已在真实训练关卡写出可解析 JSONL。TASK 002 保持 `In Progress`，真实模型验证及团队评审待进行。
 - DeepSeek API：客户端已实现，HTTP 协议经过本地模拟验证。真实请求待单独授权。
 - TASK 002 已获项目负责人批准，按 T4.1–T4.4 实施。范围包括 Mock 与本地训练关卡，付费 API 验证另行授权。
 - 任务管理：S4 赵睿哲、S5 蒋豪、S6 李子坤。S5/S6 为草案，S7/S8 仅保留 ROADMAP 目标。
@@ -24,7 +24,7 @@
 - [x] 规定未经批准不得做系统级安装/卸载/清理。
 - [x] 统一项目路径可移植性要求。
 - [x] 确定团队采用阶段负责人制、TASK 集中管理、阶段末 PR 审查；见 `DECISIONS.md` D011–D013。
-- [x] 确定 S4–S5 数据契约方向（`TaskSpec` / `StepRecord` / `TaskRun` / 可选上下文注入；Experience、Skill、静态快照）。**尚未实现**。
+- [x] 确定 S4–S5 数据契约方向。S4 的 `TaskSpec` / `StepRecord` / `TaskRun` / 可选上下文注入已在阶段分支实现，Experience、Skill、静态快照留给 S5。
 - [x] 确定 S6 的机制方向：自动候选提取、LLM 初筛、有限预算的 ALFWorld 实证门控与 Skill 生命周期；**阈值和实际预算待定，尚未实现**。
 
 ## 阶段清单
@@ -61,6 +61,8 @@
 - 项目负责人已批准 TASK 002 原范围，Ready 记录为 `95e8508`。T4.1 复用了 S3 的镜像、训练样本与环境配置。Docker 内 6 项测试通过。
 - T4.2 客户端使用统一的 `complete(messages)` 协议。Mock 默认根据当前合法动作列表返回第一项。DeepSeek 的请求、响应、用量和异常经过 6 项离线测试。真实服务调用待单独批准。
 - T4.3 运行入口为 `python -m skillevo.baseline`，默认使用 Mock。真实训练关卡在第 4 步限步退出。禁网容器内 22 项测试通过。
+- T4.4 全套 33 项离线测试通过，包含 JSONL 往返、诊断、进程中断恢复和独立读者测试。DeepSeek 配置通过本地 HTTP 模拟走通端到端。真实 API 请求数为 0，尚无真实模型验收证据。复现步骤见[环境说明](ENVIRONMENT.md#7-s4-离线运行与真实模型验收)，接口见[架构第 5 节](ARCHITECTURE.md#5-s4--s5--s6-责任边界)。
+- 当前 `main` 的 TASK 001 原文已移除，历史可用 `git show 26f1ab9:docs/TASKS/001-ENVIRONMENT-BOOTSTRAP.md` 查阅。S4 环境复验使用现有代码、镜像及训练数据。
 
 ### S0 初始文档准备
 

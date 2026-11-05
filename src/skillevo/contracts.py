@@ -1,5 +1,6 @@
 """Public execution records. Consumers need Pydantic, independently of ALFWorld."""
 
+from datetime import datetime, timezone
 from typing import Annotated, Literal, Self
 
 from pydantic import (
@@ -103,12 +104,13 @@ class StepRecord(Record):
 
     @model_validator(mode="after")
     def check_feedback(self) -> Self:
+        if self.attempted_action is not None:
+            if not self.error or self.error.code != "step_failed" or self.attempted_action not in self.admissible_actions:
+                raise ValueError("Only an unconfirmed dispatch may carry attempted_action")
         if self.error is not None:
             returned = (self.action, self.observation_after, self.done, self.won, self.truncated, self.score)
             if any(value is not None for value in returned):
                 raise ValueError("A failed decision without feedback cannot claim an executed action")
-            if self.attempted_action is not None and self.attempted_action not in self.admissible_actions:
-                raise ValueError("Only admissible actions can be dispatched")
         elif self.action not in self.admissible_actions or None in (self.observation_after, self.done, self.won):
             raise ValueError("An executed action requires its legal command and actual feedback")
         if self.won and not self.done or self.truncated and (not self.done or self.won):
@@ -121,6 +123,18 @@ class RunResult(Record):
     termination_reason: TerminationReason
     step_count: NonNegativeInt
     error: RunError | None = None
+
+
+def total_usage(steps: tuple[StepRecord, ...]) -> TokenUsage | None:
+    calls = [s.usage for s in steps if not (s.error and s.error.code == "no_admissible_actions")]
+    if not any(usage is not None for usage in calls):
+        return None
+
+    def total(field: str) -> int | None:
+        counts = [getattr(usage, field, None) for usage in calls]
+        return sum(counts) if None not in counts else None
+
+    return TokenUsage(input_tokens=total("input_tokens"), output_tokens=total("output_tokens"))
 
 
 class RunTrace(Record):
@@ -136,6 +150,7 @@ class RunTrace(Record):
     initial_observation: NonEmptyText | None = None
     initial_done: bool | None = None
     initial_won: bool | None = None
+    initial_truncated: bool | None = None
     steps: tuple[StepRecord, ...] = ()
 
 
@@ -145,18 +160,31 @@ class TaskRun(RunTrace):
     usage: TokenUsage | None = None
     cleanup_error: RunError | None = None
 
+    @classmethod
+    def finish(cls, trace: RunTrace, reason: TerminationReason, error: RunError | None = None) -> Self:
+        result = RunResult(success=reason == "success", termination_reason=reason,
+                           step_count=len(trace.steps), error=error)
+        usage = None if reason == "interrupted" else total_usage(trace.steps)
+        return cls(**trace.model_dump(), finished_at=datetime.now(timezone.utc), usage=usage, result=result)
+
     @model_validator(mode="after")
     def validate_trajectory(self) -> Self:
         if self.result.step_count != len(self.steps) or len(self.steps) > self.execution.max_steps:
             raise ValueError("Decision count differs from trajectory or exceeds its budget")
+        reason = self.result.termination_reason
+        if self.usage != (None if reason == "interrupted" else total_usage(self.steps)):
+            raise ValueError("Run usage differs from reported step usage")
         observation, terminal, won = self.initial_observation, self.initial_done, self.initial_won
-        if (observation is None) != (terminal is None) or (terminal is None) != (won is None) or won and not terminal:
+        if (observation is None) != (terminal is None) or (terminal is None) != (won is None):
             raise ValueError("Inconsistent initial environment feedback")
+        if observation is None and self.initial_truncated is not None:
+            raise ValueError("A truncation flag requires an initial observation")
+        if (won and not terminal) or (self.initial_truncated and (not terminal or won)):
+            raise ValueError("Inconsistent initial termination flags")
         for index, step in enumerate(self.steps):
             if terminal or step.step_index != index or step.observation_before != observation:
                 raise ValueError("Discontinuous trajectory")
             observation, terminal, won = step.observation_after, step.done, step.won
-        reason = self.result.termination_reason
         if self.result.success != (won is True) or self.result.success != (reason == "success"):
             raise ValueError("Success requires a witnessed win")
         if self.steps and self.steps[-1].error != self.result.error:
@@ -168,9 +196,9 @@ class TaskRun(RunTrace):
                 raise ValueError("Termination reason differs from the reported error")
         elif reason not in ("success", "environment_failure", "step_limit"):
             raise ValueError("An execution error requires diagnostics")
-        if reason == "environment_failure" and not terminal:
+        truncated = self.steps[-1].truncated if self.steps else self.initial_truncated
+        if reason == "environment_failure" and (not terminal or truncated):
             raise ValueError("Environment failure requires terminal feedback")
-        if reason == "step_limit" and len(self.steps) < self.execution.max_steps:
-            if not self.steps or not self.steps[-1].truncated:
-                raise ValueError("Step limit requires a reached runner or native limit")
+        if reason == "step_limit" and not truncated and (terminal or len(self.steps) < self.execution.max_steps):
+            raise ValueError("Step limit requires a reached runner or native limit")
         return self

@@ -12,11 +12,15 @@ docker compose run --rm app python scripts/fetch_alfworld_smoke.py
 docker compose run --rm app python -m unittest discover -s tests -v
 ```
 
-S4 阶段分支可使用 Mock 客户端在同一训练样本中执行无 Skill 循环。默认配置上限为 4 步，退出时打印 run_id、成功标志、终止原因和决策数。
+已有 S3 镜像和训练样本时，可直接在禁网容器内运行 S4。默认 Mock 每步从当前合法动作中选第一项，最多 4 步。命令打印运行 ID、结果和本地 JSONL 路径。
 
 ```sh
-docker compose run --rm -T app python -m skillevo.baseline --config configs/s4-baseline.yaml
+docker compose -f docker-compose.yml -f docker-compose.offline.yml run --rm --pull never -T app python -m unittest discover -s tests -v
+docker compose -f docker-compose.yml -f docker-compose.offline.yml run --rm --pull never -T app python -m skillevo.baseline
+docker compose -f docker-compose.yml -f docker-compose.offline.yml run --rm --pull never -T app python -m skillevo.runlog read logs/s4
 ```
+
+S5 的轨迹读取、上下文类型和日志恢复见[架构第 5 节](docs/ARCHITECTURE.md#5-s4--s5--s6-责任边界)。真实模型的环境变量、调用上限和单关卡验收步骤见[环境说明第 7 节](docs/ENVIRONMENT.md#7-s4-离线运行与真实模型验收)。
 
 ## 已选定的第一阶段方案
 

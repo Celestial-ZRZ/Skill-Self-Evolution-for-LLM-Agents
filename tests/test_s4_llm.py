@@ -88,6 +88,15 @@ class LLMClientTest(unittest.TestCase):
             self.client(lambda req: self.fail("unexpected request")).complete(MESSAGES)
         self.assertEqual(error.exception.code, ErrorCode.MISSING_KEY)
 
+    def test_real_transport_needs_opt_in_even_with_configured_key(self):
+        with patch("httpx.Client.post") as post:
+            client = DeepSeekClient("unit-id", DeepSeekParameters(thinking="disabled", max_tokens=20))
+            self.addCleanup(client.close)
+            with self.assertRaises(ModelCallError) as error:
+                client.complete(MESSAGES)
+        self.assertEqual(error.exception.code, ErrorCode.PAID_API_DISABLED)
+        post.assert_not_called()
+
     def test_malformed_response_and_configuration(self):
         with self.assertRaises(ModelCallError) as error:
             self.client(lambda req: httpx.Response(200, json={"choices": []})).complete(MESSAGES)

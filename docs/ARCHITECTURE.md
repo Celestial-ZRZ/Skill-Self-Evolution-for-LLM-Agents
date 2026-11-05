@@ -1,4 +1,4 @@
-# 系统架构（规划版）
+# 系统架构与执行接口
 
 > TASK 001 已通过官方 `AlfredTWEnv` 验证文本交互。S4 在阶段分支实现，当前测试记录见 [TASK 002](TASKS/002-S4-AGENT-LOOP.md)。
 
@@ -51,14 +51,14 @@ Environment Adapter                  │
 
 2026-11-06 核对官方文档时列出的 ID 为 `deepseek-flash`、`deepseek-v4-pro`。项目运行时由配置选择模型、推理模式和输出预算，真实模型的账户可用性仍待预算批准后验证。[官方模型列表说明](https://api-docs.deepseek.com/api/list-models/) · [Chat Completions 请求和响应](https://api-docs.deepseek.com/api/create-chat-completion/)
 
-## 5. S4 → S5 → S6 责任边界（已确认设计，尚未实现）
+## 5. S4 → S5 → S6 责任边界
 
 - **S4 / Agent Loop**：执行任务，记录环境与模型的客观事实；产出 `TaskRun`。不依赖 Skill 库，不负责经验总结或技能演化。
 - **S5 / Experience + Static Skill**：从 `TaskRun` 构建可追溯的 `Experience`，定义 `Skill` 与 `SkillSnapshot`，实现持久化、确定性检索与静态上下文注入；初始库为固定快照。
 - **S6 / Evolution**：根据学习任务轨迹自动产生候选 Skill；经 LLM 初筛与预算受限的 ALFWorld 实证验证，再进行候选状态转换、修订和淘汰；保留完整证据与版本历史。
 - **S7**：实验验证，暂不建立阶段 TASK；仍在 `ROADMAP.md` 与 `EXPERIMENT_PLAN.md` 中保留阶段目标。
 
-以下是跨阶段的**最小字段与语义约定**，不是已经落地的 Python 类型。S4 负责人可在不破坏语义的前提下完善可选字段和类型注释；若要更改下游依赖的必需字段，先更新本文件及测试，再完成阶段交接。JSON 示例仅说明结构，不代表已经真实执行。
+第 5.1–5.4 节给出 S4 分支上已离线验证的 Python 接口与数据契约。第 5.5–5.6 节记录 S5/S6 的设计。变更下游依赖的必需字段时，先讨论语义并同步修改测试和文档。
 
 ### 5.1 `TaskSpec`：任务身份与数据划分
 
@@ -104,67 +104,41 @@ S4 至少支持 `mode=no_skill`；S5/S6 在**不改变核心 Agent Loop**的前�
 
 正常终止有 `success`、`environment_failure`、`step_limit`。异常终止有 `invalid_output`（JSON 格式）、`invalid_action`（动作不在合法列表）、`model_error`（如 timeout、HTTP 错误）、`environment_error`（如 reset/step 失败）。关闭环境若抛错，单列 `cleanup_error`，保留已观察到的任务结果。
 
-一个便于 S5 消费的示意结构：
+#### 读取和恢复 JSONL
 
-```json
-{
-  "schema_version": "1.0",
-  "run_id": "run-example-001",
-  "task": {
-    "task_id": "alfworld-example-001",
-    "task_text": "Put an alarm clock on the table.",
-    "environment": "alfworld-text",
-    "dataset_split": "train",
-    "seed": 0
-  },
-  "model": {
-    "provider": "deepseek",
-    "model_id": "<configured-model-id>",
-    "parameters": {},
-    "prompt_version": "baseline-v1"
-  },
-  "execution": {
-    "mode": "no_skill",
-    "max_steps": 30,
-    "skill_snapshot_id": null,
-    "injected_skill_ids": []
-  },
-  "initial_observation": "<environment observation>",
-  "steps": [
-    {
-      "step_index": 0,
-      "observation_before": "<observation>",
-      "admissible_actions": ["look", "go to sidetable 1"],
-      "action": "go to sidetable 1",
-      "observation_after": "<environment feedback>",
-      "done": false,
-      "won": false
-    }
-  ],
-  "result": {
-    "success": false,
-    "termination_reason": "step_limit",
-    "step_count": 30,
-    "error": null
-  },
-  "usage": {"input_tokens": null, "output_tokens": null}
-}
-```
-
-以上示例省略了后续步骤，**不是一条自洽的真实执行记录**，不能作为测试通过的证据。
-
-### 5.4 上下文注入接口（S4 预留，S5 实现调用方）
-
-Agent Loop 允许上层提供**可选的结构化附加上下文**，但不得 import Skill Library。例如：
+`skillevo.runlog.run_logged_task(loop, task, output_dir, context=None)` 返回 `TaskRun`。每次运行分配一个 UUID，在 `<output_dir>/<run_id>/run.jsonl` 写入一条 UTF-8 记录。默认输出目录是 `logs/s4`。不同进程可各自运行到同一输出目录。传给 CLI 的 `--code-revision` 随记录保存。
 
 ```python
-def run_task(task: TaskSpec, context: InjectedContext | None = None) -> TaskRun:
-    ...
+from pathlib import Path
+from skillevo.contracts import TaskRun
+from skillevo.runlog import read_task_runs
+
+schema = TaskRun.model_json_schema()
+for run in read_task_runs(Path("logs/s4")):
+    print(run.run_id, run.task.task_id, run.task.dataset_split,
+          run.result.termination_reason, len(run.steps))
 ```
 
-`InjectedContext` 建议包含：`content`（提供给模型的文字）、`source`（如 `skill_library`）、`skill_snapshot_id`、`skill_ids`。S4 无 Skill 模式传 `None`，并在 `TaskRun` 中记录未注入；S5 使用冻结库检索后构建上下文；S6 复用同一接口。Python 函数形式可根据项目工程实现调整，**上下文可选、来源可追溯、核心循环不依赖技能库**这三项语义不可省略。
+Reader 接受单个 JSONL 文件、一次运行的目录或日志根目录。逐行校验版本、必需字段、步骤顺序、环境反馈、用量和结果一致性，遇到损坏行会报告文件名与行号。读取仅需 Python 与 Pydantic。S5 可用 `run_id` 关联单次经验，用 `task.task_id` 对齐重复尝试，用 `task.dataset_split` 隔离数据。
 
-已实现的 `skillevo.contracts.InjectedContext` 接受上述四个字段，可选 `mode` 默认为 `static_skill`，也支持 `dynamic_skill`。调用方负责构造上下文。循环仅将 content 加入本次用户消息，并记录 source、快照和 Skill ID。默认 CLI 始终传入 None。接口测试使用合成文本验证注入以及不同运行间的隔离。
+写入与恢复在项目 Linux 容器中运行。执行器在 reset、每次决策前和取得最终结果后原子替换 `pending.json`。正常结束后发布 `run.jsonl` 并移除检查点。进程中断后，在容器中运行 `python -m skillevo.runlog recover logs/s4/<run_id>`。恢复命令先获取该运行的写锁，保留已落盘的终局，或将最后一次确认的前缀标记为 `interrupted`。检查点以后的动作、结果及费用可能未知，恢复过程只处理本地文件。重复恢复返回同一记录。普通 Reader 只扫描已发布的轨迹。
+
+### 5.4 上下文注入接口（S4 已提供，S5 实现调用方）
+
+`AgentLoop.run_task(task, context=None)` 用于内存执行。需要同时保存日志时，S5 可调用以下接口。调用方负责提供上下文文本、来源、冻结快照与对应 ID。
+
+```python
+from pathlib import Path
+from skillevo.contracts import InjectedContext
+from skillevo.runlog import run_logged_task
+
+def run_with_static_context(loop, task, content, source, snapshot_id, skill_ids):
+    context = InjectedContext(content=content, source=source,
+                              skill_snapshot_id=snapshot_id, skill_ids=tuple(skill_ids))
+    return run_logged_task(loop, task, Path("logs/static"), context=context)
+```
+
+`mode` 默认是 `static_skill`，也接受 `dynamic_skill`。循环仅在本次提示中加入 `content`，对应来源、快照、ID 分别落在 `execution.context_source`、`skill_snapshot_id`、`injected_skill_ids`。S4 基线入口总是传 `None`，记录 `mode=no_skill`。注入与运行间隔离仅使用合成上下文测试。
 
 ### 5.5 `Experience` / `Skill` / `SkillSnapshot`（S5 实现）
 
@@ -188,7 +162,7 @@ def run_task(task: TaskSpec, context: InjectedContext | None = None) -> TaskRun:
 
 ## 6. 待实现前确认的事项
 
-- S4：实际 ALFWorld 任务 ID 与 split 标注来源、模型动作解析协议、枚举/错误类型、日志落盘与异常恢复细节，需由负责人实现并提供自动测试。
+- S4：真实 DeepSeek 调试待负责人选定账户可用模型、批准小额调用并核对实际日志。离线接口见第 5.1–5.4 节。
 - S5：Experience 分析器与种子 Skill 的具体生成方式、关键词分词/排序细节、快照格式及一致性检查。
 - S6：验证任务池与正式测试集的严格隔离、候选验证预算、通过阈值及日志/费用治理。
 
