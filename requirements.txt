@@ -1,1 +1,7 @@
+-c constraints.txt
+
+alfworld==0.4.2
+textworld[pddl]==1.7.0
+fast-downward-textworld==20.6.4
+jericho==3.3.1
 PyYAML==6.0.3

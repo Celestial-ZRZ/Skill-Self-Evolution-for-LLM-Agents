@@ -4,18 +4,19 @@
 
 ## 项目当前阶段
 
-项目 Docker / Python 环境已验收，可从仓库根目录运行以下命令。当前进度见 [`docs/PROGRESS.md`](docs/PROGRESS.md)。
+ALFWorld Text-only 已在 Linux x86_64 容器中跑通。以下命令从仓库根目录构建镜像、准备一个官方训练关卡，并验证环境反馈。当前进度见 [`docs/PROGRESS.md`](docs/PROGRESS.md)。
 
 ```sh
 docker compose build
-docker compose run --rm app python --version
+docker compose run --rm app python scripts/fetch_alfworld_smoke.py
+docker compose run --rm app python -m unittest discover -s tests -v
 ```
 
 ## 已选定的第一阶段方案
 
 | 项目 | 方案 | 备注 |
 |---|---|---|
-| 任务环境 | ALFWorld Text-only | 官方文本任务环境，待安装验证 |
+| 任务环境 | ALFWorld 0.4.2 / TextWorld 1.7.0 | 一个官方训练关卡通过 reset、step 和成功终止验证 |
 | 开发语言 | Python 3.11.18 | Linux 容器实测 |
 | Agent | 自行实现轻量 Agent Loop | 便于控制执行轨迹和对照实验 |
 | LLM | DeepSeek API（候选） | 具体模型 ID 在接入前确认并配置化 |
@@ -36,7 +37,7 @@ docker compose run --rm app python --version
 ## 协作入口
 
 - **所有编程 Agent**：先读 [`AGENTS.md`](AGENTS.md)。
-- **当前第一项任务**：[`docs/TASKS/001-ENVIRONMENT-BOOTSTRAP.md`](docs/TASKS/001-ENVIRONMENT-BOOTSTRAP.md)。
+- **环境初始化任务**：[`docs/TASKS/001-ENVIRONMENT-BOOTSTRAP.md`](docs/TASKS/001-ENVIRONMENT-BOOTSTRAP.md)。
 - 技术设计：[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)。
 - 阶段路线：[`docs/ROADMAP.md`](docs/ROADMAP.md)。
 - 已知决策：[`docs/DECISIONS.md`](docs/DECISIONS.md)。
@@ -50,15 +51,12 @@ docker compose run --rm app python --version
 ```text
 src/skillevo/   Python 包
 configs/        共享配置
+scripts/        按需准备冒烟测试数据
 tests/          环境验收与测试
 experiments/    实验定义
 data/           本地数据，内容由 Git 忽略
 docs/           任务说明、设计和验证记录
 ```
-
-## 后续开发
-
-按 `docs/TASKS/001-ENVIRONMENT-BOOTSTRAP.md` 分段验收项目目录、Docker/Python 和 ALFWorld 文本环境。
 
 ## 官方资料
 

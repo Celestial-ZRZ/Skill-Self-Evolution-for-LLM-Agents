@@ -1,15 +1,15 @@
 # 项目进度（唯一状态来源）
 
-> 本文件只记录实际发生过的工作。**首次文档包生成不等于仓库已经初始化、提交、安装 Docker 或运行 ALFWorld。**
+> 阶段清单记录验收结论。环境版本、复现命令与样本来源见 [环境说明](ENVIRONMENT.md)。
 
 ## 当前阶段
 
-- 阶段：S0 至 S2、TASK 001 的 T1 和 T2 已验收，下一项为 T3 真实文本任务。
+- 阶段：S0 至 S3 已验收，TASK 001 的 T1、T2、T3 均已通过。
 - 仓库根目录：以当前开发者本地 Git clone 为准；无固定绝对路径。
 - Git 分支：`main`，初始文档提交为 `5b9b4b3`。当前提交可用 `git log -1 --oneline` 查看。
 - Docker Desktop 与 WSL：Docker Desktop 4.98.0 已运行，WSL2 Linux 容器验证通过。
 - Docker 容器环境：`app` 服务通过构建与启动检查，Python 3.11.18。
-- ALFWorld Text-only：未安装验收。
+- ALFWorld Text-only：0.4.2，TextWorld 1.7.0。真实训练关卡的成功与限步终止均已验证。
 - Agent Loop：未开发。
 - DeepSeek API：尚未接入。
 
@@ -22,12 +22,12 @@
 - [x] 规定未经批准不得做系统级安装/卸载/清理。
 - [x] 统一项目路径可移植性要求。
 
-## 待完成的实际工作
+## 阶段清单
 
 - [x] S0：初始文档和本地 Git 提交已核实。
 - [x] S1：Docker Desktop、WSL2、Compose 和 Linux 容器已实测。
 - [x] S2：仓库级 Docker / Python 环境已构建并实测。
-- [ ] S3：安装和验证 ALFWorld Text-only 环境。
+- [x] S3：安装并实测 ALFWorld Text-only 环境。
 - [ ] S4：实现无 Skill Agent Loop 与运行日志。
 - [ ] S5：Experience / Skill Library / 静态 Skill。
 - [ ] S6：动态 Skill 演化与自研改进机制。
@@ -65,6 +65,16 @@
 - 新增 `Dockerfile`、`docker-compose.yml`、`.dockerignore` 和 `requirements.txt`。基础镜像按摘要固定，数据位于仓库内被忽略的目录。
 - `docker compose config --quiet`、`docker compose build` 成功，构建时的 `python -m pip check` 输出 `No broken requirements found.`。
 - `docker compose run --rm app python --version` 输出 `Python 3.11.18`。容器内断言验证 Linux、`/workspace`、README、项目包导入及数据目录设置，输出 `Linux x86_64 workspace /workspace PyYAML 6.0.3`。
+- 本地提交：`6a9e14b`。
+
+### 2026-11-05 — T3 / S3 ALFWorld 文本任务
+
+- `docker compose build` 在镜像内编译原生依赖，安装 ALFWorld 0.4.2、TextWorld 1.7.0、Fast Downward for TextWorld 20.6.4、Jericho 3.3.1 和 PyYAML 6.0.3。加入传递依赖约束后重新构建，逐项比对全部 56 个运行依赖版本，`python -m pip check` 返回 `No broken requirements found.`。
+- `docker compose run --rm app python scripts/fetch_alfworld_smoke.py` 从上游两个发布包获取同一训练关卡。实际传输 13,521 个压缩数据字节，验证后本地共 158,566 字节。再次启动容器分别输出 `Cached game.tw-pddl`、`Cached traj_data.json`。
+- `docker compose run --rm app python -m unittest discover -s tests -v` 返回 `Ran 2 tests` 和 `OK`。原生 `AlfredTWEnv` 加载 1 个 train 关卡。初始观察给出房间和目标，去边桌、拿起闹钟、走到桌前、放下闹钟四步均为环境当时列出的合法动作。
+- 成功回合前三步均为 `score=0, done=False, won=False`，第四步为 `score=1, done=True, won=True`。同一任务限一步时返回 `score=0, done=True, won=False`。
+- 用临时 Compose 覆盖设置 `network_mode: none` 并将工作区只读挂载，再次运行同一测试命令，结果为 `Ran 2 tests`、`OK`。
+- 已知现象：TextWorld 1.7.0 读取游戏文件时产生一条 `ResourceWarning`，测试保留原始警告。验收仅覆盖 Linux x86_64 上的一个官方训练任务，后续实验划分和无 Skill 基线留给 S4 及后续阶段。
 
 ## 每次阶段性交付记录模板
 

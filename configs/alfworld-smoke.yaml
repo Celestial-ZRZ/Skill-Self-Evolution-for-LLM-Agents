@@ -1,0 +1,28 @@
+# One official train trial, scoped to its own directory even if other games exist.
+dataset:
+  data_path: ${ALFWORLD_DATA}/smoke/json_2.1.1/train/pick_and_place_simple-AlarmClock-None-Desk-307/trial_T20190907_072303_146844
+  num_train_games: 1
+env:
+  type: AlfredTWEnv
+  task_types: [1]
+  domain_randomization: false
+  goal_desc_human_anns_prob: 0
+  expert_type: handcoded
+# AlfredTWEnv reads these keys to select its step limit and wrappers.
+general:
+  training_method: dqn
+rl:
+  training:
+    max_nb_steps_per_episode: 20
+
+# Inclusive offsets of each ZIP member's DEFLATE payload in the official assets.
+# Digests cover the uncompressed files.
+smoke_files:
+  game.tw-pddl:
+    url: https://github.com/alfworld/alfworld/releases/download/0.4.2/json_2.1.3_tw-pddl.zip
+    byte_range: [11674995, 11682554]
+    sha256: cd63b09deffaa199397e7db912691763fccaf73c7f5db9318afa055c298e5888
+  traj_data.json:
+    url: https://github.com/alfworld/alfworld/releases/download/0.2.2/json_2.1.1_json.zip
+    byte_range: [40047972, 40053932]
+    sha256: fa5bfdd53e6a5afbae7e27cc7834e11b870ed8e8c9b511e353687a71733e083a
