@@ -1,4 +1,4 @@
-# 环境配置与复现（待执行）
+# 环境配置与复现
 
 ## 1. 跨开发者设计
 
@@ -69,14 +69,14 @@ docker compose run --rm app python --version
 - 模型名不要写死；接入时核对官方可用模型和能力：https://api-docs.deepseek.com/ 。
 - 环境初始化阶段不必调用付费 API。
 
-## 7. 实际版本记录（由执行者填写）
+## 7. 实际版本记录（2026-11-05）
 
 | 组件 | 实际版本 / 状态 | 验证命令 / 证据 |
 |---|---|---|
-| WSL2 | 待检查 | `wsl --version` |
-| Docker Desktop | 待检查 | 用户确认 + `docker --version` |
-| Docker Compose | 待检查 | `docker compose version` |
-| Docker Engine | 待检查 | `docker info` |
+| WSL2 | 2.6.1.0，`docker-desktop` 运行于 WSL 2 | `wsl --version`、`wsl -l -v` |
+| Docker Desktop | 4.98.0 (245422) | `docker version` 的 Server Platform |
+| Docker Compose | v5.6.1 | `docker compose version` |
+| Docker Engine / CLI | 29.9.2，Linux x86_64 | `docker version`、`docker info`、离线运行本机 `hello-world` |
 | Python | 待验证 | 容器内 `python --version` |
 | ALFWorld | 待验证 | 实际导入与文本任务测试 |
 | TextWorld | 待验证 | 实际安装和运行结果 |

@@ -4,7 +4,7 @@
 
 ## 项目当前阶段
 
-**初始文档模板 / 尚未完成宿主机和容器环境验收。** 这份仓库文件包不代表 Docker、ALFWorld 或 Agent Loop 已经安装或实现。最新状态见 [`docs/PROGRESS.md`](docs/PROGRESS.md)。
+已核实现有 Git 基线，Docker Desktop、Compose 和 WSL2 Linux 容器已通过宿主机检查。当前执行项目环境初始化。最新状态见 [`docs/PROGRESS.md`](docs/PROGRESS.md)。
 
 ## 已选定的第一阶段方案
 
@@ -62,7 +62,7 @@ git status
 
 ## 后续开发
 
-等使用者自己安装好 Docker Desktop 后，交给任何一位 Coding Agent 按 `docs/TASKS/001-ENVIRONMENT-BOOTSTRAP.md` 逐步完成项目级环境配置。只有在实际完成并验证后，才把可运行命令、依赖锁定和安装记录补充到此处。
+按 `docs/TASKS/001-ENVIRONMENT-BOOTSTRAP.md` 分段验收项目目录、Docker/Python 和 ALFWorld 文本环境。
 
 ## 官方资料
 

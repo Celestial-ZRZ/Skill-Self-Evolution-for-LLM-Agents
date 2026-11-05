@@ -4,10 +4,10 @@
 
 ## 当前阶段
 
-- 阶段：S0 — 建立文档与 Git 基线（待在成员本地完成）。
+- 阶段：S0、S1 已验收，下一项为 TASK 001 的 T1 项目结构。
 - 仓库根目录：以当前开发者本地 Git clone 为准；无固定绝对路径。
-- Git 分支 / 最近 Commit：尚未检查；首次提交完成后填写。
-- Docker Desktop 与 WSL：**未知 / 待使用者检查**。
+- Git 分支：`main`，初始文档提交为 `5b9b4b3`。当前提交可用 `git log -1 --oneline` 查看。
+- Docker Desktop 与 WSL：Docker Desktop 4.98.0 已运行，WSL2 Linux 容器验证通过。
 - Docker 容器环境：未建立。
 - ALFWorld Text-only：未安装验收。
 - Agent Loop：未开发。
@@ -24,8 +24,8 @@
 
 ## 待完成的实际工作
 
-- [ ] S0：将本文档包解压至干净项目目录，检查 Git 状态，创建首次本地 Commit。
-- [ ] S1：使用者确认 Docker Desktop / WSL2 安装和运行状态。
+- [x] S0：初始文档和本地 Git 提交已核实。
+- [x] S1：Docker Desktop、WSL2、Compose 和 Linux 容器已实测。
 - [ ] S2：Coding Agent 创建并验证仓库级 Docker / Python 环境。
 - [ ] S3：安装和验证 ALFWorld Text-only 环境。
 - [ ] S4：实现无 Skill Agent Loop 与运行日志。
@@ -36,13 +36,21 @@
 
 ## 最近阶段记录
 
-### S0：初始文档准备
+### S0 初始文档准备
 
-- 状态：已准备文档模板，**尚未确认本地 Git 提交**。
+- 初始记录：文档模板已准备，当时尚未核实本地 Git 提交。
 - 内容：通用 AGENTS 规范、团队流程、架构规划、任务交接与实验规划。
 - 测试：未运行宿主机或项目测试。
-- Commit：待填写。
-- 阻塞：需使用者完成本地仓库初始化；需检查 Docker 安装状态。
+- 后续核实：初始提交为 `5b9b4b3`。
+
+### 2026-11-05 — S1 宿主机检查
+
+- 使用者已手动安装 Docker Desktop。开始时 `git status --short` 无输出，`git branch --show-current` 为 `main`，`git log -5 --oneline` 仅有初始提交。
+- `wsl --version` 为 2.6.1.0，`wsl -l -v` 显示 `docker-desktop Running 2`。
+- `docker version` 返回 Desktop 4.98.0、客户端和服务端 29.9.2。`docker compose version` 为 v5.6.1，`docker info` 返回 Linux x86_64、WSL2 内核 6.6.87.2。
+- `docker run --rm --pull=never --network none hello-world` 使用本地镜像，输出 `Hello from Docker!`，退出码 0。
+- 宿主机 `python --version` 为 3.13.5。项目 Python 版本以 S2 的容器实测为准。
+- 首次在受限沙箱内查询 Docker 命名管道和 WSL 列表遇到访问拒绝。获得只读访问后，同一引擎与发行版查询成功。
 
 ## 每次阶段性交付记录模板
 

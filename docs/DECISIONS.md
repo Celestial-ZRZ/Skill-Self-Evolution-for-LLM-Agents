@@ -24,11 +24,12 @@
 - 原因：便于统一现代 Python 环境。
 - 约束：以 ALFWorld/TextWorld 实际兼容性为准；若需换版本，记录证据和决定。
 
-## D005：Docker + WSL2 Linux 容器（已确定方案，安装状态待核实）
+## D005：Docker + WSL2 Linux 容器（本机已验收）
 
 - 宿主机 Docker Desktop 等由每位使用者**自行安装管理**。
 - Coding Agent 仅负责仓库内 Dockerfile、Compose 和容器内依赖；系统级安装/卸载须明确授权。
 - Docker 数据目录是各成员私有设置，不写入共享配置。
+- 2026-11-05 已验证 Docker Desktop 通过 WSL2 运行 Linux 容器。版本与验收命令见 [环境记录](ENVIRONMENT.md)。
 
 ## D006：JSON / JSONL（已确定初版方向）
 
