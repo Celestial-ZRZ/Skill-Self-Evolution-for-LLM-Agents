@@ -12,6 +12,8 @@
 - ALFWorld Text-only：0.4.2，TextWorld 1.7.0。真实训练关卡的成功与限步终止均已验证。
 - Agent Loop：未开发。
 - DeepSeek API：尚未接入。
+- 下一步：S4 无 Skill Agent Loop；主负责人赵睿哲，TASK 002 仍为 Draft（负责人已分配，等待任务范围正式批准），模型配置和付费 API 小规模验证预算待确认。
+- 任务管理：S4 赵睿哲、S5 蒋豪、S6 李子坤；TASK 002–004 均未开始实施，S7/S8 仅保留 ROADMAP 目标；目前未提交 S4 的实际代码或 PR。
 
 ## 已确定的方案（不是开发完成项）
 
@@ -21,6 +23,9 @@
 - [x] 统一 AI Agent 协作规范、阶段性 Commit 规范。
 - [x] 规定未经批准不得做系统级安装/卸载/清理。
 - [x] 统一项目路径可移植性要求。
+- [x] 确定团队采用阶段负责人制、TASK 集中管理、阶段末 PR 审查；见 `DECISIONS.md` D011–D013。
+- [x] 确定 S4–S5 数据契约方向（`TaskSpec` / `StepRecord` / `TaskRun` / 可选上下文注入；Experience、Skill、静态快照）。**尚未实现**。
+- [x] 确定 S6 的机制方向：自动候选提取、LLM 初筛、有限预算的 ALFWorld 实证门控与 Skill 生命周期；**阈值和实际预算待定，尚未实现**。
 
 ## 阶段清单
 
@@ -28,11 +33,26 @@
 - [x] S1：Docker Desktop、WSL2、Compose 和 Linux 容器已实测。
 - [x] S2：仓库级 Docker / Python 环境已构建并实测。
 - [x] S3：安装并实测 ALFWorld Text-only 环境。
-- [ ] S4：实现无 Skill Agent Loop 与运行日志。
-- [ ] S5：Experience / Skill Library / 静态 Skill。
-- [ ] S6：动态 Skill 演化与自研改进机制。
-- [ ] S7：三组基础实验 + 至少一项可控变量对比实验。
-- [ ] S8：报告、演示、引用与提交材料。
+- [ ] S4：实现无 Skill Agent Loop 与运行日志（TASK 002 Draft；赵睿哲）。
+- [ ] S5：Experience / Skill Library / 静态 Skill（TASK 003 Draft；蒋豪）。
+- [ ] S6：动态 Skill 演化与混合质量门控（TASK 004 Draft；李子坤）。
+- [ ] S7：三组基础实验 + 至少一项可控变量对比实验（仅在 ROADMAP 保留目标）。
+- [ ] S8：报告、演示、引用与提交材料（仅在 ROADMAP 保留目标）。
+
+## 任务状态与阶段交接约定
+
+- `docs/TASKS/README.md` 是 TASK 编号、负责人、状态和前置条件的权威索引；此处仅记录阶段摘要。
+- 阶段进入 `In Review` 表示代码与文档已提交审查，不代表完成；只有验收且 PR 合并后才能记为 `Done`。
+- 每个阶段原则上使用一个主要短期分支和一个最终 PR；阶段内可有多个本地 Commit。
+- S0–S3 的原始验证记录与 Commit Hash 保留如下；其完成不因为本次协作规范调整而重新开始。
+
+## 2026-11-06 — 设计与任务分工更新（仅文档，非代码验收）
+
+- 已明确 S4/S5/S6 的主负责人和任务依赖；TASK 编号沿用 001→002→003→004，不重编历史编号。
+- S4 → S5 约定 `TaskSpec`、`StepRecord`、`TaskRun` 以及 Agent Loop 可选上下文注入；S5 约定独立 Experience、JSON Skill、确定性检索与只读快照。
+- S6 研究方向确定为自动候选生成、LLM 初筛、预算限制的 ALFWorld 实证验证与生命周期更新；尚无确定阈值、任务数及 API 预算。
+- S7/S8 在 ROADMAP 继续保留，但暂不保留详细 TASK 005/006；相关技术内容未视为完成。
+- 本条为文档设计约定，**不代表任何 S4–S6 代码、测试或 Git PR 已完成**。实际仓库状态应以最新代码和 Git 为准。
 
 ## 最近阶段记录
 

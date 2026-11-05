@@ -1,0 +1,52 @@
+# TASKS — 阶段任务总表
+
+> **本目录是项目唯一正式任务安排来源，无须使用 GitHub Issues。** 项目负责人创建、分配、批准和验收任务。请先阅读仓库根目录 `AGENTS.md` 和 `docs/TEAM_WORKFLOW.md`。
+>
+> 本次文档更新只提供后续任务草案，不代表已经在 GitHub 创建分支或 PR。S0–S3 的验收历史以 `PROGRESS.md` 和原 TASK 001 为准。
+
+## 任务列表
+
+| TASK | 对应阶段 | 文件 | 状态 | 主负责人 | 推荐分支 | 前置条件 |
+|---|---|---|---|---|---|---|
+| 001 | S0–S3 环境初始化 | [001-ENVIRONMENT-BOOTSTRAP.md](001-ENVIRONMENT-BOOTSTRAP.md) | Done（依据历史验收记录） | 历史未指定 | 历史分支不强制追溯 | 无 |
+| 002 | S4 无 Skill Agent Loop | [002-S4-AGENT-LOOP.md](002-S4-AGENT-LOOP.md) | Draft（已分配，待批准） | 赵睿哲 | `feat/s4-agent-loop` | 001 已验收 |
+| 003 | S5 Experience 与静态 Skill | [003-S5-STATIC-SKILL.md](003-S5-STATIC-SKILL.md) | Draft | 蒋豪 | `feat/s5-static-skill` | 002 合并验收 |
+| 004 | S6 动态 Skill 自进化 | [004-S6-SKILL-EVOLUTION.md](004-S6-SKILL-EVOLUTION.md) | Draft | 李子坤 | `feat/s6-skill-evolution` | 003 合并验收 |
+
+- `001` 已用于已完成的 S0–S3 环境初始化，故 S4 自 `002` 开始；保留历史编号，不重排。
+- S7/S8 **仍保留在 `docs/ROADMAP.md`**，但现阶段不设详细 TASK。原来的 `005-S7-EXPERIMENTS.md`、`006-S8-DELIVERY.md` 若已存在，可在确认没有新增内容后从仓库移除；本替换包不包含这两个文件，**解压覆盖不会自动删除旧文件**。
+- `001` 原文与开发验收记录必须保留；本更新包不包含、不覆盖该文件。
+- TASK 002–004 目前均为设计草案，未授权实现，尚无相应 PR；已确认的技术边界见 `docs/ARCHITECTURE.md`、`docs/DECISIONS.md`。
+
+## 状态定义
+
+- **Draft**：草拟，不能直接实施。
+- **Ready**：项目负责人确认目标、验收标准与负责人，前置条件满足，可以实施。
+- **In Progress**：已开始在对应阶段分支开发。
+- **Blocked**：存在阻塞，记录原因、责任人和恢复条件。
+- **In Review**：已提供全部验收证据并提交 PR，等待评审。
+- **Done**：PR 已合并且项目负责人确认验收。
+
+## 谁能修改什么
+
+| 内容 | 主要维护者 |
+|---|---|
+| 阶段目标、范围、负责人、验收标准与准入状态 | 项目负责人 |
+| 具体实现方案、子任务执行记录、测试与 Commit Hash | 阶段负责人及 Coding Agent |
+| `In Review` 的实现交付证据 | 阶段负责人 |
+| PR 评审结论及最终 `Done` | 项目负责人（经团队审查） |
+
+未获批准，不得修改验收要求来匹配已写出的代码。重大技术或实验设计变化同时记录到 `docs/DECISIONS.md`。
+
+## 阶段操作流程
+
+1. 项目负责人提前确认 TASK 范围、负责人、依赖与验收条件，将 `Draft` 更新为 `Ready`。
+2. 阶段负责人从最新 `main` 新建一个阶段功能分支，任务变为 `In Progress`。
+3. 按子任务验证、更新 TASK 和受影响公共文档，创建多个小而清晰的本地 Commit。
+4. 阶段满足验收后改为 `In Review`，由开发者在明确授权下 Push、提交 PR。
+5. 非主要实现者审查，负责人验收 PR 并合并。同步记录 PR 与最终版本，再改为 `Done`。
+6. 下一阶段在最新 `main` 新建分支接力；无需长期保留上一阶段功能分支。
+
+## TASK 文件模板
+
+新建阶段任务时可复制 [_TEMPLATE.md](_TEMPLATE.md)。小型修复不必新增 TASK 文件；可以直接在所属阶段中记录并提交。

@@ -45,12 +45,133 @@ Environment Adapter                  │
 - 实验组之间的数据和技能快照必须可隔离，防止前组污染后组。
 - AI 编程工具不是实验 Agent，不应直接影响实验评价。
 
-## 5. 后续待设计接口
+## 5. S4 → S5 → S6 责任边界（已确认设计，尚未实现）
 
-- 环境对象：`reset()`、`step(action)`、`is_success()` 的精确定义。
-- Experience 数据 Schema：任务、动作、观察、分数、终止原因、版本、时间戳。
-- Skill Schema：`skill_id`、`skill_name`、`description`、`applicable_conditions`、`procedure`、`source_experience_ids` 等候选字段。
-- Retriever 排序、Top-k 与冲突处理。
-- Evolution 质量评估与更新门控。
+- **S4 / Agent Loop**：执行任务，记录环境与模型的客观事实；产出 `TaskRun`。不依赖 Skill 库，不负责经验总结或技能演化。
+- **S5 / Experience + Static Skill**：从 `TaskRun` 构建可追溯的 `Experience`，定义 `Skill` 与 `SkillSnapshot`，实现持久化、确定性检索与静态上下文注入；初始库为固定快照。
+- **S6 / Evolution**：根据学习任务轨迹自动产生候选 Skill；经 LLM 初筛与预算受限的 ALFWorld 实证验证，再进行候选状态转换、修订和淘汰；保留完整证据与版本历史。
+- **S7**：实验验证，暂不建立阶段 TASK；仍在 `ROADMAP.md` 与 `EXPERIMENT_PLAN.md` 中保留阶段目标。
 
-上述字段是设计候选，不是课程强制 Schema；确定后更新 `DECISIONS.md` 和测试。
+以下是跨阶段的**最小字段与语义约定**，不是已经落地的 Python 类型。S4 负责人可在不破坏语义的前提下完善可选字段和类型注释；若要更改下游依赖的必需字段，先更新本文件及测试，再完成阶段交接。JSON 示例仅说明结构，不代表已经真实执行。
+
+### 5.1 `TaskSpec`：任务身份与数据划分
+
+| 字段 | 要求 | 含义 |
+|---|---|---|
+| `task_id` | 必需，字符串 | 同一底层任务的稳定标识；不等于一次运行 ID |
+| `task_text` | 必需，字符串 | 环境给出的任务目标文本 |
+| `environment` | 必需，字符串 | 如 `alfworld-text` |
+| `dataset_split` | 必需，枚举 | `train` / `validation` / `test`；必须来自实际任务池配置，不由 LLM 猜测 |
+| `seed` | 适用时记录 | 环境/抽样种子；环境不支持时使用 `null` 并写明限制 |
+| `game_id` / `task_type` | 可选 | 可稳定识别关卡及进行任务类型分析的元数据 |
+
+一次任务可执行多次：`task_id` 稳定，**每次尝试分配新的 `run_id`**。测试任务不得用于构建 Skill 或优化门控。
+
+### 5.2 `StepRecord`：执行轨迹中的一次决策/动作
+
+最少包含 `step_index`（从 0 开始）、`observation_before`、`admissible_actions`、`action`、`observation_after`、`done`、`won`。优先从环境读取可执行动作列表，并明确验证模型动作是否合法；模型输出不可直接当成环境成功判定。
+
+- 正常调用环境的步骤，记录实际动作与实际返回反馈。
+- 如果模型异常、解析失败或调用环境前出错，允许 `action` / `observation_after` 为 `null`，并记录结构化 `error`；不得伪造已执行动作。
+- `score`、单步用量、错误详情等可选，但应在可获取时保存；不要求记录模型不可见的内部推理。
+
+### 5.3 `TaskRun`：跨阶段稳定的原始事实记录
+
+`TaskRun` 是一次 Agent 执行的汇总，不是 Skill，也不是 LLM 对任务的反思。至少包含：
+
+- `schema_version`、`run_id`、`task: TaskSpec`；
+- `model`：provider、实际模型 ID、关键参数、提示词版本；
+- `execution`：无 Skill / 静态 / 动态模式、步数上限、`skill_snapshot_id`、`injected_skill_ids`；
+- `initial_observation`、`steps: StepRecord[]`；
+- `result`：`success`、`termination_reason`、`step_count`、可选错误信息；
+- 可用时记录 `usage`、环境/代码版本及时间戳，**不记录密钥**。
+
+S4 至少支持 `mode=no_skill`；S5/S6 在**不改变核心 Agent Loop**的前提下启用其余模式。环境反馈中的 `won` / 真实终止信息用于判断成功；`termination_reason` 必须区分 `success`、`environment_failure`、`step_limit`、`invalid_action`、`model_error`、`environment_error` 等实际原因（具体枚举在 S4 测试中冻结）。
+
+一个便于 S5 消费的示意结构：
+
+```json
+{
+  "schema_version": "1.0",
+  "run_id": "run-example-001",
+  "task": {
+    "task_id": "alfworld-example-001",
+    "task_text": "Put an alarm clock on the table.",
+    "environment": "alfworld-text",
+    "dataset_split": "train",
+    "seed": 0
+  },
+  "model": {
+    "provider": "deepseek",
+    "model_id": "<configured-model-id>",
+    "parameters": {},
+    "prompt_version": "baseline-v1"
+  },
+  "execution": {
+    "mode": "no_skill",
+    "max_steps": 30,
+    "skill_snapshot_id": null,
+    "injected_skill_ids": []
+  },
+  "initial_observation": "<environment observation>",
+  "steps": [
+    {
+      "step_index": 0,
+      "observation_before": "<observation>",
+      "admissible_actions": ["look", "go to sidetable 1"],
+      "action": "go to sidetable 1",
+      "observation_after": "<environment feedback>",
+      "done": false,
+      "won": false
+    }
+  ],
+  "result": {
+    "success": false,
+    "termination_reason": "step_limit",
+    "step_count": 30,
+    "error": null
+  },
+  "usage": {"input_tokens": null, "output_tokens": null}
+}
+```
+
+以上示例省略了后续步骤，**不是一条自洽的真实执行记录**，不能作为测试通过的证据。
+
+### 5.4 上下文注入接口（S4 预留，S5 实现调用方）
+
+Agent Loop 允许上层提供**可选的结构化附加上下文**，但不得 import Skill Library。例如：
+
+```python
+def run_task(task: TaskSpec, context: InjectedContext | None = None) -> TaskRun:
+    ...
+```
+
+`InjectedContext` 建议包含：`content`（提供给模型的文字）、`source`（如 `skill_library`）、`skill_snapshot_id`、`skill_ids`。S4 无 Skill 模式传 `None`，并在 `TaskRun` 中记录未注入；S5 使用冻结库检索后构建上下文；S6 复用同一接口。Python 函数形式可根据项目工程实现调整，**上下文可选、来源可追溯、核心循环不依赖技能库**这三项语义不可省略。
+
+### 5.5 `Experience` / `Skill` / `SkillSnapshot`（S5 实现）
+
+- `Experience`：至少 `experience_id`、`run_id`、`task_id`、`dataset_split`、`success`、`summary`、`lessons`、`analysis_source`、`verification_status`。不重复复制完整原始轨迹；分析性结论应区别于环境事实，标注是否经过验证。
+- `Skill`：至少 `skill_id`、`skill_name`、`description`、`applicable_conditions`、`procedure`、`source_experience_ids`、`version`、`status`。`procedure` 应提炼通用操作原则，避免硬编码物体/容器编号。
+- `SkillSnapshot`：冻结且可识别的技能集合，保存快照 ID、构建来源/版本及 Skill ID 与版本对应关系。静态组在测试期间只读；不同实验组持有隔离的库副本或快照。
+- 初版存储采用 JSON/JSONL，检索采用**可复现的任务文本/任务类型关键词排序**；Top-k 由配置指定，`3` 可以作为调试默认值，但正式取值待验证集确认。
+- S5 可以采用来源清楚、仅来自学习任务的预构建种子 Skill 来验证静态模式；不得把人工编写的静态库冒充自动演化成果。自动候选提取和更新机制交由 S6。
+
+### 5.6 S6 质量门控与演化状态（机制方向已确认）
+
+`TaskRun → Experience → Candidate Skill → LLM 初筛 → ALFWorld 小规模对照验证 → 状态转换 / 修订 / 淘汰`。
+
+- 候选状态：`Candidate`（待初筛）、`Probation`（证据积累中）、`Active`（可正式检索）、`Retired`（停用）。状态变化与 Skill 版本均须保留证据、时间和来源。
+- LLM 初筛可检查轨迹一致性、泛化表达、重复和冲突；LLM 打分只作为估计，**不是 Skill 的真实贡献或成功率**。
+- 对初筛通过的候选，在隔离的学习/验证任务中、预算上限内，使用可比设置评估“带候选 Skill”和“不带候选 Skill”的执行结果；尽量只改变候选的注入状态，避免同时改变任务/模型/其他 Skill。
+- 环境的成功结果作为实证依据；使用后成功率不等于因果贡献。证据不足时保留 `Probation`，不强制晋升。
+- 自动决定晋升、修订、合并或淘汰；运行过程中**不要求逐条人工批准 Skill**，研究者预先批准机制、任务池边界与费用预算。
+- 候选验证任务、LLM/环境调用开销、Token、终止原因、原始轨迹、Skill 版本均可追溯；绝不利用保留测试任务反馈更新库或门槛。
+- 每条候选的验证次数、通过门槛、总预算、阈值、评分公式、重复冲突算法仍**待 S6 方案细化及开发前批准**，不得将示例数值写成已确定标准。
+
+## 6. 待实现前确认的事项
+
+- S4：实际 ALFWorld 任务 ID 与 split 标注来源、模型动作解析协议、枚举/错误类型、日志落盘与异常恢复细节，需由负责人实现并提供自动测试。
+- S5：Experience 分析器与种子 Skill 的具体生成方式、关键词分词/排序细节、快照格式及一致性检查。
+- S6：验证任务池与正式测试集的严格隔离、候选验证预算、通过阈值及日志/费用治理。
+
+如需修改已确定的阶段边界或公共字段语义，先记录 `DECISIONS.md`，同步更新 S4–S6 TASK 和测试。未经实测不得将本设计文档描述为已实现。

@@ -1,0 +1,94 @@
+# TASK 003 — S5 Experience、Skill Library 与静态 Skill
+
+> **状态：Draft**。主负责人蒋豪已指定；必须等待 TASK 002 的 PR 合并验收，并由项目负责人确认任务范围后才允许开始实施。以下属于设计规范，**不代表代码已实现**。
+
+## 1. 基本信息（项目负责人维护）
+
+- 对应阶段：S5；主负责人：**蒋豪**。
+- 推荐分支：`feat/s5-static-skill`；从最新 `main` 新建。
+- 前置依赖：S4 已交付稳定的 `TaskSpec`、`StepRecord`、`TaskRun`、JSONL 原始轨迹、可选结构化上下文接口及相应测试。
+- 任务状态：Draft；范围/验收批准：待项目负责人确认。
+- 费用边界：默认使用 Mock/已有学习任务轨迹开展开发；任何新增付费 API 调用须先获明确预算授权。
+
+## 2. 目标
+
+将 S4 的**原始事实记录 `TaskRun`**转化为独立、可追溯的 `Experience`，并建立静态 `Skill` 存储、检索、注入及不可变快照机制。实现 **无 Skill 与静态 Skill 两种模式** 的可控运行，为 S6 的自动演化提供稳定的数据和调用接口。
+
+**原则：`TaskRun` ≠ `Experience` ≠ `Skill`。** Experience 的分析性结论必须标注来源和验证状态，不能把 LLM 推测当作环境确认的事实。
+
+## 3. 工作范围（设计已确认，具体实现待批准）
+
+### T5.1 Experience Schema 与持久化
+
+- [ ] 设计 `Experience`：`experience_id`、`run_id`、`task_id`、`dataset_split`、`success`、`summary`、`lessons`、`analysis_source`、`verification_status` 等字段。
+- [ ] 通过 `run_id` 可追溯到原始 `TaskRun`，不复制或覆盖完整原始动作轨迹。
+- [ ] 明确环境观测事实、规则派生事实、模型推测的区别；失败反思默认不可视为已验证原因。
+- [ ] 使用 JSON/JSONL 保存和加载，添加格式/ID/空数据/损坏数据等必要测试。
+
+### T5.2 Skill Schema、存储与版本
+
+- [ ] `Skill` 至少包括 `skill_id`、`skill_name`、`description`、`applicable_conditions`、`procedure`、`source_experience_ids`、`version`、`status`；可含 pitfalls 和其他扩展字段。
+- [ ] Skill 描述通用可复用策略，避免硬编码 ALFWorld 场景中的具体对象编号。
+- [ ] 设计稳定的 ID/版本、来源追溯及只读的 `SkillSnapshot`；快照标识能够固定**具体 Skill 版本集合**。
+- [ ] 支持按配置加载指定快照，运行时保证原始快照不被更新；为 S6 留出候选与版本扩展点，不在 S5 实施动态演化。
+
+### T5.3 确定性 Skill 检索与注入
+
+- [ ] 初版采用任务目标文本和可用任务类型信息的关键词匹配/排序，不要求向量数据库或 Embedding API。
+- [ ] 排序需有确定性 tie-break（如 Skill ID），相同输入、相同快照和相同配置应得相同结果。
+- [ ] Top-k 由配置指定，调试默认值可以为 3，但**正式值未确定**。
+- [ ] 将检索结果转换为 S4 规定的 `InjectedContext`：包含给 LLM 的 Skill 文本、来源、快照 ID 和实际注入 Skill ID；`TaskRun` 如实记录注入元数据。
+- [ ] 保证无 Skill 模式沿用 S4 基线，不受 Skill 库存在与否的影响。
+
+### T5.4 静态快照建立和最小验证
+
+- [ ] 从**学习任务来源**清楚的 Experience 构建一个小型种子 Skill 快照；可采用预先明确的离线整理/人工编写种子用于测试，但需如实标注，不得声称是自动自进化。
+- [ ] 验证给定冻结快照可以检索/注入并运行任务；证明**流程可执行**，不要求在 S5 证明大规模成功率提升。
+- [ ] 增加数据与接口的 Mock 测试，以及在批准预算范围内的小规模真实环境联调。
+
+## 4. 交给 S6 的公共接口
+
+| 数据或接口 | S5 必须保证 | S6 如何复用 |
+|---|---|---|
+| `TaskRun` Reader | 正确读取 S4 原始 JSONL 与错误记录 | 读取真实执行证据 |
+| `Experience` Store | ID 唯一、run_id 来源可追溯、验证状态明确 | 从经验自动提取候选 |
+| `Skill` Store | 结构化 schema、来源、稳定版本、可读写持久化 | 新增/修订 Skill 版本 |
+| `SkillSnapshot` | 只读、版本可追溯、可复制为隔离库 | 创建和冻结不同实验组快照 |
+| `Retriever` | 可复现 Top-k 排序及上下文渲染 | 检索当前 Active Skill |
+| Agent 注入 | 仅通过 S4 `InjectedContext` | 复用执行内核、不修改核心循环 |
+
+## 5. 明确不包含
+
+- 不要求自动把每条新轨迹提取成 Skill，也不实现 LLM 质量门控、ALFWorld 候选对照验证和自主修订/淘汰（留给 S6）。
+- 不提前使用正式保留测试集来选 Skill、调检索参数或验证候选。
+- 不开展 S7 正式三组实验，不引入不必要的向量数据库、Web UI 或 MCP。
+
+## 6. 验收条件（待项目负责人确认）
+
+- [ ] 能从 S4 的真实或 Mock `TaskRun` 生成/保存/读取可溯源 Experience，保留推测/事实区分。
+- [ ] Skill Schema 与版本字段可校验，SkillSnapshot 可冻结和回放，加载快照时不改写库数据。
+- [ ] 同任务同快照的关键词检索结果确定可复现，并可配置 Top-k。
+- [ ] 通过 `InjectedContext` 在 S4 Agent 上运行静态 Skill 模式；S4 无 Skill 模式保持通过。
+- [ ] 用单元测试覆盖脏数据、无匹配 Skill、重复 ID、空快照和失败 TaskRun。
+- [ ] 记录 Seed Skill 来源、真实执行结果和限制，不使用保留测试集。
+- [ ] 更新 `ARCHITECTURE.md`、`DECISIONS.md`（若更改方案）、`PROGRESS.md` 和 TASK 实施记录；PR 通过其他组员审查并由项目负责人验收合并。
+
+## 7. 实施与验证记录（阶段负责人 / Coding Agent 更新）
+
+| 子任务 | 状态 | 关键实现 / 验证 | Commit |
+|---|---|---|---|
+| T5.1 Experience | 未开始 |  |  |
+| T5.2 Skill Store/Snapshot | 未开始 |  |  |
+| T5.3 Retriever/Injection | 未开始 |  |  |
+| T5.4 静态模式验证 | 未开始 |  |  |
+
+- 当前测试：未执行。
+- 已知风险：学习任务规模、种子 Skill 生成流程、检索参数正式值待定；以 S4 最终 Schema 交接为准。
+- Commit：无；PR：未创建。
+
+## 8. 最终验收（项目负责人更新）
+
+- 审查者：待指定。
+- 审查、测试与验收结果：未开始。
+- 合并记录：无。
+- 交给 S6：待填具体 Experience / Skill Schema、Snapshot 规则、Retriever 与调用示例。
