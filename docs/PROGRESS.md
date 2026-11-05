@@ -12,8 +12,8 @@
 - ALFWorld Text-only：0.4.2，TextWorld 1.7.0。真实训练关卡的成功与限步终止均已验证。
 - Agent Loop：未开发。
 - DeepSeek API：尚未接入。
-- 下一步：S4 无 Skill Agent Loop；主负责人赵睿哲，TASK 002 仍为 Draft（负责人已分配，等待任务范围正式批准），模型配置和付费 API 小规模验证预算待确认。
-- 任务管理：S4 赵睿哲、S5 蒋豪、S6 李子坤；TASK 002–004 均未开始实施，S7/S8 仅保留 ROADMAP 目标；目前未提交 S4 的实际代码或 PR。
+- TASK 002 已获项目负责人批准，按 T4.1–T4.4 实施。范围包括 Mock 与本地训练关卡，付费 API 验证另行授权。
+- 任务管理：S4 赵睿哲、S5 蒋豪、S6 李子坤。S5/S6 为草案，S7/S8 仅保留 ROADMAP 目标。
 
 ## 已确定的方案（不是开发完成项）
 
@@ -33,7 +33,7 @@
 - [x] S1：Docker Desktop、WSL2、Compose 和 Linux 容器已实测。
 - [x] S2：仓库级 Docker / Python 环境已构建并实测。
 - [x] S3：安装并实测 ALFWorld Text-only 环境。
-- [ ] S4：实现无 Skill Agent Loop 与运行日志（TASK 002 Draft；赵睿哲）。
+- [ ] S4：实现无 Skill Agent Loop 与运行日志（TASK 002，赵睿哲）。
 - [ ] S5：Experience / Skill Library / 静态 Skill（TASK 003 Draft；蒋豪）。
 - [ ] S6：动态 Skill 演化与混合质量门控（TASK 004 Draft；李子坤）。
 - [ ] S7：三组基础实验 + 至少一项可控变量对比实验（仅在 ROADMAP 保留目标）。

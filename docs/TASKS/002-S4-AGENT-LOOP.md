@@ -1,6 +1,6 @@
 # TASK 002 — S4 无 Skill Agent Loop 与执行日志
 
-> **状态：Draft，负责人已指定，待项目负责人批准范围**。本文件是可执行级技术草案，不代表 S4 已开始开发。
+> **状态：Ready**。2026-11-06 项目负责人批准现有 T4.1–T4.4 范围与验收标准，先用 Mock 和 S3 训练关卡开发验证。
 
 ## 1. 基本信息（负责人确认）
 
@@ -8,7 +8,7 @@
 - 主负责人：赵睿哲
 - 推荐分支：`feat/s4-agent-loop`
 - 前置依赖：TASK 001（S0–S3）已验收；以最新 `main` 的真实代码为准。
-- 范围批准：尚待项目负责人将状态明确改为 `Ready`；本次仅固化技术设计，不表示已经开工。
+- 范围批准：2026-11-06 由项目负责人确认从 `Draft` 转为 `Ready`。本次授权本地实现、测试和提交。真实模型调用另行批准。
 - 付费 API 调用：单独确认预算后方可执行。
 
 ## 2. 目标
@@ -17,7 +17,7 @@
 
 S3 的演示轨迹回放仅说明环境可用，不能用它替代模型自主决策。
 
-## 3. 工作范围（拟定）
+## 3. 已批准的工作范围
 
 ### T4.1 环境适配与协议
 
@@ -68,7 +68,7 @@ S3 的演示轨迹回放仅说明环境可用，不能用它替代模型自主�
 - 不安装、卸载或修改宿主机 Docker Desktop、WSL2 等系统软件。
 - 未经授权不运行付费 API 或大量下载数据。
 
-## 6. 验收标准（项目负责人批准前可调整）
+## 6. 验收标准
 
 - [ ] Docker 中可运行项目现有 ALFWorld 环境与 Adapter，S3 回归测试通过。
 - [ ] 无 API Key 时 Mock Client 全部相关测试通过。
@@ -93,7 +93,7 @@ S3 的演示轨迹回放仅说明环境可用，不能用它替代模型自主�
 
 | 测试命令或方法 | 结果 | 说明 |
 |---|---|---|
-| `docker compose run --rm app python -m unittest discover -s tests -v` | 未在 S4 重新执行 | S3 历史验收记录在 `PROGRESS.md` |
+| `docker compose run --rm --pull never -T app python -m unittest discover -s tests -p test_alfworld_smoke.py -v` | 2 项通过 | 开工前复验，Linux x86_64，成功与限步终止。保留 TextWorld 的已知 ResourceWarning。 |
 | Mock Agent tests | 未执行 | 完成后填写 |
 | 真实 API 小规模验证 | 未执行，需授权 | 完成后填写 |
 
