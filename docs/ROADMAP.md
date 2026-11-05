@@ -23,8 +23,8 @@
 - S7 的最终评估要有保留测试集，不能用测试反馈调参。
 - 每阶段分成若干小的独立提交；提交前必须测试和同步文档。
 
-## 当前立即执行
+## 当前交接点
 
-1. 使用者把文档包放到项目根目录，检查 Git 状态并建立首个本地 Commit。
-2. 使用者手动安装/检查 Docker Desktop，并验证 Linux 容器可用。
-3. 将 `docs/TASKS/001-ENVIRONMENT-BOOTSTRAP.md` 交给任意 Coding Agent 执行下一阶段。
+S0 至 S3 已验收。TASK 001 交付了可复现的项目容器和两个真实文本环境用例。[验收记录](TASKS/001-ENVIRONMENT-BOOTSTRAP.md)
+
+下一项是 S4 无 Skill 基线与运行日志，需单独安排任务。正式实验的样本划分和预算仍待确定。

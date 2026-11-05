@@ -6,7 +6,7 @@
 
 - 阶段：S0 至 S3 已验收，TASK 001 的 T1、T2、T3 均已通过。
 - 仓库根目录：以当前开发者本地 Git clone 为准；无固定绝对路径。
-- Git 分支：`main`，初始文档提交为 `5b9b4b3`。当前提交可用 `git log -1 --oneline` 查看。
+- Git 分支：`main`。初始文档提交为 `5b9b4b3`，最近的环境实现提交为 `3179556`。当前提交可用 `git log -1 --oneline` 查看。
 - Docker Desktop 与 WSL：Docker Desktop 4.98.0 已运行，WSL2 Linux 容器验证通过。
 - Docker 容器环境：`app` 服务通过构建与启动检查，Python 3.11.18。
 - ALFWorld Text-only：0.4.2，TextWorld 1.7.0。真实训练关卡的成功与限步终止均已验证。
@@ -75,6 +75,7 @@
 - 成功回合前三步均为 `score=0, done=False, won=False`，第四步为 `score=1, done=True, won=True`。同一任务限一步时返回 `score=0, done=True, won=False`。
 - 用临时 Compose 覆盖设置 `network_mode: none` 并将工作区只读挂载，再次运行同一测试命令，结果为 `Ran 2 tests`、`OK`。
 - 已知现象：TextWorld 1.7.0 读取游戏文件时产生一条 `ResourceWarning`，测试保留原始警告。验收仅覆盖 Linux x86_64 上的一个官方训练任务，后续实验划分和无 Skill 基线留给 S4 及后续阶段。
+- 本地提交：`3179556`。TASK 001 已归档，当前无环境初始化阻塞项。
 
 ## 每次阶段性交付记录模板
 
