@@ -4,11 +4,11 @@
 
 ## 当前阶段
 
-- 阶段：S0、S1 和 TASK 001 的 T1 项目结构已验收。下一项为 S2 Docker / Python 环境。
+- 阶段：S0 至 S2、TASK 001 的 T1 和 T2 已验收，下一项为 T3 真实文本任务。
 - 仓库根目录：以当前开发者本地 Git clone 为准；无固定绝对路径。
 - Git 分支：`main`，初始文档提交为 `5b9b4b3`。当前提交可用 `git log -1 --oneline` 查看。
 - Docker Desktop 与 WSL：Docker Desktop 4.98.0 已运行，WSL2 Linux 容器验证通过。
-- Docker 容器环境：未建立。
+- Docker 容器环境：`app` 服务通过构建与启动检查，Python 3.11.18。
 - ALFWorld Text-only：未安装验收。
 - Agent Loop：未开发。
 - DeepSeek API：尚未接入。
@@ -26,7 +26,7 @@
 
 - [x] S0：初始文档和本地 Git 提交已核实。
 - [x] S1：Docker Desktop、WSL2、Compose 和 Linux 容器已实测。
-- [ ] S2：Coding Agent 创建并验证仓库级 Docker / Python 环境。
+- [x] S2：仓库级 Docker / Python 环境已构建并实测。
 - [ ] S3：安装和验证 ALFWorld Text-only 环境。
 - [ ] S4：实现无 Skill Agent Loop 与运行日志。
 - [ ] S5：Experience / Skill Library / 静态 Skill。
@@ -58,6 +58,13 @@
 - 建立 `src/skillevo/`、`configs/`、`tests/`、`experiments/`、`data/`，README 记录各目录用途。
 - 从仓库根目录运行 `python -B -c "import sys; sys.path.insert(0, 'src'); import skillevo"`，包导入通过。
 - `git check-ignore` 验证本地密钥、下载数据和缓存均被忽略，共享的 `.env.example` 和数据目录占位文件可跟踪。`git check-attr eol` 确认 Python、Markdown、Compose 和 Dockerfile 均使用 LF。
+- 本地提交：`7d1d10f`。
+
+### 2026-11-05 — T2 / S2 Docker 与 Python
+
+- 新增 `Dockerfile`、`docker-compose.yml`、`.dockerignore` 和 `requirements.txt`。基础镜像按摘要固定，数据位于仓库内被忽略的目录。
+- `docker compose config --quiet`、`docker compose build` 成功，构建时的 `python -m pip check` 输出 `No broken requirements found.`。
+- `docker compose run --rm app python --version` 输出 `Python 3.11.18`。容器内断言验证 Linux、`/workspace`、README、项目包导入及数据目录设置，输出 `Linux x86_64 workspace /workspace PyYAML 6.0.3`。
 
 ## 每次阶段性交付记录模板
 

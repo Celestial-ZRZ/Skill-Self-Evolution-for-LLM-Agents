@@ -4,14 +4,19 @@
 
 ## 项目当前阶段
 
-已核实现有 Git 基线，Docker Desktop、Compose 和 WSL2 Linux 容器已通过宿主机检查。当前执行项目环境初始化。最新状态见 [`docs/PROGRESS.md`](docs/PROGRESS.md)。
+项目 Docker / Python 环境已验收，可从仓库根目录运行以下命令。当前进度见 [`docs/PROGRESS.md`](docs/PROGRESS.md)。
+
+```sh
+docker compose build
+docker compose run --rm app python --version
+```
 
 ## 已选定的第一阶段方案
 
 | 项目 | 方案 | 备注 |
 |---|---|---|
 | 任务环境 | ALFWorld Text-only | 官方文本任务环境，待安装验证 |
-| 开发语言 | Python | 目标版本 3.11，兼容性需实测 |
+| 开发语言 | Python 3.11.18 | Linux 容器实测 |
 | Agent | 自行实现轻量 Agent Loop | 便于控制执行轨迹和对照实验 |
 | LLM | DeepSeek API（候选） | 具体模型 ID 在接入前确认并配置化 |
 | 运行环境 | Docker Desktop + WSL2/Linux 容器（Windows 团队成员） | Docker Desktop 由使用者自行安装 |

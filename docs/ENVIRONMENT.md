@@ -4,14 +4,7 @@
 
 **每个成员可以把仓库 clone 到不同本地位置。** 所有仓库内配置使用相对路径，不在 Git 中保存宿主机绝对路径、用户名、盘符、Docker 数据目录或私人代理地址。
 
-容器内统一工作目录建议 `/workspace`。示例 Compose 挂载：
-
-```yaml
-volumes:
-  - .:/workspace
-```
-
-这是未来配置示例，不代表 `docker-compose.yml` 已存在。
+在仓库根目录运行 Compose。`app` 服务以 `.:/workspace` 挂载当前仓库。容器内的 `ALFWORLD_DATA=/workspace/data/alfworld` 对应宿主机仓库下的 `data/alfworld/`，数据可在容器退出后复用，Git 忽略其内容。
 
 ## 2. 宿主机软件责任
 
@@ -37,31 +30,20 @@ git status
 
 ## 4. Python 与 ALFWorld
 
-- 目标 Python 3.11，须通过实测确认依赖兼容。
-- 官方项目：https://github.com/alfworld/alfworld
-- 官方快速开始提供文本模式安装和 `alfworld-play-tw`；实际集成时应参考官方 API，并进行自动化 smoke test。
-- 只需要 Text-only；不要默认安装视觉模式所需的重型组件。
-- 数据和缓存放在被 Git 忽略的位置或项目专用 Docker volume，不要提交下载数据。
-- 完成后记录 Python、ALFWorld、TextWorld 的**真实版本**及构建命令。
+ALFWorld 上游列出 Python 3.9+，基础安装面向文本模式。TextWorld 的 Linux 支持范围包括 Python 3.11。本项目先固定 Python 镜像，再用真实文本任务验收兼容性。[ALFWorld 安装说明](https://github.com/alfworld/alfworld#quickstart) · [TextWorld 安装说明](https://github.com/microsoft/TextWorld#installation)
 
-## 5. 项目级容器配置（由 Agent 完成）
+## 5. 构建并验证项目容器
 
-通过 `docs/TASKS/001-ENVIRONMENT-BOOTSTRAP.md` 实施，预期生成：
-
-- `Dockerfile`
-- `docker-compose.yml`
-- `.dockerignore`
-- 适当的依赖文件和版本固定策略
-- 环境冒烟测试及其运行说明
-
-**只有真正生成后**才能把下面示意命令改写为可执行指引：
+首次构建需要访问 Docker Hub 和 PyPI。`Dockerfile` 通过摘要固定官方 Python 3.11 slim-bookworm 基础镜像，`requirements.txt` 固定 Python 依赖。`.dockerignore` 只放行构建文件和依赖清单。运行环境使用 Compose 工作区挂载。
 
 ```powershell
+docker compose config --quiet
 docker compose build
 docker compose run --rm app python --version
+docker compose run --rm app python -m pip check
 ```
 
-`app` 只是建议服务名，最终以实际 Compose 文件为准。
+在已验证的 Linux x86_64 环境中，Python 输出 `Python 3.11.18`，依赖检查输出 `No broken requirements found.`。
 
 ## 6. DeepSeek API
 
@@ -77,7 +59,7 @@ docker compose run --rm app python --version
 | Docker Desktop | 4.98.0 (245422) | `docker version` 的 Server Platform |
 | Docker Compose | v5.6.1 | `docker compose version` |
 | Docker Engine / CLI | 29.9.2，Linux x86_64 | `docker version`、`docker info`、离线运行本机 `hello-world` |
-| Python | 待验证 | 容器内 `python --version` |
+| Python / PyYAML | 3.11.18 / 6.0.3 | 容器内 `python --version`、`import yaml` |
 | ALFWorld | 待验证 | 实际导入与文本任务测试 |
 | TextWorld | 待验证 | 实际安装和运行结果 |
 

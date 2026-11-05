@@ -1,0 +1,7 @@
+services:
+  app:
+    build: .
+    volumes:
+      - .:/workspace
+    environment:
+      ALFWORLD_DATA: /workspace/data/alfworld
