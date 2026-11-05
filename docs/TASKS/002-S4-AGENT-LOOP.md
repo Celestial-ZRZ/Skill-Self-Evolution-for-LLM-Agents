@@ -87,7 +87,7 @@ S3 的演示轨迹回放仅说明环境可用，不能用它替代模型自主�
 | T4.1 环境适配 | 已实现并本地验证 | 复用 S3 配置和原生环境。稳定训练任务 ID、目标校验、合法动作、原生限步及重复 reset 通过测试。 | `905d355` |
 | T4.2 LLM Client | 已实现并离线验证 | 可替换协议、确定性 Mock、DeepSeek 请求与响应解析、超时和脱敏错误。 | `65380fe` |
 | T4.3 Agent Loop | 已实现并离线验证 | 无 Skill 默认入口、可选上下文、合法动作校验、真实终止反馈和异常轨迹。训练关卡在 4 步上限结束。 | `2820c3e` |
-| T4.4 日志与验证 | 离线部分已实现并验证，真实调用待授权 | 每次尝试各写一条可验证的 JSONL，错误轨迹和检查点可恢复。提供 S5 Reader、禁网 Compose 配置及真实模型验收步骤。 | 见本次实现提交 |
+| T4.4 日志与验证 | 离线部分已实现并验证，真实调用待授权 | 每次尝试各写一条可验证的 JSONL，错误轨迹和检查点可恢复。提供 S5 Reader、禁网 Compose 配置及真实模型验收步骤。 | `9c20e06` |
 
 ### 测试记录
 
@@ -109,6 +109,19 @@ S3 的演示轨迹回放仅说明环境可用，不能用它替代模型自主�
 - `skillevo.runlog.read_task_runs(path)` 逐行返回已验证的 `TaskRun`。用 `run.run_id` 标识一次执行，`run.task.task_id` 关联同一底层关卡，`run.task.dataset_split` 区分数据用途。
 - `AgentLoop.run_task(task, context=None)` 返回内存轨迹。`run_logged_task(loop, task, output_dir, context=None)` 同时写 JSONL。S5 可传含文本、来源、快照及 Skill ID 的 `InjectedContext`。调用示例和错误语义见[架构第 5 节](../ARCHITECTURE.md#5-s4--s5--s6-责任边界)。
 
+### 提交后复跑与日志样例（2026-11-06）
+
+下列运行均使用实现版本 `9c20e068462987c88360393b71213da1e50a3140`，日志内保留完整 `code_revision`。每个目录下的 `<run_id>/run.jsonl` 已在独立禁网容器中通过 Reader 校验。日志仅保留于本地，复跑会分配新 ID。
+
+| 来源 | run_id | 终止原因 | 确认的决策和反馈 |
+|---|---|---|---|
+| `logs/s4`，S3 的 ALFWorld 训练 trial | `6ee24682-9d05-41c5-8628-df78155dab1a` | `step_limit` | 4 步合法动作。先走到床边，然后连续 3 次观察床。每步环境反馈均为 `done=false, won=false`。 |
+| `logs/s4-schema-fixtures`，单元环境 `unit/door` | `884abb3f-8d7f-4dfc-8051-0a1cb738a0ab` | `success` | 2 步，单元环境返回取胜。 |
+| 同一单元任务 | `917122d3-574f-4951-ae7c-362c21e8d422` | `environment_failure` | 2 步，单元环境返回终局且未取胜。 |
+| 同一单元任务 | `b7cdf439-00fc-43ae-b053-412e1825c2da` | `model_error` | 脚本化 Mock 无可用回复，第 1 次决策记录 `mock_exhausted`，实际动作和环境反馈为空。 |
+
+在有 S3 镜像和训练样本的仓库中，按 README 的离线命令生成新训练轨迹。容器内运行 `python -m skillevo.runlog read logs/s4` 读取基线。本地样例可用 `python -m skillevo.runlog read logs/s4-schema-fixtures` 读取。全新检出可运行测试 `test_s4_runlog.py` 在临时目录重建并校验三类契约样例。
+
 ### 风险、阻塞与未决事项
 
 - 离线验证仅使用已有一个训练 trial。Mock 的成功分支在受控单元环境中验证。S3 对真实关卡的演示回放只作为环境回归。
@@ -121,4 +134,4 @@ S3 的演示轨迹回放仅说明环境可用，不能用它替代模型自主�
 - 审查者：待指定
 - 验收：未开始
 - 合并记录：无
-- S5 交接：第 7 节已提供离线接口和复现证据。正式交接以负责人验收的合并版本为准。
+- S5 交接：待 S4 实际完成后填写 Agent/环境接口、轨迹 Schema 和复现命令。

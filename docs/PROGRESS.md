@@ -62,6 +62,7 @@
 - T4.2 客户端使用统一的 `complete(messages)` 协议。Mock 默认根据当前合法动作列表返回第一项。DeepSeek 的请求、响应、用量和异常经过 6 项离线测试。真实服务调用待单独批准。
 - T4.3 运行入口为 `python -m skillevo.baseline`，默认使用 Mock。真实训练关卡在第 4 步限步退出。禁网容器内 22 项测试通过。
 - T4.4 全套 33 项离线测试通过，包含 JSONL 往返、诊断、进程中断恢复和独立读者测试。DeepSeek 配置通过本地 HTTP 模拟走通端到端。真实 API 请求数为 0，尚无真实模型验收证据。复现步骤见[环境说明](ENVIRONMENT.md#7-s4-离线运行与真实模型验收)，接口见[架构第 5 节](ARCHITECTURE.md#5-s4--s5--s6-责任边界)。
+- 实现提交依次为 `905d355`（环境）、`65380fe`（客户端）、`2820c3e`（循环）、`9c20e06`（JSONL 与验证）。在最后一个实现提交上独立复跑，真实训练关卡的 Mock run 为 `6ee24682-9d05-41c5-8628-df78155dab1a`，4 步后 `step_limit`，`success=false`。另以独立目录保留 3 条单元契约样例，四条日志均已重新读取。样例 ID 和来源列在 [TASK 002](TASKS/002-S4-AGENT-LOOP.md)。容器中 `pip check` 通过。
 - 当前 `main` 的 TASK 001 原文已移除，历史可用 `git show 26f1ab9:docs/TASKS/001-ENVIRONMENT-BOOTSTRAP.md` 查阅。S4 环境复验使用现有代码、镜像及训练数据。
 
 ### S0 初始文档准备
