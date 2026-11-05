@@ -45,6 +45,12 @@ Environment Adapter                  │
 - 实验组之间的数据和技能快照必须可隔离，防止前组污染后组。
 - AI 编程工具不是实验 Agent，不应直接影响实验评价。
 
+### S4 模型客户端
+
+`skillevo.llm.LLMClient` 暴露 `description` 和 `complete(messages) -> Completion`。返回值包含可见文本、服务实际返回的模型 ID、结束原因和可选输入/输出 Token 数。Mock 默认从当前提示中的合法动作选第一项，可给单元测试提供脚本化输出。DeepSeek 通过环境变量读取密钥，只向官方 HTTPS 端点发送请求，对超时和 HTTP 错误直接返回结构化诊断。
+
+2026-11-06 核对官方文档时列出的 ID 为 `deepseek-flash`、`deepseek-v4-pro`。项目运行时由配置选择模型、推理模式和输出预算，真实模型的账户可用性仍待预算批准后验证。[官方模型列表说明](https://api-docs.deepseek.com/api/list-models/) · [Chat Completions 请求和响应](https://api-docs.deepseek.com/api/create-chat-completion/)
+
 ## 5. S4 → S5 → S6 责任边界（已确认设计，尚未实现）
 
 - **S4 / Agent Loop**：执行任务，记录环境与模型的客观事实；产出 `TaskRun`。不依赖 Skill 库，不负责经验总结或技能演化。

@@ -2,7 +2,7 @@
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, NonNegativeInt, PositiveFloat, PositiveInt, StringConstraints
 
 
 class Record(BaseModel):
@@ -21,3 +21,21 @@ class TaskSpec(Record):
     seed: int | None = None
     game_id: NonEmptyText | None = None
     task_type: NonEmptyText | None = None
+
+
+class GenerationParameters(Record):
+    temperature: Annotated[float, Field(ge=0, le=2)] | None = None
+    thinking: Literal["enabled", "disabled"] | None = None
+    max_tokens: PositiveInt | None = None
+    timeout_seconds: PositiveFloat | None = None
+
+
+class ModelDescription(Record):
+    provider: NonEmptyText
+    model_id: NonEmptyText
+    parameters: GenerationParameters
+
+
+class TokenUsage(Record):
+    input_tokens: NonNegativeInt | None = None
+    output_tokens: NonNegativeInt | None = None
