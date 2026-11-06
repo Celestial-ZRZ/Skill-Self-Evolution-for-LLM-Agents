@@ -4,6 +4,8 @@
 
 ## 项目当前阶段
 
+S4 无 Skill Agent Loop 与执行日志已验收并合并 main，TASK 002 为 Done。33 项离线测试通过，DeepSeek 在一个训练关卡上完成了真实多步执行。阶段记录见 [TASK 002](docs/TASKS/002-S4-AGENT-LOOP.md)。
+
 ALFWorld Text-only 已在 Linux x86_64 容器中跑通。以下命令从仓库根目录构建镜像、准备一个官方训练关卡，并验证环境反馈。当前进度见 [`docs/PROGRESS.md`](docs/PROGRESS.md)。
 
 ```sh

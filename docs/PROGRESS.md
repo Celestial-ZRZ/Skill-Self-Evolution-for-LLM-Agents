@@ -4,13 +4,13 @@
 
 ## 当前阶段
 
-- 阶段：S0 至 S3 已验收。S4 已获负责人验收通过，同伴评审及 PR 合并待办。
+- 阶段：S0 至 S4 已验收，TASK 002 为 `Done`。S4 成果已合并到 main。
 - 仓库根目录：以当前开发者本地 Git clone 为准；无固定绝对路径。
-- S4 工作分支为 `feat/s4-agent-loop`，起点为本地 `main@16b26e4`。历史环境实现提交为 `3179556`。
+- 当前分支为 `main`，已从 `16b26e4` 快进到 S4 阶段分支 `feat/s4-agent-loop@939966b`。历史环境实现提交为 `3179556`。
 - Docker Desktop 与 WSL：Docker Desktop 4.98.0 已运行，WSL2 Linux 容器验证通过。
 - Docker 容器环境：`app` 服务通过构建与启动检查，Python 3.11.18。
 - ALFWorld Text-only：0.4.2，TextWorld 1.7.0。真实训练关卡的成功与限步终止均已验证。
-- Agent Loop：S4 的 T4.1–T4.4 已通过离线测试和真实模型验证，负责人于 2026-11-06 确认验收通过。TASK 002 为 `In Progress`，同伴评审及 PR 合并待办。
+- Agent Loop：S4 的 T4.1–T4.4 已通过离线测试和真实模型验证，负责人于 2026-11-06 确认验收通过，随后批准 Done、直接合并与推送。合并后 33 项离线测试通过。
 - DeepSeek API：`deepseek-flash` 已在现有训练关卡执行两轮，分别为两步限步、七步成功，共 9 次请求。
 - TASK 002 已获项目负责人批准。2026-11-06 进一步授权 S4 按需要进行真实 API 调用，无需逐次请示，实际用量逐次记录。
 - 任务管理：S4 赵睿哲、S5 蒋豪、S6 李子坤。S5/S6 为草案，S7/S8 仅保留 ROADMAP 目标。
@@ -33,7 +33,7 @@
 - [x] S1：Docker Desktop、WSL2、Compose 和 Linux 容器已实测。
 - [x] S2：仓库级 Docker / Python 环境已构建并实测。
 - [x] S3：安装并实测 ALFWorld Text-only 环境。
-- [ ] S4：负责人已验收通过，同伴评审及 PR 合并待办（TASK 002，赵睿哲）。
+- [x] S4：负责人验收通过，已合并 main，TASK 002 Done（赵睿哲）。
 - [ ] S5：Experience / Skill Library / 静态 Skill（TASK 003 Draft；蒋豪）。
 - [ ] S6：动态 Skill 演化与混合质量门控（TASK 004 Draft；李子坤）。
 - [ ] S7：三组基础实验 + 至少一项可控变量对比实验（仅在 ROADMAP 保留目标）。
@@ -44,6 +44,7 @@
 - `docs/TASKS/README.md` 是 TASK 编号、负责人、状态和前置条件的权威索引；此处仅记录阶段摘要。
 - 阶段进入 `In Review` 表示代码与文档已提交审查，不代表完成；只有验收且 PR 合并后才能记为 `Done`。
 - 每个阶段原则上使用一个主要短期分支和一个最终 PR；阶段内可有多个本地 Commit。
+- S4 本次按负责人明确指示直接合并到 main 并标记 Done，个案记录见 D013 与 TASK 002 第 8 节。
 - S0–S3 的原始验证记录与 Commit Hash 保留如下；其完成不因为本次协作规范调整而重新开始。
 
 ## 2026-11-06 — 设计与任务分工更新（仅文档，非代码验收）
@@ -55,6 +56,13 @@
 - 本条为文档设计约定，**不代表任何 S4–S6 代码、测试或 Git PR 已完成**。实际仓库状态应以最新代码和 Git 为准。
 
 ## 最近阶段记录
+
+### 2026-11-06 — S4 Done 与主分支合并
+
+- 负责人明确指示“通过Done，合并吧，然后git push”。本次按该指示直接合并，原 PR 流程的个案调整记录在 D013。
+- `git merge --ff-only feat/s4-agent-loop` 成功，main 从 `16b26e4` 快进至 `939966b`，八个阶段提交全部保留。
+- 合并后运行 `docker compose -f docker-compose.yml -f docker-compose.offline.yml run --rm --pull never -T app python -m unittest discover -s tests -v`，33 项测试通过。上游 TextWorld ResourceWarning 与此前一致。
+- 远端 origin 指向 [项目 GitHub 仓库](https://github.com/Celestial-ZRZ/Skill-Self-Evolution-for-LLM-Agents)，本次发布目标为 origin/main。S4 接口、实现和文档可从 main 交接，S5 的任务状态仍为 Draft。
 
 ### 2026-11-06 — S4 负责人验收通过
 

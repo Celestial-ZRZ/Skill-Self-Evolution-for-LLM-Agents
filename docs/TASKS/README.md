@@ -9,14 +9,14 @@
 | TASK | 对应阶段 | 文件 | 状态 | 主负责人 | 推荐分支 | 前置条件 |
 |---|---|---|---|---|---|---|
 | 001 | S0–S3 环境初始化 | [001-ENVIRONMENT-BOOTSTRAP.md](001-ENVIRONMENT-BOOTSTRAP.md) | Done（依据历史验收记录） | 历史未指定 | 历史分支不强制追溯 | 无 |
-| 002 | S4 无 Skill Agent Loop | [002-S4-AGENT-LOOP.md](002-S4-AGENT-LOOP.md) | In Progress（负责人验收通过，待同伴评审及 PR 合并） | 赵睿哲 | `feat/s4-agent-loop` | 001 已验收 |
+| 002 | S4 无 Skill Agent Loop | [002-S4-AGENT-LOOP.md](002-S4-AGENT-LOOP.md) | Done | 赵睿哲 | `feat/s4-agent-loop` | 001 已验收 |
 | 003 | S5 Experience 与静态 Skill | [003-S5-STATIC-SKILL.md](003-S5-STATIC-SKILL.md) | Draft | 蒋豪 | `feat/s5-static-skill` | 002 合并验收 |
 | 004 | S6 动态 Skill 自进化 | [004-S6-SKILL-EVOLUTION.md](004-S6-SKILL-EVOLUTION.md) | Draft | 李子坤 | `feat/s6-skill-evolution` | 003 合并验收 |
 
 - `001` 已用于已完成的 S0–S3 环境初始化，故 S4 自 `002` 开始；保留历史编号，不重排。
 - S7/S8 **仍保留在 `docs/ROADMAP.md`**，但现阶段不设详细 TASK。原来的 `005-S7-EXPERIMENTS.md`、`006-S8-DELIVERY.md` 若已存在，可在确认没有新增内容后从仓库移除；本替换包不包含这两个文件，**解压覆盖不会自动删除旧文件**。
 - `001` 原文与开发验收记录必须保留；本更新包不包含、不覆盖该文件。
-- TASK 002 的现有范围已获批准，TASK 003、004 仍为草案。技术边界见 `docs/ARCHITECTURE.md` 和 `docs/DECISIONS.md`。
+- TASK 002 已按负责人明确指示验收、直接合并 main 并标记 Done，交付方式见其第 8 节。TASK 003、004 仍为草案。技术边界见 `docs/ARCHITECTURE.md` 和 `docs/DECISIONS.md`。
 
 ## 状态定义
 
