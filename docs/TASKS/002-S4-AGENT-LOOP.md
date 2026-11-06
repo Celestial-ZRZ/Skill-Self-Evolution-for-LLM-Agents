@@ -1,6 +1,6 @@
 # TASK 002 — S4 无 Skill Agent Loop 与执行日志
 
-> **状态：In Progress**。2026-11-06 项目负责人批准现有 T4.1–T4.4 范围与验收标准，先用 Mock 和 S3 训练关卡开发验证。
+> **状态：In Progress**。T4.1–T4.4 已完成离线实现和真实模型开发验证，等待团队评审与负责人阶段验收。2026-11-06 的 S4 付费调用授权及证据见下文。
 
 ## 1. 基本信息（负责人确认）
 
@@ -9,7 +9,7 @@
 - 实施分支：`feat/s4-agent-loop`，基于本地 `main@16b26e4`，范围批准记录为 `95e8508`。仓库未配置远端。
 - 前置依赖：TASK 001（S0–S3）已验收；以最新 `main` 的真实代码为准。
 - 范围批准：2026-11-06 由项目负责人确认从 `Draft` 转为 `Ready`。本次授权本地实现、测试和提交。真实模型调用另行批准。
-- 付费 API 调用：单独确认预算后方可执行。
+- 付费 API 授权：2026-11-06 项目负责人明确批准 S4 根据需要调用真实 API，无需每次请示。本阶段沿用该授权，逐次记录模型、调用限制和实际用量。
 
 ## 2. 目标
 
@@ -87,7 +87,7 @@ S3 的演示轨迹回放仅说明环境可用，不能用它替代模型自主�
 | T4.1 环境适配 | 已实现并本地验证 | 复用 S3 配置和原生环境。稳定训练任务 ID、目标校验、合法动作、原生限步及重复 reset 通过测试。 | `905d355` |
 | T4.2 LLM Client | 已实现并离线验证 | 可替换协议、确定性 Mock、DeepSeek 请求与响应解析、超时和脱敏错误。 | `65380fe` |
 | T4.3 Agent Loop | 已实现并离线验证 | 无 Skill 默认入口、可选上下文、合法动作校验、真实终止反馈和异常轨迹。训练关卡在 4 步上限结束。 | `2820c3e` |
-| T4.4 日志与验证 | 离线部分已实现并验证，真实调用待授权 | 每次尝试各写一条可验证的 JSONL，错误轨迹和检查点可恢复。提供 S5 Reader、禁网 Compose 配置及真实模型验收步骤。 | `9c20e06` |
+| T4.4 日志与验证 | 已实现并完成离线、真实模型开发验证 | JSONL 读写与恢复、S5 Reader 已验证。DeepSeek 在同一训练关卡产生限步与成功轨迹，详见下方真实调用记录。 | `9c20e06`，真实验证使用 `cb203ec` |
 
 ### 测试记录
 
@@ -101,7 +101,7 @@ S3 的演示轨迹回放仅说明环境可用，不能用它替代模型自主�
 | `docker compose -f docker-compose.yml -f docker-compose.offline.yml run --rm --pull never -T app python -m unittest discover -s tests -v`（T4.4） | 33 项通过 | 2 项 S3、4 项环境、7 项客户端、8 项循环、3 项 CLI、9 项日志。成功/环境失败/模型错误三类测试轨迹均可逐行读取。 |
 | 独立 Python 进程读取及中断恢复 | 通过，包含在上述 33 项内 | 读取过程只需公共契约。活跃进程受锁保护。中断保留已确认前缀，终局已写入时保留终局，多次恢复返回同一 run。 |
 | 真实配置经 HTTP MockTransport 执行 CLI | 禁网通过 | 在 S3 真实训练关卡上用模拟响应完成 2 次请求的解析与落盘，确认请求模型与响应模型区分、逐步和总用量一致。 |
-| 真实 DeepSeek 单关卡 | 未执行 | 等待项目负责人配置 Key、选择模型并单独批准预算。[真实模型验收命令与判断依据](../ENVIRONMENT.md#7-s4-离线运行与真实模型验收) |
+| 真实 DeepSeek 单关卡 | 两轮通过开发验证 | `deepseek-flash` 两步限步，另一次七步取胜。详细命令、轨迹及用量见下节。[运行入口与判断依据](../ENVIRONMENT.md#7-s4-离线运行与真实模型验收) |
 
 ### S5 可使用的接口
 
@@ -122,10 +122,31 @@ S3 的演示轨迹回放仅说明环境可用，不能用它替代模型自主�
 
 在有 S3 镜像和训练样本的仓库中，按 README 的离线命令生成新训练轨迹。容器内运行 `python -m skillevo.runlog read logs/s4` 读取基线。本地样例可用 `python -m skillevo.runlog read logs/s4-schema-fixtures` 读取。全新检出可运行测试 `test_s4_runlog.py` 在临时目录重建并校验三类契约样例。
 
+### 真实模型调用记录（2026-11-06）
+
+负责人先配置本地 `.env`，随后明确授权 S4 必要的真实调用，无需逐次请示。使用用户选择的 `deepseek-flash`，请求和服务返回的模型 ID 一致。代码版本为 `cb203ec61578e712579dabdd5a285e0459a70e3e`。两轮均为同一个 S3 训练关卡，`seed=0`、`mode=no_skill`、`thinking=disabled`、`temperature=0`，每次请求输出上限 128 Token、HTTP 超时 30 秒。
+
+| run_id | 步数上限 / 实际调用数 | 结果 | 输入 / 输出 Token |
+|---|---|---|---|
+| `c4cef986-9f95-4523-8945-b7b2636001fe` | 2 / 2 | `step_limit`，`success=false` | 813 / 18 |
+| `d5493fa7-461d-43a3-887b-03fbcf8b5562` | 20 / 7 | `success`，`done=true, won=true, score=1` | 3549 / 73 |
+
+第二轮将步数上限设为 S3 环境原生的 20 步。模型依次执行 `go to desk 1`、`go to shelf 1`、`go to shelf 2`、`go to sidetable 1`、`take alarmclock 1 from sidetable 1`、`go to desk 1`、`move alarmclock 1 to desk 1`，最后一步环境报告取胜。每个动作均由当次模型响应给出，并通过合法动作检查。
+
+两轮合计 9 次请求、4362 个输入 Token、91 个输出 Token。独立禁网容器使用 `read_task_runs` 逐行校验两条 JSONL，确认稳定任务 ID、不同运行 ID、版本、真实反馈、终止结果及用量一致，并验证日志未包含 API Key。完整记录保存在 `logs/s4-live/<run_id>/run.jsonl`。
+
+首次运行使用共享示例。第二次将该示例复制到本地 `outputs/s4-live-full.yaml`，只修改 `experiment_id=s4-live-full` 与 `max_steps=20`。从仓库根目录运行以下 PowerShell 命令可复现两种配置，实际动作由服务生成。
+
+```powershell
+docker compose run --rm --pull never -T --env-from-file .env app python -m skillevo.baseline --config configs/s4-deepseek.example.yaml --allow-paid-api --output-dir logs/s4-live --code-revision (git rev-parse HEAD)
+docker compose run --rm --pull never -T --env-from-file .env app python -m skillevo.baseline --config outputs/s4-live-full.yaml --allow-paid-api --output-dir logs/s4-live --code-revision (git rev-parse HEAD)
+docker compose -f docker-compose.yml -f docker-compose.offline.yml run --rm --pull never -T app python -m skillevo.runlog read logs/s4-live
+```
+
 ### 风险、阻塞与未决事项
 
-- 离线验证仅使用已有一个训练 trial。Mock 的成功分支在受控单元环境中验证。S3 对真实关卡的演示回放只作为环境回归。
-- 真实调用需负责人配置密钥、选择账户可用模型并确认预算。示例限制为一个训练任务、最多两次请求。正式实验的任务池和预算另行确定。
+- 离线与真实模型验证均只覆盖已有一个训练 trial。Mock 的成功分支在受控单元环境中验证。S3 对真实关卡的演示回放只作为环境回归。
+- 正式实验的任务池、样本数量和预算仍待确定。当前真实轨迹提供接口与单任务执行证据。
 - TextWorld 1.7.0 读取 PDDL 文件时仍报告上游 `ResourceWarning`，已有用例与 S4 用例均通过。第 6 节的阶段验收及 PR 状态由团队填写。
 
 ## 8. 最终 PR 与验收（项目负责人更新）

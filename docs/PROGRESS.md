@@ -10,16 +10,16 @@
 - Docker Desktop 与 WSL：Docker Desktop 4.98.0 已运行，WSL2 Linux 容器验证通过。
 - Docker 容器环境：`app` 服务通过构建与启动检查，Python 3.11.18。
 - ALFWorld Text-only：0.4.2，TextWorld 1.7.0。真实训练关卡的成功与限步终止均已验证。
-- Agent Loop：S4 的 T4.1–T4.4 离线实现与测试已就绪。无 Skill 循环已在真实训练关卡写出可解析 JSONL。TASK 002 保持 `In Progress`，真实模型验证及团队评审待进行。
-- DeepSeek API：客户端已实现，HTTP 协议经过本地模拟验证。真实请求待单独授权。
-- TASK 002 已获项目负责人批准，按 T4.1–T4.4 实施。范围包括 Mock 与本地训练关卡，付费 API 验证另行授权。
+- Agent Loop：S4 的 T4.1–T4.4 已通过离线测试和真实模型开发验证。TASK 002 保持 `In Progress`，等待团队评审与负责人阶段验收。
+- DeepSeek API：`deepseek-flash` 已在现有训练关卡执行两轮，分别为两步限步、七步成功，共 9 次请求。
+- TASK 002 已获项目负责人批准。2026-11-06 进一步授权 S4 按需要进行真实 API 调用，无需逐次请示，实际用量逐次记录。
 - 任务管理：S4 赵睿哲、S5 蒋豪、S6 李子坤。S5/S6 为草案，S7/S8 仅保留 ROADMAP 目标。
 
 ## 已确定的方案（不是开发完成项）
 
 - [x] 选定 ALFWorld Text-only 作为第一阶段环境。
 - [x] 选定轻量自研 Agent Loop。
-- [x] 选择 DeepSeek API 作为初步候选，模型 ID 待验证。
+- [x] 选择 DeepSeek API 作为初步候选，`deepseek-flash` 已通过 S4 单关卡真实验证。
 - [x] 统一 AI Agent 协作规范、阶段性 Commit 规范。
 - [x] 规定未经批准不得做系统级安装/卸载/清理。
 - [x] 统一项目路径可移植性要求。
@@ -56,12 +56,20 @@
 
 ## 最近阶段记录
 
-### 2026-11-06 — S4 实施中（待阶段评审）
+### 2026-11-06 — S4 真实模型开发验证
+
+- 负责人配置 `.env` 并授权 S4 必要的付费 API 调用，无需每次请示。验证沿用 `feat/s4-agent-loop@cb203ec`，真实请求与响应模型 ID 均为 `deepseek-flash`。
+- 两步配置的 run 为 `c4cef986-9f95-4523-8945-b7b2636001fe`，结果 `step_limit`，用量 813 输入 / 18 输出 Token。
+- 补充验证采用原生 20 步上限，run 为 `d5493fa7-461d-43a3-887b-03fbcf8b5562`。模型自主探索并将闹钟放到桌上，七步后环境返回 `done=true, won=true, score=1`，用量 3549 输入 / 73 输出 Token。
+- 两轮共 9 次真实请求、4362 输入 / 91 输出 Token。JSONL 已在独立禁网容器中通过公共 Reader 及轨迹断言校验。日志、密钥及本地补充配置由 Git 忽略，命令和完整来源记录在 [TASK 002](TASKS/002-S4-AGENT-LOOP.md)。
+- 当前证据覆盖一个训练任务，阶段评审和 PR 流程待团队进行。
+
+### 2026-11-06 — S4 离线开发交接记录
 
 - 项目负责人已批准 TASK 002 原范围，Ready 记录为 `95e8508`。T4.1 复用了 S3 的镜像、训练样本与环境配置。Docker 内 6 项测试通过。
-- T4.2 客户端使用统一的 `complete(messages)` 协议。Mock 默认根据当前合法动作列表返回第一项。DeepSeek 的请求、响应、用量和异常经过 6 项离线测试。真实服务调用待单独批准。
+- T4.2 客户端使用统一的 `complete(messages)` 协议。Mock 默认根据当前合法动作列表返回第一项。DeepSeek 的请求、响应、用量和异常经过 6 项离线测试。当时真实服务调用待单独批准。
 - T4.3 运行入口为 `python -m skillevo.baseline`，默认使用 Mock。真实训练关卡在第 4 步限步退出。禁网容器内 22 项测试通过。
-- T4.4 全套 33 项离线测试通过，包含 JSONL 往返、诊断、进程中断恢复和独立读者测试。DeepSeek 配置通过本地 HTTP 模拟走通端到端。真实 API 请求数为 0，尚无真实模型验收证据。复现步骤见[环境说明](ENVIRONMENT.md#7-s4-离线运行与真实模型验收)，接口见[架构第 5 节](ARCHITECTURE.md#5-s4--s5--s6-责任边界)。
+- T4.4 全套 33 项离线测试通过，包含 JSONL 往返、诊断、进程中断恢复和独立读者测试。DeepSeek 配置通过本地 HTTP 模拟走通端到端。离线交接时真实 API 请求数为 0。后续真实验证记录见上一节。复现步骤见[环境说明](ENVIRONMENT.md#7-s4-离线运行与真实模型验收)，接口见[架构第 5 节](ARCHITECTURE.md#5-s4--s5--s6-责任边界)。
 - 实现提交依次为 `905d355`（环境）、`65380fe`（客户端）、`2820c3e`（循环）、`9c20e06`（JSONL 与验证）。在最后一个实现提交上独立复跑，真实训练关卡的 Mock run 为 `6ee24682-9d05-41c5-8628-df78155dab1a`，4 步后 `step_limit`，`success=false`。另以独立目录保留 3 条单元契约样例，四条日志均已重新读取。样例 ID 和来源列在 [TASK 002](TASKS/002-S4-AGENT-LOOP.md)。容器中 `pip check` 通过。
 - 当前 `main` 的 TASK 001 原文已移除，历史可用 `git show 26f1ab9:docs/TASKS/001-ENVIRONMENT-BOOTSTRAP.md` 查阅。S4 环境复验使用现有代码、镜像及训练数据。
 

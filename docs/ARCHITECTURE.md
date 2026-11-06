@@ -49,7 +49,7 @@ Environment Adapter                  │
 
 `skillevo.llm.LLMClient` 暴露 `description` 和 `complete(messages) -> Completion`。返回值包含可见文本、服务实际返回的模型 ID、结束原因和可选输入/输出 Token 数。Mock 默认从当前提示中的合法动作选第一项，可给单元测试提供脚本化输出。DeepSeek 通过环境变量读取密钥，只向官方 HTTPS 端点发送请求，对超时和 HTTP 错误直接返回结构化诊断。
 
-2026-11-06 核对官方文档时列出的 ID 为 `deepseek-flash`、`deepseek-v4-pro`。项目运行时由配置选择模型、推理模式和输出预算，真实模型的账户可用性仍待预算批准后验证。[官方模型列表说明](https://api-docs.deepseek.com/api/list-models/) · [Chat Completions 请求和响应](https://api-docs.deepseek.com/api/create-chat-completion/)
+2026-11-06 核对官方文档时列出的 ID 为 `deepseek-flash`、`deepseek-v4-pro`。项目运行时由配置选择模型、推理模式和输出预算。用户配置的 `deepseek-flash` 已通过 S4 两轮真实调用验证，记录见 TASK 002。[官方模型列表说明](https://api-docs.deepseek.com/api/list-models/) · [Chat Completions 请求和响应](https://api-docs.deepseek.com/api/create-chat-completion/)
 
 ## 5. S4 → S5 → S6 责任边界
 
@@ -162,7 +162,7 @@ def run_with_static_context(loop, task, content, source, snapshot_id, skill_ids)
 
 ## 6. 待实现前确认的事项
 
-- S4：真实 DeepSeek 调试待负责人选定账户可用模型、批准小额调用并核对实际日志。离线接口见第 5.1–5.4 节。
+- S4：真实 DeepSeek 调试及日志校验已通过开发验证，等待团队评审与正式阶段验收。公共接口见第 5.1–5.4 节。
 - S5：Experience 分析器与种子 Skill 的具体生成方式、关键词分词/排序细节、快照格式及一致性检查。
 - S6：验证任务池与正式测试集的严格隔离、候选验证预算、通过阈值及日志/费用治理。
 

@@ -77,14 +77,14 @@ docker compose -f docker-compose.yml -f docker-compose.offline.yml run --rm --pu
 ### 负责人授权后的 DeepSeek 单关卡验收
 
 1. 在本地创建已被 Git 忽略的 `.env`，参考 `.env.example`。已有文件时只编辑需要的字段。填入 `DEEPSEEK_API_KEY` 与 `DEEPSEEK_MODEL`。模型 ID 以账户可用且已批准的官方 ID 为准。可选 `DEEPSEEK_BASE_URL` 默认为 `https://api.deepseek.com`，也支持官方 `/v1` 路径。[官方模型说明](https://api-docs.deepseek.com/) · [Chat Completions](https://api-docs.deepseek.com/api/create-chat-completion/)
-2. 和项目负责人确认模型及本次预算。示例只运行现有 1 个训练关卡，最多 2 次请求，每次最多 128 个输出 Token，禁用思考模式，温度 0，HTTP 超时 30 秒。客户端不重试。输入提示及历史也计费用，256 仅是两次请求合计的输出 Token 上限。
+2. 按负责人已批准的阶段范围执行。2026-11-06 已授权 S4 必要的真实 API 调用，无需逐次请示。共享示例运行现有 1 个训练关卡，最多 2 次请求，每次最多 128 个输出 Token，禁用思考模式，温度 0，HTTP 超时 30 秒。客户端不重试。输入提示及历史也计费用，256 仅是两次请求合计的输出 Token 上限。补充调试可在本地副本调整步数，并保留实际配置和用量。
 3. **仅在密钥已配置、付费调用已单独获批后**，在 PowerShell 运行以下命令。Compose 显式把本地变量传入该容器。输出与 Mock 分目录保存。
 
 ```powershell
 docker compose run --rm --pull never -T --env-from-file .env app python -m skillevo.baseline --config configs/s4-deepseek.example.yaml --allow-paid-api --output-dir logs/s4-live --code-revision (git rev-parse HEAD)
 ```
 
-4. 根据输出的 `log_file` 打开 JSONL。核对 `task.dataset_split=train`、`execution.mode=no_skill`、`model.provider=deepseek` 和 `model.requested_model_id`。确认每个已执行的 `steps[].action` 在当步的 `admissible_actions` 中，核对 `response_model_id`、`observation_after`、`done/won`、服务返回的 `usage` 及最终 `termination_reason`。模型自主执行了合法动作并收到环境反馈，即可提供该项证据；限步与未取胜均按实记录。若鉴权、超时或输出失败，保留原始运行 ID 和结构化错误，再由负责人决定是否重试。
+4. 根据输出的 `log_file` 打开 JSONL。核对 `task.dataset_split=train`、`execution.mode=no_skill`、`model.provider=deepseek` 和 `model.requested_model_id`。确认每个已执行的 `steps[].action` 在当步的 `admissible_actions` 中，核对 `response_model_id`、`observation_after`、`done/won`、服务返回的 `usage` 及最终 `termination_reason`。模型自主执行了合法动作并收到环境反馈，即可提供该项证据；限步与未取胜均按实记录。若鉴权、超时或输出失败，保留原始运行 ID 和结构化错误，根据具体原因在授权范围内决定重试。
 
 仅填入密钥不会激活默认 Mock。真实请求需同时选择 DeepSeek 配置并显式启用 `--allow-paid-api`。项目中只提交无密钥的示例配置。
 
