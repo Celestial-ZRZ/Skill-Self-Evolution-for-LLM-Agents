@@ -8,7 +8,7 @@
 | S1 | 宿主机环境检查 | 使用者确认 WSL2、Docker Desktop、Linux 容器状态；无擅自安装 | 已验收 | 历史记录未指定 |
 | S2 | 项目 Docker / Python 基础设施 | 镜像可构建、容器可启动、环境版本可复现 | 已验收 | 历史记录未指定 |
 | S3 | ALFWorld Text-only 接入 | 可 reset、step、获得 observation 和成败反馈，冒烟测试通过 | 已验收 | 历史记录未指定 |
-| S4 | 无 Skill Agent Loop | `TaskSpec` / `StepRecord` / `TaskRun`、上下文注入扩展点、Mock 与小规模真实任务日志可用 | TASK 002 In Progress，离线及真实模型已验证 | 赵睿哲 |
+| S4 | 无 Skill Agent Loop | `TaskSpec` / `StepRecord` / `TaskRun`、上下文注入扩展点、Mock 与小规模真实任务日志可用 | TASK 002 In Progress，负责人验收通过，待评审合并 | 赵睿哲 |
 | S5 | Experience 与静态 Skill | Experience 可追溯、Skill Schema/快照与确定性检索可用 | TASK 003 Draft | 蒋豪 |
 | S6 | 动态 Skill 自进化 | 自动候选提取、LLM 初筛、预算内 ALFWorld 验证与生命周期追踪 | TASK 004 Draft | 李子坤 |
 | S7 | 实验与分析 | 三组基础实验 + 至少一项控制变量对比，保存日志与统计结果 | 仅保留规划，TASK 尚未创建 | 待指定 |
@@ -29,4 +29,4 @@
 
 S0 至 S3 已验收。TASK 001 交付了可复现的项目容器和两个真实文本环境用例。[验收记录](TASKS/001-ENVIRONMENT-BOOTSTRAP.md)
 
-S4 无 Skill 基线与运行日志已完成离线及真实模型开发验证，阶段内必要的付费调用已获授权，当前等待团队评审与负责人验收。S5、S6 仍为草案。S7、S8 保留阶段目标，待 S6 即将验收时再细化。正式实验的样本划分和预算仍待确定。
+S4 无 Skill 基线与运行日志已获负责人验收通过，当前待同伴代码评审及 PR 合并。阶段内必要的付费调用已获授权。S5、S6 仍为草案。S7、S8 保留阶段目标，待 S6 即将验收时再细化。正式实验的样本划分和预算仍待确定。

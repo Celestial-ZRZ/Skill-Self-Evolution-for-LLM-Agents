@@ -9,7 +9,7 @@
 | TASK | 对应阶段 | 文件 | 状态 | 主负责人 | 推荐分支 | 前置条件 |
 |---|---|---|---|---|---|---|
 | 001 | S0–S3 环境初始化 | [001-ENVIRONMENT-BOOTSTRAP.md](001-ENVIRONMENT-BOOTSTRAP.md) | Done（依据历史验收记录） | 历史未指定 | 历史分支不强制追溯 | 无 |
-| 002 | S4 无 Skill Agent Loop | [002-S4-AGENT-LOOP.md](002-S4-AGENT-LOOP.md) | In Progress | 赵睿哲 | `feat/s4-agent-loop` | 001 已验收 |
+| 002 | S4 无 Skill Agent Loop | [002-S4-AGENT-LOOP.md](002-S4-AGENT-LOOP.md) | In Progress（负责人验收通过，待同伴评审及 PR 合并） | 赵睿哲 | `feat/s4-agent-loop` | 001 已验收 |
 | 003 | S5 Experience 与静态 Skill | [003-S5-STATIC-SKILL.md](003-S5-STATIC-SKILL.md) | Draft | 蒋豪 | `feat/s5-static-skill` | 002 合并验收 |
 | 004 | S6 动态 Skill 自进化 | [004-S6-SKILL-EVOLUTION.md](004-S6-SKILL-EVOLUTION.md) | Draft | 李子坤 | `feat/s6-skill-evolution` | 003 合并验收 |
 
