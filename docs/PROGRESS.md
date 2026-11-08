@@ -34,7 +34,7 @@
 - [x] S2：仓库级 Docker / Python 环境已构建并实测。
 - [x] S3：安装并实测 ALFWorld Text-only 环境。
 - [x] S4：负责人验收通过，已合并 main，TASK 002 Done（赵睿哲）。
-- [ ] S5：Experience / Skill Library / 静态 Skill（TASK 003 Draft；蒋豪）。
+- [ ] S5：Experience / Skill Library / 静态 Skill（TASK 003 **In Progress**，2026-11-09 起；蒋豪）。
 - [ ] S6：动态 Skill 演化与混合质量门控（TASK 004 Draft；李子坤）。
 - [ ] S7：三组基础实验 + 至少一项可控变量对比实验（仅在 ROADMAP 保留目标）。
 - [ ] S8：报告、演示、引用与提交材料（仅在 ROADMAP 保留目标）。
@@ -54,6 +54,13 @@
 - S6 研究方向确定为自动候选生成、LLM 初筛、预算限制的 ALFWorld 实证验证与生命周期更新；尚无确定阈值、任务数及 API 预算。
 - S7/S8 在 ROADMAP 继续保留，但暂不保留详细 TASK 005/006；相关技术内容未视为完成。
 - 本条为文档设计约定，**不代表任何 S4–S6 代码、测试或 Git PR 已完成**。实际仓库状态应以最新代码和 Git 为准。
+
+## 2026-11-09 — S5 开始实施（分支建立，仅文档）
+
+- 项目负责人授权将 TASK 003 由 `Draft` 改为 `In Progress`；S5 主负责人蒋豪。
+- 从 `main@bdf8bf6` 创建分支 `feat/s5-static-skill`。按本次明确授权：只推送该分支，不向 `main` 合并、不修改 `main` 内容。
+- 本次仅修改 `TASKS/003-S5-STATIC-SKILL.md`、`TASKS/README.md` 与本文件的阶段状态；未修改 S4 代码，未新增依赖。
+- 下一步：按 TASK 003 第 3 节实现 T5.1–T5.4，先冻结数据契约与接口文档（`docs/modules/`），每个子任务独立提交并记录验证命令。
 
 ## 最近阶段记录
 
