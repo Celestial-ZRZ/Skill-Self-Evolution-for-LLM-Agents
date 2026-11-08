@@ -38,7 +38,7 @@ retrieval:
 |---|---|---|---|---|
 | `StaticSkillSettings` | 静态模式配置模型 | `**fields` | `StaticSkillSettings` | `pydantic.ValidationError` |
 | `load_settings` | 读取 YAML 配置 | `path: Path` | `StaticSkillSettings` | `FileNotFoundError`；`ValueError`（YAML 非法/顶层不是映射）；`pydantic.ValidationError`（字段非法） |
-| `run_static_task` | 检索 + 注入 + 记日志执行一次任务 | `loop: AgentLoop`；`task: TaskSpec`；`snapshot: SkillSnapshot`；`output_dir: Path`；`retriever: KeywordRetriever \| None = None`；`config: RetrievalConfig \| None = None` | `TaskRun` | 快照为空时 `ValueError`；其余异常与 S4 `run_logged_task` 一致 |
+| `run_static_task` | 检索 + 注入 + 执行一次任务 | `loop: AgentLoop`；`task: TaskSpec`；`snapshot: SkillSnapshot`；`output_dir: Path`；`retriever: KeywordRetriever \| None = None`；`config: RetrievalConfig \| None = None`；`log: bool = True` | `TaskRun` | 快照为空时 `ValueError`；其余异常与 S4 `run_logged_task` 一致 |
 | `main` | CLI：`--config` 加载配置；`--check` 输出快照信息；`--preview TEXT` 输出检索预览 | `argv: list[str] \| None = None` | `int`（0 成功，2 参数/配置错误） | 捕获 `FileNotFoundError`/`ValueError` 并打印结构化错误 |
 
 `run_static_task` 的行为约定：
@@ -46,7 +46,7 @@ retrieval:
 - 用 `task.task_type` 参与检索；`task` 的 `dataset_split` 原样保留，不做改写。
 - 命中非空时注入技能块；零命中时注入 `RetrievalConfig.fallback_text`，使该 run 仍记为 `mode=static_skill`、`skill_ids=()`，便于 S7 按组统计。
 - 检索与注入只读取 `snapshot`；运行前后 `snapshot.digest` 必须不变。
-- 日志与 `TaskRun` 完全交给 S4 `run_logged_task`，本模块不另写文件。
+- 日志与 `TaskRun` 完全交给 S4 `run_logged_task`，本模块不另写文件；`log=False` 仅供不落盘的冒烟测试，正式运行保持默认 `True`。
 
 ## 4. 最小可运行示例
 

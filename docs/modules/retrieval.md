@@ -35,6 +35,7 @@
 | 名字 | 作用 | 参数 | 返回 | 异常 |
 |---|---|---|---|---|
 | `RetrievalConfig` | 检索参数 | `**fields` | `RetrievalConfig` | `pydantic.ValidationError`（`top_k < 1` 等） |
+| `RetrievalHit` | 一条检索结果 | `skill: Skill`；`score: float`；`matched_terms: tuple[str, ...]` | `RetrievalHit` | `pydantic.ValidationError` |
 | `KeywordRetriever` | 确定性关键词检索器 | `config: RetrievalConfig = RetrievalConfig()` | 实例 | — |
 | `KeywordRetriever.retrieve` | 返回排序后的命中 | `task: TaskSpec`；`snapshot: SkillSnapshot` | `tuple[RetrievalHit, ...]`（长度 `<= top_k`） | `TypeError`（参数类型不符） |
 | `render_context` | 渲染为可注入上下文 | `hits: Sequence[RetrievalHit]`；`snapshot: SkillSnapshot`；`config: RetrievalConfig = RetrievalConfig()` | `InjectedContext` | `ValueError`（`snapshot_id` 为空） |
