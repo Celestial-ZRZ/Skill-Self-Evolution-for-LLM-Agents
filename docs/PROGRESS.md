@@ -55,6 +55,15 @@
 - S7/S8 在 ROADMAP 继续保留，但暂不保留详细 TASK 005/006；相关技术内容未视为完成。
 - 本条为文档设计约定，**不代表任何 S4–S6 代码、测试或 Git PR 已完成**。实际仓库状态应以最新代码和 Git 为准。
 
+## 2026-11-09 — S5 静态 Skill 实现（分支内，未合并）
+
+- 分支：`feat/s5-static-skill`（基于 `main@bdf8bf6`）。按负责人授权只推送该分支，不修改、不合并 `main`。
+- 新增模块：`experience`、`experience_store`、`skill`、`skill_store`、`retrieval`、`static_skill`；接口文档 `docs/modules/`；种子快照 `skills/seed-v1`（5 条人工整理，`digest=24fecadc20a1d7282c530cffd8b90bf0cf90144a8f67765ff84a5d9e6997fc34`，完整值见 `manifest.json`）。
+- 测试（宿主机，无 ALFWorld/Docker）：67 项通过、1 项跳过（S4 `runlog` 依赖 `fcntl`）。命令与结果见 TASK 003 第 7 节。
+- 未执行：容器内全量回归、真实 ALFWorld 静态模式联调、S7 正式三组实验。
+- 提交：`57b5e28`（契约文档）、`c46f42c`（Experience）、`d16052d`（Skill/快照）、`41ddc49`（检索）、`ab80e17`（静态入口/种子）、`a5fd9fc`（契约与边界测试）。
+- 交接单：[`HANDOFF-S5.md`](HANDOFF-S5.md)。
+
 ## 2026-11-09 — S5 开始实施（分支建立，仅文档）
 
 - 项目负责人授权将 TASK 003 由 `Draft` 改为 `In Progress`；S5 主负责人蒋豪。

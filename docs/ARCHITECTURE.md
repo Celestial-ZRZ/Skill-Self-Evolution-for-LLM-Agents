@@ -148,6 +148,19 @@ def run_with_static_context(loop, task, content, source, snapshot_id, skill_ids)
 - 初版存储采用 JSON/JSONL，检索采用**可复现的任务文本/任务类型关键词排序**；Top-k 由配置指定，`3` 可以作为调试默认值，但正式取值待验证集确认。
 - S5 可以采用来源清楚、仅来自学习任务的预构建种子 Skill 来验证静态模式；不得把人工编写的静态库冒充自动演化成果。自动候选提取和更新机制交由 S6。
 
+**实现状态（2026-11-09，分支 `feat/s5-static-skill`，未合并 main）**：上述设计已落地为六个模块，接口与示例见 [`docs/modules/`](modules/README.md)。
+
+| 模块 | 职责 |
+|---|---|
+| `skillevo.experience` | `Experience` + `build_experience(run)` 确定性派生 |
+| `skillevo.experience_store` | Experience JSONL 追加/去重/损坏行诊断 |
+| `skillevo.skill` | `Skill`、`SkillSnapshot`（不可变）、`build_snapshot` |
+| `skillevo.skill_store` | 快照目录保存/加载与 `digest` 校验 |
+| `skillevo.retrieval` | 关键词检索、确定性 tie-break、`InjectedContext` 渲染 |
+| `skillevo.static_skill` | 配置加载、`run_static_task`、`--check/--preview` 自检 |
+
+种子快照为 `skills/seed-v1`（5 条人工整理原则，`manifest.json` 记录 digest），由 `scripts/build_seed_snapshot.py` 可复跑生成。真实 ALFWorld 联调与容器内全量回归尚未执行，见 [`HANDOFF-S5.md`](HANDOFF-S5.md)。
+
 ### 5.6 S6 质量门控与演化状态（机制方向已确认）
 
 `TaskRun → Experience → Candidate Skill → LLM 初筛 → ALFWorld 小规模对照验证 → 状态转换 / 修订 / 淘汰`。

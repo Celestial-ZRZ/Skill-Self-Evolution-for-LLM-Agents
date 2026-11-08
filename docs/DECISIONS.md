@@ -113,6 +113,17 @@
 - **待讨论，不得当作已定**：初筛提示词与准则、验证任务选择、单候选与总 API 预算、重复次数、统计门槛、冲突合并算法、退役与修订具体规则，以及 S7 对照组的完整协议。
 - 实现负责人：S6 李子坤；正式开发前将关键参数写入 TASK 004 并经项目负责人批准。
 
+## D017：S5 静态 Skill 的模块切分与检索/快照语义（已实现，待容器联调）
+
+- 背景：S5 需要在不修改 S4 代码的前提下，让静态 Skill 可存储、可检索、可注入、可追溯。
+- 决策：按 `core(experience, skill) ← infra(experience_store, skill_store) ← domains(retrieval) ← service(static_skill)` 切分为六个扁平模块；每模块单一 `__all__`，并在 `docs/modules/` 提供四段式契约。
+- 决策：Experience 的 `summary` 只写环境事实，`lessons` 由确定性规则派生，默认 `analysis_source=rule_derived`、`verification_status=unverified`；S5 不调用 LLM 反思。
+- 决策：检索只用关键词（任务文本 + 关键词 + 适用条件 + 描述 + task_type 加分），排序 `score` 降序 → `skill_id` 升序 → `version` 升序，保证逐字节可复现。
+- 决策：快照为目录 `manifest.json + skills.jsonl`，`digest` 为规范化 JSON 的 SHA-256；加载时校验，不匹配即拒绝。快照 Pydantic 模型 `frozen=True`。
+- 决策：零命中时注入 `RetrievalConfig.fallback_text`（默认 “No skill matched this task...”），使静态组仍记录 `mode=static_skill`，避免与无 Skill 组混淆；可通过配置替换。
+- 代价与限制：`run_static_task` 默认写日志，`log=False` 仅供不落盘测试；S4 `runlog` 使用 `fcntl`，Windows 宿主机无法跑日志相关测试，须在 Linux 容器内回归。
+- 验证证据：宿主机 67 项 S5/契约/边界测试通过（1 项因 `fcntl` 跳过）；真实 ALFWorld 联调待执行。
+
 ## 新决策模板
 
 ```text
