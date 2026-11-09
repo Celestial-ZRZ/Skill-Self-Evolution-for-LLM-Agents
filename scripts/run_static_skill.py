@@ -47,6 +47,15 @@ def build_client(model_config: dict, *, allow_paid_api: bool) -> LLMClient:
     return DeepSeekClient(model_id, parameters, allow_paid_api=True)
 
 
+def build_scripted_client(path: Path) -> MockClient:
+    """按 JSON 顺序回放动作；仅用于复现已知轨迹，不代表模型能力。"""
+    payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    actions = payload.get("actions") if isinstance(payload, dict) else payload
+    if not isinstance(actions, list) or not actions or not all(isinstance(item, str) for item in actions):
+        raise ValueError(f"脚本文件必须是非空字符串数组或含 actions 的对象：{path}")
+    return MockClient([json.dumps({"action": action}, ensure_ascii=False) for action in actions])
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="在真实 ALFWorld 关卡上运行静态 Skill 模式")
     parser.add_argument("--config", type=Path, default=Path("configs/s5-static.yaml"))
@@ -55,6 +64,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seed", type=int, default=None, help="覆盖任务配置中的 seed")
     parser.add_argument("--max-steps", type=int, default=None, help="覆盖步数上限")
     parser.add_argument("--allow-paid-api", action="store_true", help="允许真实模型付费调用")
+    parser.add_argument(
+        "--script",
+        type=Path,
+        default=None,
+        help="按 JSON 列表顺序回放动作（oracle 演示，用于复现成功案例；不代表模型能力）",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -63,7 +78,12 @@ def main(argv: list[str] | None = None) -> int:
         if not isinstance(task_config, dict):
             raise ValueError(f"任务配置顶层必须是映射：{args.task_config}")
         snapshot = load_snapshot(settings.snapshot_dir)
-        client = build_client(task_config.get("model") or {}, allow_paid_api=args.allow_paid_api)
+        if args.script is not None:
+            client = build_scripted_client(args.script)
+            policy = f"scripted-oracle:{args.script}"
+        else:
+            client = build_client(task_config.get("model") or {}, allow_paid_api=args.allow_paid_api)
+            policy = str((task_config.get("model") or {}).get("provider", "mock"))
 
         environment = AlfworldEnvironment(Path(task_config["environment_config"]))
         seed = args.seed if args.seed is not None else task_config.get("seed", 0)
@@ -97,6 +117,7 @@ def main(argv: list[str] | None = None) -> int:
                 "success": run.result.success,
                 "termination_reason": run.result.termination_reason,
                 "step_count": run.result.step_count,
+                "policy": policy,
                 "log_file": str(Path(output_dir) / str(run.run_id) / "run.jsonl"),
             },
             ensure_ascii=False,
