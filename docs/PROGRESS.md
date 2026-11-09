@@ -47,6 +47,13 @@
 - S4 本次按负责人明确指示直接合并到 main 并标记 Done，个案记录见 D013 与 TASK 002 第 8 节。
 - S0–S3 的原始验证记录与 Commit Hash 保留如下；其完成不因为本次协作规范调整而重新开始。
 
+## 2026-11-09 — S5 审查问题修复（进行中）
+
+- 使用者已授权修复 R1–R8，在现有 `feat/s5-static-skill` 上逐项补测试；阶段仍为 In Review，未验收或合并。
+- R3：经验逻辑追加改为读取校验后原子替换，兼容缺失末尾换行，写盘/发布失败保留原文件并清理临时文件；保持单写进程约束。
+- 禁网容器：`python -m unittest tests.test_s5_experience tests.test_module_api tests.test_boundaries -v` → **29 项通过**。新增无末尾换行、空文件、损坏尾行和写盘失败回归用例。
+- 其他问题及最终全量复验尚待推进，修复明细见 [审查记录第 7 节](reviews/S5-2026-11-09.md#7-后续修复记录)。
+
 ## 2026-11-09 — S5 技术审查：需修改后复审
 
 - 审查对象：`7d771af`；远端 `refs/pull/1/head` 指向该提交，[PR #1](https://github.com/Celestial-ZRZ/Skill-Self-Evolution-for-LLM-Agents/pull/1)。本次未提交 GitHub review、未 Push、未合并。

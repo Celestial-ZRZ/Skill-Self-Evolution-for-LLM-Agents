@@ -5,8 +5,10 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+import uuid
 from datetime import datetime
 from pathlib import Path
+from unittest.mock import patch
 
 from pydantic import ValidationError
 
@@ -15,6 +17,7 @@ from skillevo.experience_store import (
     CorruptExperienceError,
     DuplicateExperienceError,
     ExperienceStore,
+    ExperienceStoreError,
     read_experiences,
     write_experiences,
 )
@@ -110,6 +113,46 @@ class ExperienceStoreTests(unittest.TestCase):
 
     def test_empty_store_reads_empty(self):
         self.assertEqual(ExperienceStore(self.root / "absent").read_all(), ())
+
+    def test_append_after_missing_final_newline_preserves_records(self):
+        store = ExperienceStore(self.root)
+        first = build_experience(make_run(), created_at=T0)
+        second = build_experience(make_run(run_id=uuid.uuid4()), created_at=T0)
+        for suffix in ("", "\n", "\r\n", "\n  \n"):
+            with self.subTest(suffix=suffix):
+                store.path.write_text(first.model_dump_json() + suffix, encoding="utf-8")
+                store.append(second)
+                self.assertEqual(store.read_all(), (first, second))
+                self.assertTrue(store.path.read_bytes().endswith(b"\n"))
+
+    def test_append_to_existing_empty_file(self):
+        store = ExperienceStore(self.root)
+        store.path.touch()
+        experience = build_experience(make_run(), created_at=T0)
+        store.append(experience)
+        self.assertEqual(store.read_all(), (experience,))
+
+    def test_append_refuses_corrupt_tail_without_changing_file(self):
+        store = ExperienceStore(self.root)
+        first = build_experience(make_run(), created_at=T0)
+        store.path.write_text(first.model_dump_json() + '\n{"broken":', encoding="utf-8")
+        before = store.path.read_bytes()
+        with self.assertRaises(CorruptExperienceError):
+            store.append(build_experience(make_run(run_id=uuid.uuid4()), created_at=T0))
+        self.assertEqual(store.path.read_bytes(), before)
+
+    def test_failed_append_preserves_original_and_removes_temporary_file(self):
+        store = ExperienceStore(self.root)
+        first = build_experience(make_run(), created_at=T0)
+        store.append(first)
+        before = store.path.read_bytes()
+        for operation in ("fsync", "replace"):
+            with self.subTest(operation=operation):
+                with patch(f"skillevo.experience_store.os.{operation}", side_effect=OSError("disk failure")):
+                    with self.assertRaises(ExperienceStoreError):
+                        store.append(build_experience(make_run(run_id=uuid.uuid4()), created_at=T0))
+                self.assertEqual(store.path.read_bytes(), before)
+                self.assertEqual(list(self.root.iterdir()), [store.path])
 
     def test_corrupt_line_reports_location(self):
         path = self.root / "experiences.jsonl"

@@ -79,7 +79,7 @@
 
 | 子任务 | 状态 | 关键实现 / 验证 | Commit |
 |---|---|---|---|
-| T5.1 Experience | 已实现，待修复 R3 后复审 | `skillevo.experience` + `experience_store`：确定性派生、`run_id` 追溯、JSONL 去重/脏数据报错；16 项单测 | `c46f42c` |
+| T5.1 Experience | R3 已修复，待阶段复审 | `skillevo.experience` + `experience_store`：确定性派生、`run_id` 追溯、JSONL 原子追加；20 项经验测试通过 | `c46f42c`（初版）；修复记录见下 |
 | T5.2 Skill Store/Snapshot | 已实现，待修复 R6 后复审 | `skillevo.skill` + `skill_store`：Skill Schema、冻结快照、排序无关 digest、篡改拒绝；25 项单测 | `d16052d` |
 | T5.3 Retriever/Injection | 已实现，待修复 R5 后复审 | `skillevo.retrieval`：关键词打分、确定性 tie-break、Top-k、`InjectedContext` 渲染与零命中兜底；14 项单测 | `41ddc49` |
 | T5.4 静态模式验证 | 流程已验证，待修复 R4/R8 及归档问题 | `skillevo.static_skill` + `configs/s5-static.yaml` + `skills/seed-v1`（人工种子，5 条）+ `scripts/run_static_skill.py`；**真实 ALFWorld train 关卡**以 `mode=static_skill`、快照 `seed-v1`、注入 3 条技能运行并落库；另用回放脚本复现 1 条 `success=true` 案例；容器内 100 项测试全过 | `ab80e17`、`88cd34a`、`67bce51` |
@@ -97,6 +97,12 @@
 - 由 3 条真实 TaskRun 生成 3 条 Experience（2 条 `step_limit`、1 条 `success`），均 `dataset_split=train`、`analysis_source=rule_derived`、`verification_status=unverified`，落盘 `data/s5/experiences/experiences.jsonl`。
 - 已知限制：`skills/seed-v1` 为**人工整理**种子，不是自动演化产物；Top-k 正式值留给 S7；真实关卡静态模式成功率未测。
 - Commit：`c46f42c`、`d16052d`、`41ddc49`、`ab80e17`、`a5fd9fc`、`88cd34a`；当前已核对 PR #1 引用，审查见下，未合并 main。
+
+### 2026-11-09 — 按审查意见修复（进行中）
+
+- 使用者授权修复 R1–R8，保持现有范围和分支；不修改 S6 目标或验收标准。
+- R3 已实现并验证：缺少末尾 LF 的合法文件可追加，损坏尾行拒绝，临时文件刷盘/发布失败保留原内容。禁网容器 `python -m unittest tests.test_s5_experience tests.test_module_api tests.test_boundaries -v`：29 项通过。
+- 其余修复及最终全量验证待执行，见 [修复记录](../reviews/S5-2026-11-09.md#7-后续修复记录)。
 
 ### 2026-11-09 — 技术审查与独立复跑
 

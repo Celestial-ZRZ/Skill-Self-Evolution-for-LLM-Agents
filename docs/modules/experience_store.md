@@ -5,7 +5,7 @@
 Experience 的本地持久化：一行一条 JSON（JSONL），按 `experience_id` 去重，读取时校验版本与必需字段，遇到损坏行报告文件名与行号。
 
 - 只做存储，不做分析；不依赖检索或 Agent。
-- 单文件追加写入，假定同一文件只有一个写进程（实验脚本串行运行）。
+- 单文件逻辑追加，先校验已有记录、写入临时文件再原子替换；假定同一文件只有一个写进程（实验脚本串行运行）。
 - 不写日志、不输出密钥；路径由调用方给出，仓库内使用相对路径。
 
 ## 2. 数据结构
@@ -20,6 +20,7 @@ Experience 的本地持久化：一行一条 JSON（JSONL），按 `experience_i
 - 行内字段与 `skillevo.experience.Experience` 完全一致，额外不写任何私有字段。
 - `experience_id` 在文件内唯一；重复追加会被拒绝，不覆盖旧记录。
 - 读取时跳过空行；非空但无法解析、版本不符或缺字段的行视为损坏。
+- 追加兼容末行无换行的合法文件；临时文件刷盘或发布失败时保留原文件。每次追加为 O(n) 读写，适用于当前小型串行经验库。
 
 ## 3. 接口
 
@@ -49,7 +50,7 @@ from skillevo.runlog import read_task_runs
 
 store = ExperienceStore(Path("data/s5/experiences"))
 for run in read_task_runs(Path("logs/s4")):
-    if not store.contains("exp:" + run.run_id):
+    if not store.contains(f"exp:{run.run_id}"):
         store.append(build_experience(run))
 
 print(len(store.read_all()))

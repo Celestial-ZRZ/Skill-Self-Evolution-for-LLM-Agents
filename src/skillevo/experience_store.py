@@ -89,6 +89,7 @@ def write_experiences(path: Path, experiences: Iterable[Experience]) -> Path:
             raise DuplicateExperienceError(f"experience_id 重复：{item.experience_id}")
         seen.add(item.experience_id)
 
+    temporary: Path | None = None
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(
@@ -98,9 +99,14 @@ def write_experiences(path: Path, experiences: Iterable[Experience]) -> Path:
             for item in items:
                 handle.write(item.model_dump_json())
                 handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
         os.replace(temporary, path)
     except OSError as error:
         raise ExperienceStoreError(f"写入失败：{path}") from error
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
     return path
 
 
@@ -131,13 +137,8 @@ class ExperienceStore:
     def append(self, experience: Experience) -> Path:
         if not isinstance(experience, Experience):
             raise TypeError(f"experience 必须是 Experience，实际为 {type(experience).__name__}")
-        if self.contains(experience.experience_id):
+        items = self.read_all()
+        if any(item.experience_id == experience.experience_id for item in items):
             raise DuplicateExperienceError(f"experience_id 已存在：{experience.experience_id}")
-        try:
-            self.root.mkdir(parents=True, exist_ok=True)
-            with self.path.open("a", encoding="utf-8", newline="\n") as handle:
-                handle.write(experience.model_dump_json())
-                handle.write("\n")
-        except OSError as error:
-            raise ExperienceStoreError(f"追加失败：{self.path}") from error
-        return self.path
+        # 重写已验证的记录，兼容缺少末尾换行的导入文件，并保留失败前的文件。
+        return write_experiences(self.path, (*items, experience))
