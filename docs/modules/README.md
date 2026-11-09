@@ -1,0 +1,35 @@
+# 模块公开面索引（S5）
+
+> 本目录是 S5 新增模块的**接口契约**，只写"对外承诺"，不写实现思路。
+> 每个模块必须：在源码中声明 `__all__`；在本目录有同名文档；文档的接口表与 `__all__` 双向一致。
+> 自动校验见 `tests/test_module_api.py`。
+
+## 分层与依赖方向
+
+```text
+core      experience.py, skill.py                 纯数据契约，只依赖 pydantic 与 S4 contracts
+infra     experience_store.py, skill_store.py     JSON/JSONL 持久化与快照冻结
+domains   retrieval.py                            确定性关键词检索与上下文渲染
+service   static_skill.py, evidence.py             静态运行入口与实验证据归档（只依赖下层公开面）
+```
+
+依赖只能自下而上：`core ← infra ← domains ← service`。
+禁止 core 导入 infra/domains/service，禁止任何新模块在导入期依赖 `skillevo.alfworld_env`（需要时在函数内延迟导入）。
+
+## 模块清单
+
+| 模块 | 文档 | 层 | 一句话职责 |
+|---|---|---|---|
+| `skillevo.experience` | [experience.md](experience.md) | core | 从 S4 `TaskRun` 派生可追溯的 `Experience` |
+| `skillevo.skill` | [skill.md](skill.md) | core | `Skill` 结构、版本/状态字段与不可变 `SkillSnapshot` |
+| `skillevo.experience_store` | [experience_store.md](experience_store.md) | infra | Experience 的 JSONL 读写、去重与脏数据报错 |
+| `skillevo.skill_store` | [skill_store.md](skill_store.md) | infra | 快照目录的保存/加载与摘要校验 |
+| `skillevo.retrieval` | [retrieval.md](retrieval.md) | domains | 关键词排序（确定性 tie-break）与 `InjectedContext` 渲染 |
+| `skillevo.static_skill` | [static_skill.md](static_skill.md) | service | 静态模式一次性运行，产出 `TaskRun` |
+| `skillevo.evidence` | [evidence.md](evidence.md) | service | 汇总运行/经验/快照为可交付证据包 |
+
+## 与 S4 的边界
+
+- S5 只读 S4 的 `TaskRun` 与公共接口（`run_logged_task`、`InjectedContext`），**不修改** `agent.py` / `contracts.py` / `runlog.py`。
+- 成功与否以环境反馈 `won` 为准；Experience 的分析性结论必须标注来源与验证状态。
+- S5 不实现动态演化：`Skill.status` 的 `candidate/probation/retired` 仅为 S6 预留，S5 只产出 `active` 快照。

@@ -6,6 +6,8 @@
 
 S4 无 Skill Agent Loop 与执行日志已验收并合并 main，TASK 002 为 Done。33 项离线测试通过，DeepSeek 在一个训练关卡上完成了真实多步执行。阶段记录见 [TASK 002](docs/TASKS/002-S4-AGENT-LOOP.md)。
 
+S5 的 Experience、Skill 快照、确定性检索、静态注入与证据归档已在 `feat/s5-static-skill` 实现，TASK 003 为 **In Review（负责人审核通过，待 PR 合并）**。2026-11-09 已修复审查发现的 R1–R8，139 项测试全部通过，并完成真实 train 关卡的离线 Mock/oracle 复验；使用者确认审核通过并授权推送，修复已推送至功能分支。功能和调用方式见 [S5 交接单](docs/HANDOFF-S5.md)，验证与提交见 [审查记录](docs/reviews/S5-2026-11-09.md#7-后续修复记录)。合并后才标记 Done；S6 仍为 Draft，已确认先 Mock 开发、真实预算另行批准。
+
 ALFWorld Text-only 已在 Linux x86_64 容器中跑通。以下命令从仓库根目录构建镜像、准备一个官方训练关卡，并验证环境反馈。当前进度见 [`docs/PROGRESS.md`](docs/PROGRESS.md)。
 
 ```sh
@@ -49,7 +51,7 @@ S5 的轨迹读取、上下文类型和日志恢复见[架构第 5 节](docs/ARC
 ## 协作入口
 
 - **所有编程 Agent**：先读 [`AGENTS.md`](AGENTS.md)。
-- **环境初始化任务**：[`docs/TASKS/001-ENVIRONMENT-BOOTSTRAP.md`](docs/TASKS/001-ENVIRONMENT-BOOTSTRAP.md)。
+- **环境初始化历史**：[`docs/PROGRESS.md`](docs/PROGRESS.md)。TASK 001 原文当前未在工作树中，可通过 `git show 26f1ab9:docs/TASKS/001-ENVIRONMENT-BOOTSTRAP.md` 查阅；环境复现见下方 `ENVIRONMENT.md`。
 - 技术设计：[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)。
 - 阶段路线：[`docs/ROADMAP.md`](docs/ROADMAP.md)。
 - 已知决策：[`docs/DECISIONS.md`](docs/DECISIONS.md)。

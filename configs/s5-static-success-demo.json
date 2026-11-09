@@ -1,0 +1,10 @@
+{
+  "note": "Oracle replay for the single S3 training level. Demonstrates that the static pipeline can produce a real success; NOT model performance and NOT a skill-quality result.",
+  "level": "json_2.1.1/train/pick_and_place_simple-AlarmClock-None-Desk-307/trial_T20190907_072303_146844",
+  "actions": [
+    "go to sidetable 1",
+    "take alarmclock 1 from sidetable 1",
+    "go to desk 1",
+    "move alarmclock 1 to desk 1"
+  ]
+}
