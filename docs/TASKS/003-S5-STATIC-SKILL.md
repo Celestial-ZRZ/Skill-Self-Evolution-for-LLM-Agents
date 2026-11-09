@@ -80,15 +80,18 @@
 | T5.1 Experience | 完成（Mock 验证） | `skillevo.experience` + `experience_store`：确定性派生、`run_id` 追溯、JSONL 去重/脏数据报错；16 项单测 | `c46f42c` |
 | T5.2 Skill Store/Snapshot | 完成（Mock 验证） | `skillevo.skill` + `skill_store`：Skill Schema、冻结快照、排序无关 digest、篡改拒绝；25 项单测 | `d16052d` |
 | T5.3 Retriever/Injection | 完成（Mock 验证） | `skillevo.retrieval`：关键词打分、确定性 tie-break、Top-k、`InjectedContext` 渲染与零命中兜底；14 项单测 | `41ddc49` |
-| T5.4 静态模式验证 | 部分完成 | `skillevo.static_skill` + `configs/s5-static.yaml` + `skills/seed-v1`（人工种子，5 条）；Mock 环境端到端通过，**真实 ALFWorld 联调待容器内执行**（本机无 Docker/ALFWorld） | `ab80e17` |
+| T5.4 静态模式验证 | 部分完成 | `skillevo.static_skill` + `configs/s5-static.yaml` + `skills/seed-v1`（人工种子，5 条）；Mock 环境端到端通过；**容器内** 100 项测试全过、S4 基线在真实 ALFWorld train 关卡跑通；真实 ALFWorld 的**静态模式**运行仍待执行入口脚本 | `ab80e17`、`88cd34a` |
 
 - 模块契约：`docs/modules/` 六个模块四段式文档；`test_module_api.py`（5 项）与 `test_boundaries.py`（4 项）校验 `__all__`、文档、依赖方向。Commit `57b5e28`、`a5fd9fc`。
 - 测试命令（宿主机，无需 ALFWorld/Docker）：
   `PYTHONPATH=src python -m unittest tests.test_s5_experience tests.test_s5_skill_store tests.test_s5_retrieval tests.test_s5_static_loop tests.test_module_api tests.test_boundaries`
-- 实测结果：67 项通过、1 项跳过（`test_static_run_writes_readable_log` 因 S4 `runlog` 使用 `fcntl`，仅 Linux 可跑）。
-- 宿主全量 `unittest discover` 中 12 项 S4 测试失败，原因仅为宿主机无 `alfworld` 与 `fcntl`，与 S5 改动无关；容器内全量回归仍待执行。
+- 宿主机实测：67 项通过、1 项跳过（日志测试因无 `fcntl`，仅 Linux 可跑）。
+- 容器内实测（2026-11-09，Docker Desktop 4.98.0 / Engine 29.9.2 / Linux，Python 3.11.18）：
+  `docker compose -f docker-compose.yml -f docker-compose.offline.yml run --rm --pull never -T app python -m unittest discover -s tests` → **Ran 100 tests, OK（无跳过）**。
+- 容器内 S4 基线：`python -m skillevo.baseline` → run_id `645199d0-b688-42aa-a578-4f730ee828b3`，真实 train 关卡 4 步后 `step_limit`，JSONL 已写入 `logs/s4/`。
+- 容器内快照自检：`python -m skillevo.static_skill --config configs/s5-static.yaml --check` → `seed-v1`、5 条、`digest=24fecadc…97fc34`。
 - 已知限制：`skills/seed-v1` 为**人工整理**种子，不是自动演化产物；Top-k 正式值留给 S7；真实关卡静态模式成功率未测。
-- Commit：`c46f42c`、`d16052d`、`41ddc49`、`ab80e17`、`a5fd9fc`；PR：未创建（按授权不合并 main）。
+- Commit：`c46f42c`、`d16052d`、`41ddc49`、`ab80e17`、`a5fd9fc`、`88cd34a`；PR：未创建（按授权不合并 main）。
 
 ### 2026-11-09 — 分支建立与状态变更
 

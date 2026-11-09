@@ -73,21 +73,20 @@ python -m skillevo.static_skill --config configs/s5-static.yaml \
 
 ## 6. 未完成 / 已知限制
 
-1. **真实 ALFWorld 联调未执行**：本机无 Docker/Alfworld，T5.4 仅用 Mock 环境验证了"检索 → 注入 → `TaskRun` 记录"链路。容器内执行步骤见 TASK 003 第 7 节。
-2. **容器内全量回归未跑**：宿主机 12 项 S4 测试因缺 `alfworld`、`fcntl` 无法运行，属平台限制，与 S5 改动无关。
-3. **Top-k 正式值未定**：默认 3 仅用于调试，S7 在验证集上确定。
-4. **静态模式成功率未统计**：S5 只证明流程可执行，正式三组实验归 S7。
-5. **无向量检索**：只实现关键词 baseline，`sentence-transformers`/FAISS 未引入，留作 S7 可选对比。
-6. **无 CLI 执行入口**：`static_skill.main` 只做快照/检索自检，不构造 ALFWorld 环境，避免在未验证的情况下绑定 S4 环境构造细节；执行入口由 S7 runner 或容器内脚本接入。
+1. **真实 ALFWorld 的静态模式运行未执行**：容器已就绪（100 项测试通过、S4 基线在真实 train 关卡跑通），但还缺一个把 `AlfworldEnvironment` + `run_static_task` 串起来的容器入口脚本；当前 T5.4 的“流程可执行”由 Mock 环境端到端测试与快照自检验证。
+2. **Top-k 正式值未定**：默认 3 仅用于调试，S7 在验证集上确定。
+3. **静态模式成功率未统计**：S5 只证明流程可执行，正式三组实验归 S7。
+4. **无向量检索**：只实现关键词 baseline，`sentence-transformers`/FAISS 未引入，留作 S7 可选对比。
+5. **无 CLI 执行入口**：`static_skill.main` 只做快照/检索自检，不构造 ALFWorld 环境，避免在未验证的情况下绑定 S4 环境构造细节；执行入口由 S7 runner 或容器内脚本接入。
 
 ## 7. 测试
 
 ```sh
-# 宿主机可跑（无需 ALFWorld/Docker）
+# 容器内全量回归（Linux，2026-11-09 实测：Ran 100 tests, OK）
+docker compose -f docker-compose.yml -f docker-compose.offline.yml run --rm --pull never -T \
+  app python -m unittest discover -s tests
+
+# 宿主机可跑的部分（无 ALFWorld；日志测试会跳过）
 PYTHONPATH=src python -m unittest tests.test_s5_experience tests.test_s5_skill_store \
   tests.test_s5_retrieval tests.test_s5_static_loop tests.test_module_api tests.test_boundaries
-
-# 容器内（Linux，能跑 S4 日志测试）
-docker compose -f docker-compose.yml -f docker-compose.offline.yml run --rm --pull never -T \
-  app python -m unittest discover -s tests -v
 ```
