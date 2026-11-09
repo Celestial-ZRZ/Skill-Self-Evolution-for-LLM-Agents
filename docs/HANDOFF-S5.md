@@ -62,7 +62,17 @@ print(run.execution.mode, run.execution.skill_snapshot_id, run.execution.injecte
 python scripts/run_static_skill.py   --config configs/s5-static.yaml   --task-config configs/s4-baseline.yaml
 ```
 
-实测结果：`run_id=5b961e30-b549-4f33-8459-c70fcf00d85a`，`mode=static_skill`，快照 `seed-v1`，注入 3 条技能，4 步后 `step_limit`（Mock 策略）。日志在 `logs/s5/static/`。
+实测结果（失败案例，Mock 策略）：`run_id=5b961e30-b549-4f33-8459-c70fcf00d85a`，`mode=static_skill`，快照 `seed-v1`，注入 3 条技能，4 步后 `step_limit`。
+
+实测结果（成功案例，oracle 回放，仅用于证明流水线可产出成功记录）：
+
+```sh
+python scripts/run_static_skill.py --script configs/s5-static-success-demo.json
+```
+
+`run_id=73c48498-8d73-4994-aadc-4b0ce51cb842`，`success=true`、`termination_reason=success`、4 步、`policy=scripted-oracle`。**不得作为模型能力或 Skill 贡献的证据。**
+
+日志在 `logs/s5/static/`（被 `.gitignore` 忽略，提交课程材料时需单独打包）。
 
 自检命令（不需要 ALFWorld、不需要网络）：
 
@@ -82,7 +92,7 @@ python -m skillevo.static_skill --config configs/s5-static.yaml \
 ## 6. 未完成 / 已知限制
 
 1. **Top-k 正式值未定**：默认 3 仅用于调试，S7 在验证集上确定。
-2. **静态模式成功率未统计**：S5 只证明流程可执行，正式三组实验归 S7。
+2. **静态模式成功率未统计**：S5 只有 1 个 train 关卡、3 次运行（2 Mock + 1 oracle），不构成统计；正式三组实验归 S7。
 3. **无向量检索**：只实现关键词 baseline，`sentence-transformers`/FAISS 未引入，留作 S7 可选对比。
 4. **真实模型未在静态模式验证**：执行入口支持 `--allow-paid-api`，但 S5 只跑了 Mock；真实调用需负责人批准预算。
 5. **现有执行入口只跑单个关卡**：批量任务、重复次数与统计脚本留给 S7。

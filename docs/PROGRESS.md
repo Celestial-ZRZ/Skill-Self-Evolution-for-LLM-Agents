@@ -57,13 +57,14 @@
 
 ## 2026-11-09 — S5 静态 Skill 实现（分支内，未合并）
 
-- 分支：`feat/s5-static-skill`（基于 `main@bdf8bf6`）。按负责人授权只推送该分支，不修改、不合并 `main`。
-- 新增模块：`experience`、`experience_store`、`skill`、`skill_store`、`retrieval`、`static_skill`；接口文档 `docs/modules/`；种子快照 `skills/seed-v1`（5 条人工整理，`digest=24fecadc20a1d7282c530cffd8b90bf0cf90144a8f67765ff84a5d9e6997fc34`，完整值见 `manifest.json`）。
-- 测试（宿主机，无 ALFWorld/Docker）：67 项通过、1 项跳过。
-- 测试（容器内，2026-11-09，Docker Desktop 4.98.0 / Engine 29.9.2 / Python 3.11.18）：`Ran 100 tests, OK`（无跳过）。S4 基线在真实 ALFWorld train 关卡跑通（run_id `645199d0-b688-42aa-a578-4f730ee828b3`，4 步后 `step_limit`）；`static_skill --check` 输出 `seed-v1`、5 条与预期 digest。命令与结果见 TASK 003 第 7 节。
-- 真实静态模式运行（2026-11-09，容器内，Mock 策略）：`python scripts/run_static_skill.py` → `run_id=5b961e30-b549-4f33-8459-c70fcf00d85a`，`mode=static_skill`、快照 `seed-v1`、注入 3 条技能、4 步后 `step_limit`。仅证明流程可执行，不代表成功率。
-- 未执行：S7 正式三组实验与成功率统计。
-- 提交：`57b5e28`（契约文档）、`c46f42c`（Experience）、`d16052d`（Skill/快照）、`41ddc49`（检索）、`ab80e17`（静态入口/种子）、`a5fd9fc`（契约与边界测试）、`88cd34a`（fcntl 平台判定修正）。
+- 负责人：蒋豪（S5 主负责人）
+- 修改内容：新增 Experience、Skill/Snapshot、JSONL 存储、确定性关键词检索、静态模式服务与真实关卡执行入口；补模块契约文档与测试；生成人工种子快照。
+- 文件/模块：`src/skillevo/{experience,experience_store,skill,skill_store,retrieval,static_skill}.py`；`docs/modules/*.md`；`skills/seed-v1/`；`configs/s5-static.yaml`、`configs/s5-static-success-demo.json`；`scripts/{build_seed_snapshot,run_static_skill}.py`。
+- 验收命令：见 TASK 003 第 7 节（容器内 `unittest discover`、`static_skill --check`、`run_static_skill.py`）。
+- 实测结果：容器内 `Ran 100 tests, OK`（无跳过）；真实 train 关卡 3 次静态运行（2 次 Mock `step_limit` + 1 次 oracle `success`），另有 1 次 S4 `no_skill` 基线；由 3 条真实 TaskRun 生成 3 条 Experience（均 `train`、`rule_derived`、`unverified`）；快照 `seed-v1` digest 运行前后不变。
+- Commit Hash：`57b5e28`、`c46f42c`、`d16052d`、`41ddc49`、`ab80e17`、`a5fd9fc`、`88cd34a`、`7b8d9f1`、`67bce51`（另有对应 docs 提交）。
+- 未解决问题：仅 1 个 train 关卡；无真实模型静态运行；无跨任务成功率统计（属 S7）；日志位于 gitignore 的 `logs/`，提交课程材料时需单独归档；PR 按负责人要求未创建，TASK 003 保持 `In Progress`。
+- 下一步：S6 按 `SkillSnapshot` / `Retriever` / `InjectedContext` 接口接动态演化；S7 扩到多任务并统计三组成功率。
 - 交接单：[`HANDOFF-S5.md`](HANDOFF-S5.md)。
 
 ## 2026-11-09 — S5 开始实施（分支建立，仅文档）
