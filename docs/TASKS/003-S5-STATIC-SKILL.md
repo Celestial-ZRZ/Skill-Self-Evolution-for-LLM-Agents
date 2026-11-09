@@ -105,6 +105,7 @@
 - 其余修复及最终全量验证待执行，见 [修复记录](../reviews/S5-2026-11-09.md#7-后续修复记录)。
 - R3 修复提交：`a81f808`。R5/R6 已完成实现验证：Skill Schema/版本集合严格校验，渲染核对完整内容且拒绝重复。禁网容器 `python -m unittest tests.test_s5_skill_store tests.test_s5_retrieval tests.test_s5_static_loop tests.test_module_api tests.test_boundaries -v`：57 项通过。
 - R5/R6 修复提交：`6f7f191`。R1/R2/R7 已完成实现验证：归档核对 Experience 来源及事实字段、拒绝重复 Run/Experience ID、保护旧证据包。`python -m unittest tests.test_s5_evidence tests.test_module_api tests.test_boundaries -v`：禁网容器 30 项通过；每批导出需使用不存在或为空的目标目录。
+- R1/R2/R7 修复提交：`12be531`。R4/R8 已完成实现验证：CLI > S5 配置，错误/清理失败有非零退出码及可读日志，原始配置错误值不回显。`python -m unittest tests.test_s5_cli tests.test_s5_static_loop tests.test_s4_runlog -v`：禁网容器 26 项通过；此前一次命令因自动审批额度错误未执行，正常重试后已通过。最终全量回归待执行。
 
 ### 2026-11-09 — 技术审查与独立复跑
 

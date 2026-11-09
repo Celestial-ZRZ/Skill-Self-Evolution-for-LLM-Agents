@@ -80,6 +80,14 @@ print(run.execution.mode, run.execution.skill_snapshot_id, run.execution.injecte
 python scripts/run_static_skill.py --config configs/s5-static.yaml --task-config configs/s4-baseline.yaml
 ```
 
+执行入口的参数归属：
+
+- `max_steps` / `experiment_id`：命令行 `--max-steps` / `--experiment-id` 优先，否则读取 S5 配置。默认共享 S5 配置为 20 步、`s5-static`。任务配置中旧的同名字段不参与覆盖。
+- `--task-config` 只提供环境配置、目标文本、seed、模型及可选环境版本；`--seed` 可显式覆盖为 0。`--output-dir` 覆盖 S5 日志目录，`--code-revision` 接受 Git Hash 并写入 TaskRun。
+- 用 S4 DeepSeek 示例作为任务/模型配置时，其 `max_steps` 不再控制 S5 预算；真实调用获批后仍须明确配置 S5 的步数上限或传 `--max-steps`。
+- 正常成功、限步或环境确认未取胜返回 0，成功与否看 `success`。已记录的模型、动作、环境及清理错误返回 1；配置或日志 IO 错误返回 2。输出包含实际预算、实验标识、结构化 `error` / `cleanup_error` 和日志路径；不回显原始配置异常值。
+- 环境正常清理由 S4 AgentLoop 负责，清理失败保留在 TaskRun；入口不会再次关闭而掩盖已落盘的故障。付费模型仍必须显式 `--allow-paid-api`。
+
 自检（无需 ALFWorld / 网络）：
 
 ```sh

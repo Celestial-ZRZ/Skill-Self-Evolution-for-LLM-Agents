@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
+from contextlib import ExitStack, suppress
 from pathlib import Path
 
 import yaml
@@ -29,6 +31,8 @@ from skillevo.static_skill import load_settings, run_static_task  # noqa: E402
 
 
 def build_client(model_config: dict, *, allow_paid_api: bool) -> LLMClient:
+    if not isinstance(model_config, dict):
+        raise ValueError("model 必须是映射")
     provider = str(model_config.get("provider", "mock")).lower()
     if provider == "mock":
         return MockClient()
@@ -63,6 +67,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output-dir", type=Path, default=None, help="覆盖配置中的日志目录")
     parser.add_argument("--seed", type=int, default=None, help="覆盖任务配置中的 seed")
     parser.add_argument("--max-steps", type=int, default=None, help="覆盖步数上限")
+    parser.add_argument("--experiment-id", default=None, help="覆盖 S5 配置中的实验标识")
+    parser.add_argument("--code-revision", default=None, help="本次执行所用的 Git Commit Hash")
     parser.add_argument("--allow-paid-api", action="store_true", help="允许真实模型付费调用")
     parser.add_argument(
         "--script",
@@ -77,39 +83,52 @@ def main(argv: list[str] | None = None) -> int:
         task_config = yaml.safe_load(args.task_config.read_text(encoding="utf-8")) or {}
         if not isinstance(task_config, dict):
             raise ValueError(f"任务配置顶层必须是映射：{args.task_config}")
+        # 执行预算和分组属于 S5 配置；S4 配置只提供任务/模型及环境信息。
+        max_steps = args.max_steps if args.max_steps is not None else settings.max_steps
+        experiment_id = args.experiment_id if args.experiment_id is not None else settings.experiment_id
+        if max_steps < 1 or not experiment_id.strip():
+            raise ValueError("max_steps 必须为正整数，experiment_id 不能为空")
+        if args.code_revision is not None and not re.fullmatch(r"[0-9a-f]{7,64}", args.code_revision):
+            raise ValueError("code_revision 必须为 Git Commit Hash")
         snapshot = load_snapshot(settings.snapshot_dir)
-        if args.script is not None:
-            client = build_scripted_client(args.script)
-            policy = f"scripted-oracle:{args.script}"
-        else:
-            client = build_client(task_config.get("model") or {}, allow_paid_api=args.allow_paid_api)
-            policy = str((task_config.get("model") or {}).get("provider", "mock"))
-
-        environment = AlfworldEnvironment(Path(task_config["environment_config"]))
-        seed = args.seed if args.seed is not None else task_config.get("seed", 0)
-        task = environment.task_spec(str(task_config["task_text"]), seed)
         output_dir = args.output_dir or settings.output_dir
-        max_steps = args.max_steps or int(task_config.get("max_steps", settings.max_steps))
+        with ExitStack() as resources:
+            if args.script is not None:
+                client = build_scripted_client(args.script)
+                policy = f"scripted-oracle:{args.script}"
+            else:
+                client = build_client(task_config.get("model", {}), allow_paid_api=args.allow_paid_api)
+                policy = client.description.provider
+            close_client = getattr(client, "close", None)
+            if callable(close_client):
+                resources.callback(close_client)
 
-        loop = AgentLoop(
-            environment,
-            client,
-            max_steps=max_steps,
-            experiment_id=str(task_config.get("experiment_id", settings.experiment_id)),
-            environment_version=task_config.get("environment_version"),
-        )
-        try:
-            run = run_static_task(loop, task, snapshot, output_dir, config=settings.retrieval)
-        finally:
-            environment.close()
-    except (FileNotFoundError, KeyError, ValueError, RuntimeError) as error:
-        print(json.dumps({"error": str(error)}, ensure_ascii=False), file=sys.stderr)
+            environment = AlfworldEnvironment(Path(task_config["environment_config"]))
+            try:
+                seed = args.seed if args.seed is not None else task_config.get("seed", 0)
+                task = environment.task_spec(task_config["task_text"], seed)
+                loop = AgentLoop(
+                    environment, client, max_steps=max_steps, experiment_id=experiment_id,
+                    environment_version=task_config.get("environment_version"),
+                    code_revision=args.code_revision,
+                )
+                run = run_static_task(loop, task, snapshot, output_dir, config=settings.retrieval)
+            except BaseException:
+                # 正常 TaskRun 的 close 及错误记录由 S4 Loop 负责；这里只兜底未返回的运行。
+                with suppress(Exception):
+                    environment.close()
+                raise
+    except (OSError, KeyError, TypeError, ValueError, RuntimeError, yaml.YAMLError) as error:
+        # YAML/ValidationError 可能携带原始配置值，不能直接写入诊断输出。
+        print(json.dumps({"error": "static_run_setup_or_io_error", "error_type": type(error).__name__},
+                         ensure_ascii=False), file=sys.stderr)
         return 2
 
     print(
         json.dumps(
             {
                 "run_id": str(run.run_id),
+                "experiment_id": run.experiment_id,
                 "task_id": run.task.task_id,
                 "mode": run.execution.mode,
                 "skill_snapshot_id": run.execution.skill_snapshot_id,
@@ -117,13 +136,16 @@ def main(argv: list[str] | None = None) -> int:
                 "success": run.result.success,
                 "termination_reason": run.result.termination_reason,
                 "step_count": run.result.step_count,
+                "max_steps": run.execution.max_steps,
+                "error": run.result.error and run.result.error.model_dump(),
+                "cleanup_error": run.cleanup_error and run.cleanup_error.model_dump(),
                 "policy": policy,
                 "log_file": str(Path(output_dir) / str(run.run_id) / "run.jsonl"),
             },
             ensure_ascii=False,
         )
     )
-    return 0
+    return int(run.result.error is not None or run.cleanup_error is not None)
 
 
 if __name__ == "__main__":

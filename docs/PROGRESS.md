@@ -57,6 +57,8 @@
 - 禁网容器：`python -m unittest tests.test_s5_skill_store tests.test_s5_retrieval tests.test_s5_static_loop tests.test_module_api tests.test_boundaries -v` → **57 项通过**，覆盖同 ID 不同版本/内容、清单篡改/缺项/重复及静态运行回归。
 - R5/R6 已提交 `6f7f191`。R1/R2/R7 已修复：来源事实严格关联、重复 ID 拒绝、显式缺失输入报错；新证据批次完整写入后发布，拒绝覆盖已有非空目录。
 - 禁网容器：`python -m unittest tests.test_s5_evidence tests.test_module_api tests.test_boundaries -v` → **30 项通过**，覆盖孤立 test 经验、事实冲突、重复日志、失败写盘/发布及并发目标保护。R4/R8 与最终全量复验待执行。
+- R1/R2/R7 已提交 `12be531`。R4/R8 已修复：命令行覆盖 S5 预算/分组，S4 任务配置不覆盖；实际参数和可选代码版本进入日志；故障返回非零，保留清理错误和日志路径。
+- 禁网容器：`python -m unittest tests.test_s5_cli tests.test_s5_static_loop tests.test_s4_runlog -v` → **26 项通过**。首次执行曾因自动审批服务额度错误未启动，使用者要求继续后正常重试通过；不是代码测试失败。全量回归和最终联调待执行。
 
 ## 2026-11-09 — S5 技术审查：需修改后复审
 
