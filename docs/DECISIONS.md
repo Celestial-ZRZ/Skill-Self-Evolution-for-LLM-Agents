@@ -95,13 +95,13 @@
 - 约束：`won`/成功以环境反馈为准，失败也要记录；不记录密钥、不可见推理；正式任务池来源不能由 LLM 猜测。
 - 状态：TASK 002 已验收并合并到 main，提供经过验证的 Pydantic 类型、JSONL 读写、检查点恢复与可选上下文。接口和 S5 示例见 `ARCHITECTURE.md` 第 5 节，验收记录见 TASK 002。
 
-## D015：S5 Experience 与静态 Skill 边界（已确定设计，待实现）
+## D015：S5 Experience 与静态 Skill 边界（已实现，审查待修复）
 
 - 决策：`Experience` 是对 `TaskRun` 的可追踪分析，关联 `run_id` 而不复制完整轨迹；分析推断与已验证事实分开标记。
 - 决策：`Skill` 采用可解析 JSON 结构，包含适用条件、通用执行策略、源 Experience、版本和状态；`SkillSnapshot` 不可变且可回放。
 - 决策：初版使用确定性的任务文本/类型关键词检索，可配置 Top-k；静态模式在评价期间不更新快照。
 - 范围：S5 允许用学习任务来源清晰的预构建种子 Skill 验证静态模式；**自动候选提取与演化规则由 S6 负责**。
-- 待定：预构建方法、检索评分细节、Top-k 正式值、快照布局和接口实现。
+- 实现方案见 D017；Top-k 正式值仍待验证集确认。2026-11-09 技术审查的问题及修复要求见 [审查记录](reviews/S5-2026-11-09.md)。
 
 ## D016：S6 混合质量门控与 Skill 生命周期（机制方向已确定，待细化）
 
@@ -112,17 +112,18 @@
 - 评价约束：验证只用允许学习/调参的任务池；保留测试集不参与门控、学习、阈值选择或其他调参。比较同一任务/模型/预算下带候选与不带候选的执行，记录额外 Token、调用次数及验证开销；历史使用后的成功率不等于 Skill 因果贡献。
 - **待讨论，不得当作已定**：初筛提示词与准则、验证任务选择、单候选与总 API 预算、重复次数、统计门槛、冲突合并算法、退役与修订具体规则，以及 S7 对照组的完整协议。
 - 实现负责人：S6 李子坤；正式开发前将关键参数写入 TASK 004 并经项目负责人批准。
+- 2026-11-09 使用者确认后续顺序：先修复并合并 S5，再用 Mock 完成 S6 闭环，真实验证预算另行确认。讨论中的 3 个门控任务 × 2 次重复、最多 5 条候选用于初版方案细化，不构成付费运行授权；精确任务清单、晋升/退役规则和总预算仍待确认，TASK 004 保持 Draft。详见 [S6 讨论稿](reviews/S6-PLANNING-2026-11-09.md)。
 
-## D017：S5 静态 Skill 的模块切分与检索/快照语义（已实现，待容器联调）
+## D017：S5 静态 Skill 的模块切分与检索/快照语义（流程已联调，审查待修复）
 
 - 背景：S5 需要在不修改 S4 代码的前提下，让静态 Skill 可存储、可检索、可注入、可追溯。
-- 决策：按 `core(experience, skill) ← infra(experience_store, skill_store) ← domains(retrieval) ← service(static_skill)` 切分为六个扁平模块；每模块单一 `__all__`，并在 `docs/modules/` 提供四段式契约。
+- 决策：按 `core(experience, skill) ← infra(experience_store, skill_store) ← domains(retrieval) ← service(static_skill, evidence)` 切分为七个扁平模块；每模块单一 `__all__`，并在 `docs/modules/` 提供四段式契约。
 - 决策：Experience 的 `summary` 只写环境事实，`lessons` 由确定性规则派生，默认 `analysis_source=rule_derived`、`verification_status=unverified`；S5 不调用 LLM 反思。
 - 决策：检索只用关键词（任务文本 + 关键词 + 适用条件 + 描述 + task_type 加分），排序 `score` 降序 → `skill_id` 升序 → `version` 升序，保证逐字节可复现。
 - 决策：快照为目录 `manifest.json + skills.jsonl`，`digest` 为规范化 JSON 的 SHA-256；加载时校验，不匹配即拒绝。快照 Pydantic 模型 `frozen=True`。
 - 决策：零命中时注入 `RetrievalConfig.fallback_text`（默认 “No skill matched this task...”），使静态组仍记录 `mode=static_skill`，避免与无 Skill 组混淆；可通过配置替换。
 - 代价与限制：`run_static_task` 默认写日志，`log=False` 仅供不落盘测试；S4 `runlog` 使用 `fcntl`，Windows 宿主机无法跑日志相关测试，须在 Linux 容器内回归。
-- 验证证据：宿主机 67 项 S5/契约/边界测试通过（1 项因 `fcntl` 跳过）；真实 ALFWorld 联调待执行。
+- 验证证据：早期宿主机测试记录为 67 项、1 项因 `fcntl` 跳过；2026-11-09 在项目 Linux 容器独立复跑 108 项全部通过，并复现单个 train 关卡的 Mock 限步及 oracle 成功。补充诊断发现 8 个未被原测试覆盖的边界问题，仍需修改，不视为已验收。
 
 ## 新决策模板
 

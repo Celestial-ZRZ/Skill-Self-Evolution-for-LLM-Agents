@@ -4,16 +4,16 @@
 
 ## 当前阶段
 
-- 阶段：S0 至 S4 已验收，TASK 002 为 `Done`。S4 成果已合并到 main。
+- 阶段：S0 至 S4 已验收，TASK 002 为 `Done`。S5 为 `In Review`，2026-11-09 技术审查发现待修复问题，尚未验收合并。
 - 仓库根目录：以当前开发者本地 Git clone 为准；无固定绝对路径。
-- 当前分支为 `main`，已从 `16b26e4` 快进到 S4 阶段分支 `feat/s4-agent-loop@939966b`。历史环境实现提交为 `3179556`。
+- 当前工作分支为 `feat/s5-static-skill`，本次审查提交为 `7d771af`；`main` / `origin/main` 为 `bdf8bf6`。S4 分支 `939966b` 已是 main 的祖先，保留本地分支不代表未合并。
 - Docker Desktop 与 WSL：Docker Desktop 4.98.0 已运行，WSL2 Linux 容器验证通过。
 - Docker 容器环境：`app` 服务通过构建与启动检查，Python 3.11.18。
 - ALFWorld Text-only：0.4.2，TextWorld 1.7.0。真实训练关卡的成功与限步终止均已验证。
 - Agent Loop：S4 的 T4.1–T4.4 已通过离线测试和真实模型验证，负责人于 2026-11-06 确认验收通过，随后批准 Done、直接合并与推送。合并后 33 项离线测试通过。
 - DeepSeek API：`deepseek-flash` 已在现有训练关卡执行两轮，分别为两步限步、七步成功，共 9 次请求。
 - TASK 002 已获项目负责人批准。2026-11-06 进一步授权 S4 按需要进行真实 API 调用，无需逐次请示，实际用量逐次记录。
-- 任务管理：S4 赵睿哲、S5 蒋豪、S6 李子坤。S5/S6 为草案，S7/S8 仅保留 ROADMAP 目标。
+- 任务管理：S4 赵睿哲、S5 蒋豪、S6 李子坤。S5 待修改复审，S6 保持 Draft；S7/S8 仅保留 ROADMAP 目标。
 
 ## 已确定的方案（不是开发完成项）
 
@@ -24,7 +24,7 @@
 - [x] 规定未经批准不得做系统级安装/卸载/清理。
 - [x] 统一项目路径可移植性要求。
 - [x] 确定团队采用阶段负责人制、TASK 集中管理、阶段末 PR 审查；见 `DECISIONS.md` D011–D013。
-- [x] 确定 S4–S5 数据契约方向。S4 的 `TaskSpec` / `StepRecord` / `TaskRun` / 可选上下文注入已在阶段分支实现，Experience、Skill、静态快照留给 S5。
+- [x] 确定 S4–S5 数据契约方向。S4 已合并；S5 的 Experience、Skill、静态快照、检索和证据归档已在分支实现，审查问题见下。
 - [x] 确定 S6 的机制方向：自动候选提取、LLM 初筛、有限预算的 ALFWorld 实证门控与 Skill 生命周期；**阈值和实际预算待定，尚未实现**。
 
 ## 阶段清单
@@ -34,7 +34,7 @@
 - [x] S2：仓库级 Docker / Python 环境已构建并实测。
 - [x] S3：安装并实测 ALFWorld Text-only 环境。
 - [x] S4：负责人验收通过，已合并 main，TASK 002 Done（赵睿哲）。
-- [ ] S5：Experience / Skill Library / 静态 Skill（TASK 003 **In Review**，2026-11-09；蒋豪）。
+- [ ] S5：Experience / Skill Library / 静态 Skill（TASK 003 **In Review，需修改**，2026-11-09；蒋豪）。
 - [ ] S6：动态 Skill 演化与混合质量门控（TASK 004 Draft；李子坤）。
 - [ ] S7：三组基础实验 + 至少一项可控变量对比实验（仅在 ROADMAP 保留目标）。
 - [ ] S8：报告、演示、引用与提交材料（仅在 ROADMAP 保留目标）。
@@ -46,6 +46,15 @@
 - 每个阶段原则上使用一个主要短期分支和一个最终 PR；阶段内可有多个本地 Commit。
 - S4 本次按负责人明确指示直接合并到 main 并标记 Done，个案记录见 D013 与 TASK 002 第 8 节。
 - S0–S3 的原始验证记录与 Commit Hash 保留如下；其完成不因为本次协作规范调整而重新开始。
+
+## 2026-11-09 — S5 技术审查：需修改后复审
+
+- 审查对象：`7d771af`；远端 `refs/pull/1/head` 指向该提交，[PR #1](https://github.com/Celestial-ZRZ/Skill-Self-Evolution-for-LLM-Agents/pull/1)。本次未提交 GitHub review、未 Push、未合并。
+- 容器全量回归：`python -m unittest discover -s tests -v` → **108 项通过、无跳过**；另用 8 个边界诊断复现经验追加、快照/注入一致性、证据归档和 CLI 配置/退出码问题。详见 [审查记录及复现命令](reviews/S5-2026-11-09.md)。不能仅凭已有测试通过批准合并。
+- 重新运行真实 train 关卡：Mock `ff7b8c92-64b5-44fc-b015-cc58b27d505d`，4 步 `step_limit`；oracle `ad8b1717-139f-4e86-b11a-22a5212329cf`，4 步成功。日志在 `logs/s5-review/`，独立 Reader/元数据断言通过，种子摘要不变，新增两条 Experience 和独立证据包在 `artifacts/s5-review/current-evidence/`。
+- 本次付费调用 0 次；旧开发证据包不在本工作区，未冒充复核旧运行。oracle 只证明流程可执行，不证明 Skill 效果。
+- 本次变更：审查复现资料和状态/交接文档；产品实现未修复。R1–R8 待 S5 负责人补测试、修复、提交后再复审，TASK 003 仍未 Done。
+- 使用者已确认后续顺序：先修复合并 S5，再完成 S6 Mock 闭环；真实预算另行批准。[S6 讨论稿](reviews/S6-PLANNING-2026-11-09.md) 记录建议与未决细则，TASK 004 保持 Draft。
 
 ## 2026-11-06 — 设计与任务分工更新（仅文档，非代码验收）
 
@@ -62,7 +71,7 @@
 - 证据包实测：`artifacts/s5-evidence/`，汇总 4 次运行（`no_skill` 1、`static_skill` 3）、成功 1、失败 3、3 条 Experience，`splits=["train"]`、`uses_test_split=false`，快照 `seed-v1` digest 一致。
 - 容器内全量测试：`Ran 108 tests, OK`（无跳过）。
 - 审查：TASK 003 转 `In Review`，草稿 PR 描述见 TASK 003 第 8 节；按授权**不合并 main**。
-- 未解决问题：仅 1 个 train 关卡、无真实模型静态运行、无成功率统计（S7）；仓库未配置 `gh`，PR 需人工创建。
+- 当时限制：仅 1 个 train 关卡、无真实模型静态运行、无成功率统计（S7）；当时记录 PR 需人工创建。后续已核对 PR #1 引用，最新审查结论见上。
 
 ## 2026-11-09 — S5 静态 Skill 实现（分支内，未合并）
 
@@ -72,7 +81,7 @@
 - 验收命令：见 TASK 003 第 7 节（容器内 `unittest discover`、`static_skill --check`、`run_static_skill.py`）。
 - 实测结果：容器内 `Ran 100 tests, OK`（无跳过）；真实 train 关卡 3 次静态运行（2 次 Mock `step_limit` + 1 次 oracle `success`），另有 1 次 S4 `no_skill` 基线；由 3 条真实 TaskRun 生成 3 条 Experience（均 `train`、`rule_derived`、`unverified`）；快照 `seed-v1` digest 运行前后不变。
 - Commit Hash：`57b5e28`、`c46f42c`、`d16052d`、`41ddc49`、`ab80e17`、`a5fd9fc`、`88cd34a`、`7b8d9f1`、`67bce51`（另有对应 docs 提交）。
-- 未解决问题：仅 1 个 train 关卡；无真实模型静态运行；无跨任务成功率统计（属 S7）；日志位于 gitignore 的 `logs/`，提交课程材料时需单独归档；PR 按负责人要求未创建，TASK 003 保持 `In Progress`。
+- 当时限制：仅 1 个 train 关卡；无真实模型静态运行；无跨任务成功率统计（属 S7）；日志位于 gitignore 的 `logs/`，提交课程材料时需单独归档。当时尚未创建 PR，后续状态见本文件当前阶段与最新审查记录。
 - 下一步：S6 按 `SkillSnapshot` / `Retriever` / `InjectedContext` 接口接动态演化；S7 扩到多任务并统计三组成功率。
 - 交接单：[`HANDOFF-S5.md`](HANDOFF-S5.md)。
 

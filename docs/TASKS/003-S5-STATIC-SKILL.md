@@ -2,6 +2,8 @@
 
 > **状态：In Review**（2026-11-09 提交审查）。主负责人：蒋豪。TASK 002 已验收并合并 main，前置条件满足。实现与验证记录见第 7 节，分支 `feat/s5-static-skill` 已推送；按负责人要求**不合并 main**，等待同伴审查。
 
+> **最新技术审查：需修改后复审**（2026-11-09，目标提交 `7d771af`）。已有 108 项测试通过，但补充诊断复现 R1–R8，见 [审查记录](../reviews/S5-2026-11-09.md)。尚未验收通过或标记 Done。
+
 ## 1. 基本信息（项目负责人维护）
 
 - 对应阶段：S5；主负责人：**蒋豪**。
@@ -16,7 +18,7 @@
 
 **原则：`TaskRun` ≠ `Experience` ≠ `Skill`。** Experience 的分析性结论必须标注来源和验证状态，不能把 LLM 推测当作环境确认的事实。
 
-## 3. 工作范围（设计已确认，具体实现待批准）
+## 3. 工作范围（已按第 7 节授权实施）
 
 ### T5.1 Experience Schema 与持久化
 
@@ -63,7 +65,7 @@
 - 不提前使用正式保留测试集来选 Skill、调检索参数或验证候选。
 - 不开展 S7 正式三组实验，不引入不必要的向量数据库、Web UI 或 MCP。
 
-## 6. 验收条件（待项目负责人确认）
+## 6. 验收条件（最终验收待项目负责人确认）
 
 - [ ] 能从 S4 的真实或 Mock `TaskRun` 生成/保存/读取可溯源 Experience，保留推测/事实区分。
 - [ ] Skill Schema 与版本字段可校验，SkillSnapshot 可冻结和回放，加载快照时不改写库数据。
@@ -77,10 +79,10 @@
 
 | 子任务 | 状态 | 关键实现 / 验证 | Commit |
 |---|---|---|---|
-| T5.1 Experience | 完成（Mock 验证） | `skillevo.experience` + `experience_store`：确定性派生、`run_id` 追溯、JSONL 去重/脏数据报错；16 项单测 | `c46f42c` |
-| T5.2 Skill Store/Snapshot | 完成（Mock 验证） | `skillevo.skill` + `skill_store`：Skill Schema、冻结快照、排序无关 digest、篡改拒绝；25 项单测 | `d16052d` |
-| T5.3 Retriever/Injection | 完成（Mock 验证） | `skillevo.retrieval`：关键词打分、确定性 tie-break、Top-k、`InjectedContext` 渲染与零命中兜底；14 项单测 | `41ddc49` |
-| T5.4 静态模式验证 | 完成（流程验证） | `skillevo.static_skill` + `configs/s5-static.yaml` + `skills/seed-v1`（人工种子，5 条）+ `scripts/run_static_skill.py`；**真实 ALFWorld train 关卡**以 `mode=static_skill`、快照 `seed-v1`、注入 3 条技能运行并落库；另用回放脚本复现 1 条 `success=true` 案例；容器内 100 项测试全过 | `ab80e17`、`88cd34a`、`67bce51` |
+| T5.1 Experience | 已实现，待修复 R3 后复审 | `skillevo.experience` + `experience_store`：确定性派生、`run_id` 追溯、JSONL 去重/脏数据报错；16 项单测 | `c46f42c` |
+| T5.2 Skill Store/Snapshot | 已实现，待修复 R6 后复审 | `skillevo.skill` + `skill_store`：Skill Schema、冻结快照、排序无关 digest、篡改拒绝；25 项单测 | `d16052d` |
+| T5.3 Retriever/Injection | 已实现，待修复 R5 后复审 | `skillevo.retrieval`：关键词打分、确定性 tie-break、Top-k、`InjectedContext` 渲染与零命中兜底；14 项单测 | `41ddc49` |
+| T5.4 静态模式验证 | 流程已验证，待修复 R4/R8 及归档问题 | `skillevo.static_skill` + `configs/s5-static.yaml` + `skills/seed-v1`（人工种子，5 条）+ `scripts/run_static_skill.py`；**真实 ALFWorld train 关卡**以 `mode=static_skill`、快照 `seed-v1`、注入 3 条技能运行并落库；另用回放脚本复现 1 条 `success=true` 案例；容器内 100 项测试全过 | `ab80e17`、`88cd34a`、`67bce51` |
 
 - 模块契约：`docs/modules/` 六个模块四段式文档；`test_module_api.py`（5 项）与 `test_boundaries.py`（4 项）校验 `__all__`、文档、依赖方向。Commit `57b5e28`、`a5fd9fc`。
 - 测试命令（宿主机，无需 ALFWorld/Docker）：
@@ -94,7 +96,15 @@
 - 容器内真实静态模式运行（成功案例，oracle 回放）：`python scripts/run_static_skill.py --script configs/s5-static-success-demo.json` → `run_id=73c48498-8d73-4994-aadc-4b0ce51cb842`，`success=true`、`termination_reason=success`、4 步、`policy=scripted-oracle`。**只证明流水线能产出成功记录，不代表模型能力或 Skill 贡献。**
 - 由 3 条真实 TaskRun 生成 3 条 Experience（2 条 `step_limit`、1 条 `success`），均 `dataset_split=train`、`analysis_source=rule_derived`、`verification_status=unverified`，落盘 `data/s5/experiences/experiences.jsonl`。
 - 已知限制：`skills/seed-v1` 为**人工整理**种子，不是自动演化产物；Top-k 正式值留给 S7；真实关卡静态模式成功率未测。
-- Commit：`c46f42c`、`d16052d`、`41ddc49`、`ab80e17`、`a5fd9fc`、`88cd34a`；PR：未创建（按授权不合并 main）。
+- Commit：`c46f42c`、`d16052d`、`41ddc49`、`ab80e17`、`a5fd9fc`、`88cd34a`；当前已核对 PR #1 引用，审查见下，未合并 main。
+
+### 2026-11-09 — 技术审查与独立复跑
+
+- 审查提交 `7d771af`；远端 `refs/pull/1/head` 与之相同。当前结论为**需修改后复审**，不是最终验收，也未在 GitHub 提交审批。
+- 禁网容器全量回归 **108 项通过、无跳过**。新增审查诊断复现 8 个边界问题，完整输入、实际结果和修复断言见 [审查记录](../reviews/S5-2026-11-09.md) 与 `docs/reviews/reproduce_s5_review.py`。
+- R1/R2/R7：证据归档缺少 Experience 来源/划分校验、重复 Run 处理及旧输出隔离；R3：末行无换行的经验文件追加后损坏；R4/R8：CLI 配置覆盖与故障退出码；R5/R6：注入内容及清单版本未与快照严格对应。以上尚未修改产品代码，需补正式测试。
+- 新增真实 train 复跑：Mock `ff7b8c92-64b5-44fc-b015-cc58b27d505d`（4 步限步），oracle `ad8b1717-139f-4e86-b11a-22a5212329cf`（4 步成功）。Reader 和元数据断言通过，快照摘要不变，0 次付费调用。证据为 `artifacts/s5-review/current-evidence/`；旧开发证据包未随 Git 提供，不冒充已核验。
+- 本次交付为审查资料及文档同步；修复、PR 复审与负责人最终验收仍待执行。
 
 ### 2026-11-09 — 分支建立与状态变更
 
@@ -106,10 +116,10 @@
 ## 8. 最终验收（项目负责人更新）
 
 - 审查者：待指定（建议李子坤或赵睿哲）。
-- 审查、测试与验收结果：待审查。证据包 `artifacts/s5-evidence/`（4 次运行、1 成功、3 失败、3 条 Experience、快照 digest）。
-- 合并记录：**不合并**（负责人明确要求；仅保留分支与草稿 PR）。
+- 审查、测试与验收结果：技术审查需修改 R1–R8；组员签核和负责人最终验收待完成。旧开发证据包 `artifacts/s5-evidence/`；本次独立复跑见第 7 节与审查记录。
+- 合并记录：未合并。修复并复审通过后由负责人决定是否批准合并。
 - 草稿 PR 标题：`S5：Experience、静态 Skill 与证据归档`
-- 草稿 PR 链接（需人工点击创建，仓库未配置 `gh`）：<https://github.com/Celestial-ZRZ/Skill-Self-Evolution-for-LLM-Agents/compare/main...feat/s5-static-skill?expand=1>
+- PR 链接：[PR #1](https://github.com/Celestial-ZRZ/Skill-Self-Evolution-for-LLM-Agents/pull/1)（远端 head 已核对；未查询到作者/已有审批状态）。
 
 PR 描述草稿：
 
@@ -117,8 +127,9 @@ PR 描述草稿：
 目标：交付 S5（Experience + 静态 Skill），不修改 S4 已验收代码，不引入新依赖。
 内容：Experience/Skill/Snapshot 契约与 JSONL 存储；确定性关键词检索；静态模式服务与真实关卡执行入口；证据归档模块。
 验证：容器内 `python -m unittest discover -s tests` → Ran 108 tests, OK（无跳过）；真实 ALFWorld train 关卡 3 次静态运行（2 Mock step_limit + 1 oracle success）；S4 no_skill 基线 1 次；3 条真实 TaskRun → 3 条 Experience；快照 seed-v1 digest 运行前后不变。
+复审：独立复跑 108 项通过，另有 8 个边界诊断复现问题（R1–R8），需修复后再申请批准；审查记录在 docs/reviews/S5-2026-11-09.md。新增 Mock/oracle 两次 train 运行与原开发证据分开保存。
 证据：`artifacts/s5-evidence/`（summary.json / runs.jsonl / cases.json / experiences.jsonl / snapshot/manifest.json）。
 限制：仅 1 个 train 关卡；无真实模型静态运行；成功率统计属 S7；种子 Skill 为人工整理，非自动演化。
 合并说明：按负责人要求不合并 main，PR 仅用于审查。
 ```
-- 交给 S6：待填具体 Experience / Skill Schema、Snapshot 规则、Retriever 与调用示例。
+- 交给 S6：具体接口、只读历史要求、Active 过滤和 dynamic mode 边界见 [HANDOFF-S5](../HANDOFF-S5.md)。S5 修复合并后才能接力；S6 已确认先 Mock，真实预算另批，细则见 [讨论稿](../reviews/S6-PLANNING-2026-11-09.md)。

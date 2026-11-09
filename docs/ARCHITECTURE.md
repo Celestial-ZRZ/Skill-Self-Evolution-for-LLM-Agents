@@ -1,6 +1,6 @@
 # 系统架构与执行接口
 
-> TASK 001 已通过官方 `AlfredTWEnv` 验证文本交互。S4 在阶段分支实现，当前测试记录见 [TASK 002](TASKS/002-S4-AGENT-LOOP.md)。
+> TASK 001 已通过官方 `AlfredTWEnv` 验证文本交互；S4 已验收合并。S5 已提交审查，发现的问题及复验结果见 [S5 审查记录](reviews/S5-2026-11-09.md)。
 
 ## 1. 目标
 
@@ -148,7 +148,7 @@ def run_with_static_context(loop, task, content, source, snapshot_id, skill_ids)
 - 初版存储采用 JSON/JSONL，检索采用**可复现的任务文本/任务类型关键词排序**；Top-k 由配置指定，`3` 可以作为调试默认值，但正式取值待验证集确认。
 - S5 可以采用来源清楚、仅来自学习任务的预构建种子 Skill 来验证静态模式；不得把人工编写的静态库冒充自动演化成果。自动候选提取和更新机制交由 S6。
 
-**实现状态（2026-11-09，分支 `feat/s5-static-skill`，未合并 main）**：上述设计已落地为六个模块，接口与示例见 [`docs/modules/`](modules/README.md)。
+**实现状态（2026-11-09，分支 `feat/s5-static-skill`，未合并 main）**：上述设计及证据归档已落地为七个模块，接口与示例见 [`docs/modules/`](modules/README.md)。技术审查仍有 R1–R8 待修复，未验收。
 
 | 模块 | 职责 |
 |---|---|
@@ -158,8 +158,11 @@ def run_with_static_context(loop, task, content, source, snapshot_id, skill_ids)
 | `skillevo.skill_store` | 快照目录保存/加载与 `digest` 校验 |
 | `skillevo.retrieval` | 关键词检索、确定性 tie-break、`InjectedContext` 渲染 |
 | `skillevo.static_skill` | 配置加载、`run_static_task`、`--check/--preview` 自检 |
+| `skillevo.evidence` | 运行/经验/快照的摘要与证据包导出 |
 
-种子快照为 `skills/seed-v1`（5 条人工整理原则，`manifest.json` 记录 digest），由 `scripts/build_seed_snapshot.py` 可复跑生成。真实 ALFWorld 联调与容器内全量回归尚未执行，见 [`HANDOFF-S5.md`](HANDOFF-S5.md)。
+种子快照为 `skills/seed-v1`（5 条人工整理原则，`manifest.json` 记录 digest），由 `scripts/build_seed_snapshot.py` 可复跑生成。容器内 108 项回归及单个 train 关卡的 Mock/oracle 静态运行已独立复验；oracle 成功不代表模型能力或 Skill 贡献，见 [`HANDOFF-S5.md`](HANDOFF-S5.md)。
+
+S6 接入时还需在调用层筛出 Active Skill、显式创建 `dynamic_skill` 上下文，并保留新旧快照/版本历史。当前检索器不按状态过滤，`render_context` / `run_static_task` 固定为静态模式，不能直接将其输出当作动态运行记录。
 
 ### 5.6 S6 质量门控与演化状态（机制方向已确认）
 
@@ -176,7 +179,7 @@ def run_with_static_context(loop, task, content, source, snapshot_id, skill_ids)
 ## 6. 待实现前确认的事项
 
 - S4：2026-11-06 负责人确认 Done 并批准直接合并，阶段成果已进入 main。公共接口见第 5.1–5.4 节。
-- S5：Experience 分析器与种子 Skill 的具体生成方式、关键词分词/排序细节、快照格式及一致性检查。
+- S5：上述实现已提交，审查发现的追加存储、快照/注入和证据一致性、运行入口问题需修复后复审。
 - S6：验证任务池与正式测试集的严格隔离、候选验证预算、通过阈值及日志/费用治理。
 
 如需修改已确定的阶段边界或公共字段语义，先记录 `DECISIONS.md`，同步更新 S4–S6 TASK 和测试。未经实测不得将本设计文档描述为已实现。

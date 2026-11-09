@@ -8,16 +8,16 @@
 
 | TASK | 对应阶段 | 文件 | 状态 | 主负责人 | 推荐分支 | 前置条件 |
 |---|---|---|---|---|---|---|
-| 001 | S0–S3 环境初始化 | [001-ENVIRONMENT-BOOTSTRAP.md](001-ENVIRONMENT-BOOTSTRAP.md) | Done（依据历史验收记录） | 历史未指定 | 历史分支不强制追溯 | 无 |
+| 001 | S0–S3 环境初始化 | [历史验收记录](../PROGRESS.md)（原文见下） | Done（依据历史验收记录） | 历史未指定 | 历史分支不强制追溯 | 无 |
 | 002 | S4 无 Skill Agent Loop | [002-S4-AGENT-LOOP.md](002-S4-AGENT-LOOP.md) | Done | 赵睿哲 | `feat/s4-agent-loop` | 001 已验收 |
 | 003 | S5 Experience 与静态 Skill | [003-S5-STATIC-SKILL.md](003-S5-STATIC-SKILL.md) | In Review | 蒋豪 | `feat/s5-static-skill` | 002 合并验收 |
 | 004 | S6 动态 Skill 自进化 | [004-S6-SKILL-EVOLUTION.md](004-S6-SKILL-EVOLUTION.md) | Draft | 李子坤 | `feat/s6-skill-evolution` | 003 合并验收 |
 
 - `001` 已用于已完成的 S0–S3 环境初始化，故 S4 自 `002` 开始；保留历史编号，不重排。
-- TASK 003 于 2026-11-09 由项目负责人授权转为 `In Progress`，同日实现完成并转为 `In Review`；实施分支 `feat/s5-static-skill`，按要求只推送该分支，不合并 `main`。
+- TASK 003 于 2026-11-09 由项目负责人授权转为 `In Progress`，同日提交 `In Review`；分支 `feat/s5-static-skill`、PR #1。本次技术审查结论为需修改（R1–R8），未批准合并，见 [审查记录](../reviews/S5-2026-11-09.md)。
 - S7/S8 **仍保留在 `docs/ROADMAP.md`**，但现阶段不设详细 TASK。原来的 `005-S7-EXPERIMENTS.md`、`006-S8-DELIVERY.md` 若已存在，可在确认没有新增内容后从仓库移除；本替换包不包含这两个文件，**解压覆盖不会自动删除旧文件**。
-- `001` 原文与开发验收记录必须保留；本更新包不包含、不覆盖该文件。
-- TASK 002 已按负责人明确指示验收、直接合并 main 并标记 Done，交付方式见其第 8 节。TASK 003、004 仍为草案。技术边界见 `docs/ARCHITECTURE.md` 和 `docs/DECISIONS.md`。
+- `001` 原文与开发验收记录按规范应保留。当前工作树中原文已缺失，本次未删除或重建；可用 `git show 26f1ab9:docs/TASKS/001-ENVIRONMENT-BOOTSTRAP.md` 查阅原文，验收记录保存在 `PROGRESS.md`。
+- TASK 002 已按负责人明确指示验收、直接合并 main 并标记 Done，交付方式见其第 8 节。TASK 003 为 In Review（需修改），TASK 004 仍为 Draft。S6 已确认先完成 Mock 闭环、真实预算另批；细则与 S5 合并前置条件仍待满足。
 
 ## 状态定义
 

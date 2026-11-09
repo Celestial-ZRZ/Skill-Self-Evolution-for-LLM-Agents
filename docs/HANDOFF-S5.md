@@ -6,8 +6,8 @@
 ## 1. 分支与状态
 
 - 分支：`feat/s5-static-skill`（从 `main@bdf8bf6` 创建）。
-- 状态：`In Progress`（TASK 003）。按负责人授权**只推送该分支，不合并 main、不创建合并 PR**。
-- 模块契约：`docs/modules/README.md` 及同目录六份文档；`tests/test_module_api.py` 保证文档与 `__all__` 双向一致。
+- 状态：`In Review`（TASK 003），PR #1，**技术审查需修改 R1–R8，未批准合并**。审查提交 `7d771af`；详见 [审查记录](reviews/S5-2026-11-09.md)。
+- 模块契约：`docs/modules/README.md` 及同目录七份文档；`tests/test_module_api.py` 保证文档与 `__all__` 双向一致。
 
 ## 2. 新增模块一览
 
@@ -19,15 +19,17 @@
 | `skillevo.skill_store` | infra | `load_snapshot(dir)` / `save_snapshot(snapshot, dir)` |
 | `skillevo.retrieval` | domains | `KeywordRetriever(config).retrieve(task, snapshot)`、`render_context(hits, snapshot)` |
 | `skillevo.static_skill` | service | `run_static_task(loop, task, snapshot, output_dir)`，或用 `python -m skillevo.static_skill --check/--preview` 自检 |
+| `skillevo.evidence` | service | `build_summary` / `export_evidence` 汇总运行、Experience 和快照；归档一致性问题待修复 |
 
 依赖方向：`core ← infra ← domains ← service`，`tests/test_boundaries.py` 会拒绝反向依赖。
 
 ## 3. 给 S6 的接入点（已预留，未实现演化）
 
 - `Skill.status` 已支持 `candidate / probation / active / retired`，S5 只产出 `active`；S6 可直接写入新状态，不需要改 Schema。
-- `Skill.version` 为 `int >= 1`；同 `skill_id` 多版本目前**不能共存于同一快照**（快照是"某时刻的版本集合"）。S6 需要多版本历史时，按版本各建快照，或另建版本库；`save_snapshot` 已支持 `overwrite=True` 重建。
+- `Skill.version` 为 `int >= 1`；同 `skill_id` 多版本目前**不能共存于同一快照**（快照是"某时刻的版本集合"）。S6 需要独立版本历史及新快照目录；`overwrite=True` 只用于重建人工种子，不得覆盖已参与实验的历史快照。
 - `Skill.source_experience_ids` 已存在且可为空；S6 自动候选应填真实 Experience ID。
-- 检索与注入只依赖 `SkillSnapshot`，S6 只要**生成新快照**即可让新 Skill 生效，不用改 `retrieval` 或 Agent Loop。
+- 检索与注入只依赖 `SkillSnapshot`。当前 Retriever **不按 status 过滤**，S6 普通任务必须传入 Active 集合，候选验证应隔离处理。
+- `render_context` 固定返回 `mode=static_skill`。S6 调用层应从已校验文本及来源构造 `InjectedContext(mode="dynamic_skill", ...)`，复用 `run_logged_task`；直接调用 `run_static_task` 仍会记录成静态模式。
 - 评测隔离：`load_snapshot` 返回冻结对象，`run_static_task` 运行前后校验 `digest` 不变。
 
 ## 4. 最小调用示例
@@ -74,13 +76,15 @@ python scripts/run_static_skill.py --script configs/s5-static-success-demo.json
 
 日志在 `logs/s5/static/`（被 `.gitignore` 忽略，提交课程材料时需单独打包）。
 
+上述为原开发运行记录。本次审查另复跑 Mock `ff7b8c92-64b5-44fc-b015-cc58b27d505d` 与 oracle `ad8b1717-139f-4e86-b11a-22a5212329cf`，分别限步/成功；日志在 `logs/s5-review/`。当前 CLI 存在 S5 max_steps/experiment_id 被 task-config 覆盖的问题，见审查 R4；在修复前不能假定仅修改 S5 配置就改变了实际运行预算。
+
 生成可交付证据包（只读，含 summary/runs/cases/experiences/快照清单）：
 
 ```sh
 python -m skillevo.evidence --logs logs/s4 --logs logs/s5/static   --experiences data/s5/experiences/experiences.jsonl   --snapshot skills/seed-v1 --output artifacts/s5-evidence
 ```
 
-实测：4 次运行、成功 1、失败 3、3 条 Experience、`splits=["train"]`、`uses_test_split=false`。
+原开发记录：4 次运行、成功 1、失败 3、3 条 Experience、`splits=["train"]`、`uses_test_split=false`。旧证据未在本审查工作区提供；本次复跑的独立包为 `artifacts/s5-review/current-evidence/`（2 次运行、2 条 Experience）。归档边界校验尚有 R1/R2/R7，不能只看摘要就断言来源完整或无测试集数据。
 
 自检命令（不需要 ALFWorld、不需要网络）：
 
@@ -99,16 +103,20 @@ python -m skillevo.static_skill --config configs/s5-static.yaml \
 
 ## 6. 未完成 / 已知限制
 
+**合并前必须处理**：[审查记录](reviews/S5-2026-11-09.md) R1–R8，包括经验追加损坏、快照/注入一致性、证据来源/重复/残留、CLI 参数及故障退出码。已有测试通过不覆盖这些边界。
+
 1. **Top-k 正式值未定**：默认 3 仅用于调试，S7 在验证集上确定。
 2. **静态模式成功率未统计**：S5 只有 1 个 train 关卡、3 次运行（2 Mock + 1 oracle），不构成统计；正式三组实验归 S7。
 3. **无向量检索**：只实现关键词 baseline，`sentence-transformers`/FAISS 未引入，留作 S7 可选对比。
 4. **真实模型未在静态模式验证**：执行入口支持 `--allow-paid-api`，但 S5 只跑了 Mock；真实调用需负责人批准预算。
 5. **现有执行入口只跑单个关卡**：批量任务、重复次数与统计脚本留给 S7。
 
+S6 已确认先 Mock、真实预算另批；需要的最小多任务学习/门控编排属于 TASK 004，S7 再做正式批量统计。任务池、生命周期规则和预算方案见 [S6 讨论稿](reviews/S6-PLANNING-2026-11-09.md)，不以该稿替代正式批准。
+
 ## 7. 测试
 
 ```sh
-# 容器内全量回归（Linux，2026-11-09 实测：Ran 100 tests, OK）
+# 容器内全量回归（Linux，2026-11-09 独立复跑：Ran 108 tests, OK）
 docker compose -f docker-compose.yml -f docker-compose.offline.yml run --rm --pull never -T \
   app python -m unittest discover -s tests
 
