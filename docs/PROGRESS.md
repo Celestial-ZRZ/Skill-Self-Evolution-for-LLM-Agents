@@ -55,6 +55,8 @@
 - 其他问题及最终全量复验尚待推进，修复明细见 [审查记录第 7 节](reviews/S5-2026-11-09.md#7-后续修复记录)。
 - R3 已提交 `a81f808`。R5/R6 已修复：清单必须匹配完整 Skill ID/版本集合，单条 Schema 版本必须受支持；注入核对完整 Skill 内容并拒绝重复命中。
 - 禁网容器：`python -m unittest tests.test_s5_skill_store tests.test_s5_retrieval tests.test_s5_static_loop tests.test_module_api tests.test_boundaries -v` → **57 项通过**，覆盖同 ID 不同版本/内容、清单篡改/缺项/重复及静态运行回归。
+- R5/R6 已提交 `6f7f191`。R1/R2/R7 已修复：来源事实严格关联、重复 ID 拒绝、显式缺失输入报错；新证据批次完整写入后发布，拒绝覆盖已有非空目录。
+- 禁网容器：`python -m unittest tests.test_s5_evidence tests.test_module_api tests.test_boundaries -v` → **30 项通过**，覆盖孤立 test 经验、事实冲突、重复日志、失败写盘/发布及并发目标保护。R4/R8 与最终全量复验待执行。
 
 ## 2026-11-09 — S5 技术审查：需修改后复审
 

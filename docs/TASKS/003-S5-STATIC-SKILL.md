@@ -104,6 +104,7 @@
 - R3 已实现并验证：缺少末尾 LF 的合法文件可追加，损坏尾行拒绝，临时文件刷盘/发布失败保留原内容。禁网容器 `python -m unittest tests.test_s5_experience tests.test_module_api tests.test_boundaries -v`：29 项通过。
 - 其余修复及最终全量验证待执行，见 [修复记录](../reviews/S5-2026-11-09.md#7-后续修复记录)。
 - R3 修复提交：`a81f808`。R5/R6 已完成实现验证：Skill Schema/版本集合严格校验，渲染核对完整内容且拒绝重复。禁网容器 `python -m unittest tests.test_s5_skill_store tests.test_s5_retrieval tests.test_s5_static_loop tests.test_module_api tests.test_boundaries -v`：57 项通过。
+- R5/R6 修复提交：`6f7f191`。R1/R2/R7 已完成实现验证：归档核对 Experience 来源及事实字段、拒绝重复 Run/Experience ID、保护旧证据包。`python -m unittest tests.test_s5_evidence tests.test_module_api tests.test_boundaries -v`：禁网容器 30 项通过；每批导出需使用不存在或为空的目标目录。
 
 ### 2026-11-09 — 技术审查与独立复跑
 
