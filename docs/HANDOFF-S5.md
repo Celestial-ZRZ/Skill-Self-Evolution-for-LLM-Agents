@@ -74,6 +74,14 @@ python scripts/run_static_skill.py --script configs/s5-static-success-demo.json
 
 日志在 `logs/s5/static/`（被 `.gitignore` 忽略，提交课程材料时需单独打包）。
 
+生成可交付证据包（只读，含 summary/runs/cases/experiences/快照清单）：
+
+```sh
+python -m skillevo.evidence --logs logs/s4 --logs logs/s5/static   --experiences data/s5/experiences/experiences.jsonl   --snapshot skills/seed-v1 --output artifacts/s5-evidence
+```
+
+实测：4 次运行、成功 1、失败 3、3 条 Experience、`splits=["train"]`、`uses_test_split=false`。
+
 自检命令（不需要 ALFWorld、不需要网络）：
 
 ```sh

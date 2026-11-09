@@ -10,11 +10,11 @@
 |---|---|---|---|---|---|---|
 | 001 | S0–S3 环境初始化 | [001-ENVIRONMENT-BOOTSTRAP.md](001-ENVIRONMENT-BOOTSTRAP.md) | Done（依据历史验收记录） | 历史未指定 | 历史分支不强制追溯 | 无 |
 | 002 | S4 无 Skill Agent Loop | [002-S4-AGENT-LOOP.md](002-S4-AGENT-LOOP.md) | Done | 赵睿哲 | `feat/s4-agent-loop` | 001 已验收 |
-| 003 | S5 Experience 与静态 Skill | [003-S5-STATIC-SKILL.md](003-S5-STATIC-SKILL.md) | In Progress | 蒋豪 | `feat/s5-static-skill` | 002 合并验收 |
+| 003 | S5 Experience 与静态 Skill | [003-S5-STATIC-SKILL.md](003-S5-STATIC-SKILL.md) | In Review | 蒋豪 | `feat/s5-static-skill` | 002 合并验收 |
 | 004 | S6 动态 Skill 自进化 | [004-S6-SKILL-EVOLUTION.md](004-S6-SKILL-EVOLUTION.md) | Draft | 李子坤 | `feat/s6-skill-evolution` | 003 合并验收 |
 
 - `001` 已用于已完成的 S0–S3 环境初始化，故 S4 自 `002` 开始；保留历史编号，不重排。
-- TASK 003 于 2026-11-09 由项目负责人授权转为 `In Progress`，实施分支 `feat/s5-static-skill`；按要求只推送该分支，不合并 `main`。
+- TASK 003 于 2026-11-09 由项目负责人授权转为 `In Progress`，同日实现完成并转为 `In Review`；实施分支 `feat/s5-static-skill`，按要求只推送该分支，不合并 `main`。
 - S7/S8 **仍保留在 `docs/ROADMAP.md`**，但现阶段不设详细 TASK。原来的 `005-S7-EXPERIMENTS.md`、`006-S8-DELIVERY.md` 若已存在，可在确认没有新增内容后从仓库移除；本替换包不包含这两个文件，**解压覆盖不会自动删除旧文件**。
 - `001` 原文与开发验收记录必须保留；本更新包不包含、不覆盖该文件。
 - TASK 002 已按负责人明确指示验收、直接合并 main 并标记 Done，交付方式见其第 8 节。TASK 003、004 仍为草案。技术边界见 `docs/ARCHITECTURE.md` 和 `docs/DECISIONS.md`。

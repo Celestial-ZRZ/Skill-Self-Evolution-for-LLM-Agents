@@ -1,13 +1,13 @@
 # TASK 003 — S5 Experience、Skill Library 与静态 Skill
 
-> **状态：In Progress**（2026-11-09 经项目负责人授权开始实施）。主负责人：蒋豪。TASK 002 已验收并合并 main，前置条件满足。以下第 3 节仍是设计规范，**不代表代码已实现**；实际进度以第 7 节实施记录和 Git 分支 `feat/s5-static-skill` 为准。
+> **状态：In Review**（2026-11-09 提交审查）。主负责人：蒋豪。TASK 002 已验收并合并 main，前置条件满足。实现与验证记录见第 7 节，分支 `feat/s5-static-skill` 已推送；按负责人要求**不合并 main**，等待同伴审查。
 
 ## 1. 基本信息（项目负责人维护）
 
 - 对应阶段：S5；主负责人：**蒋豪**。
 - 推荐分支：`feat/s5-static-skill`；从最新 `main` 新建。
 - 前置依赖：S4 已交付稳定的 `TaskSpec`、`StepRecord`、`TaskRun`、JSONL 原始轨迹、可选结构化上下文接口及相应测试。
-- 任务状态：In Progress（2026-11-09 项目负责人授权实施；实施分支 `feat/s5-static-skill`，仅推送该分支，不合并 main）。
+- 任务状态：In Review（2026-11-09；实施分支 `feat/s5-static-skill` 已推送，按授权不合并 main）。
 - 费用边界：默认使用 Mock/已有学习任务轨迹开展开发；任何新增付费 API 调用须先获明确预算授权。
 
 ## 2. 目标
@@ -105,7 +105,20 @@
 
 ## 8. 最终验收（项目负责人更新）
 
-- 审查者：待指定（按本次授权，S5 完成后仅保留分支与 PR 草案，不合并 main）。
-- 审查、测试与验收结果：未开始。
-- 合并记录：无（刻意不合并）。
+- 审查者：待指定（建议李子坤或赵睿哲）。
+- 审查、测试与验收结果：待审查。证据包 `artifacts/s5-evidence/`（4 次运行、1 成功、3 失败、3 条 Experience、快照 digest）。
+- 合并记录：**不合并**（负责人明确要求；仅保留分支与草稿 PR）。
+- 草稿 PR 标题：`S5：Experience、静态 Skill 与证据归档`
+- 草稿 PR 链接（需人工点击创建，仓库未配置 `gh`）：<https://github.com/Celestial-ZRZ/Skill-Self-Evolution-for-LLM-Agents/compare/main...feat/s5-static-skill?expand=1>
+
+PR 描述草稿：
+
+```text
+目标：交付 S5（Experience + 静态 Skill），不修改 S4 已验收代码，不引入新依赖。
+内容：Experience/Skill/Snapshot 契约与 JSONL 存储；确定性关键词检索；静态模式服务与真实关卡执行入口；证据归档模块。
+验证：容器内 `python -m unittest discover -s tests` → Ran 108 tests, OK（无跳过）；真实 ALFWorld train 关卡 3 次静态运行（2 Mock step_limit + 1 oracle success）；S4 no_skill 基线 1 次；3 条真实 TaskRun → 3 条 Experience；快照 seed-v1 digest 运行前后不变。
+证据：`artifacts/s5-evidence/`（summary.json / runs.jsonl / cases.json / experiences.jsonl / snapshot/manifest.json）。
+限制：仅 1 个 train 关卡；无真实模型静态运行；成功率统计属 S7；种子 Skill 为人工整理，非自动演化。
+合并说明：按负责人要求不合并 main，PR 仅用于审查。
+```
 - 交给 S6：待填具体 Experience / Skill Schema、Snapshot 规则、Retriever 与调用示例。

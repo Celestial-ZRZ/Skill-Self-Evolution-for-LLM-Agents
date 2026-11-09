@@ -34,7 +34,7 @@
 - [x] S2：仓库级 Docker / Python 环境已构建并实测。
 - [x] S3：安装并实测 ALFWorld Text-only 环境。
 - [x] S4：负责人验收通过，已合并 main，TASK 002 Done（赵睿哲）。
-- [ ] S5：Experience / Skill Library / 静态 Skill（TASK 003 **In Progress**，2026-11-09 起；蒋豪）。
+- [ ] S5：Experience / Skill Library / 静态 Skill（TASK 003 **In Review**，2026-11-09；蒋豪）。
 - [ ] S6：动态 Skill 演化与混合质量门控（TASK 004 Draft；李子坤）。
 - [ ] S7：三组基础实验 + 至少一项可控变量对比实验（仅在 ROADMAP 保留目标）。
 - [ ] S8：报告、演示、引用与提交材料（仅在 ROADMAP 保留目标）。
@@ -54,6 +54,15 @@
 - S6 研究方向确定为自动候选生成、LLM 初筛、预算限制的 ALFWorld 实证验证与生命周期更新；尚无确定阈值、任务数及 API 预算。
 - S7/S8 在 ROADMAP 继续保留，但暂不保留详细 TASK 005/006；相关技术内容未视为完成。
 - 本条为文档设计约定，**不代表任何 S4–S6 代码、测试或 Git PR 已完成**。实际仓库状态应以最新代码和 Git 为准。
+
+## 2026-11-09 — S5 提交审查（In Review）
+
+- 负责人：蒋豪。分支 `feat/s5-static-skill`（最新提交见 Git），`origin/main` 保持 `bdf8bf6`。
+- 新增证据归档模块 `skillevo.evidence`（`docs/modules/evidence.md`），用于把运行日志、Experience 与快照汇总成只读证据包。
+- 证据包实测：`artifacts/s5-evidence/`，汇总 4 次运行（`no_skill` 1、`static_skill` 3）、成功 1、失败 3、3 条 Experience，`splits=["train"]`、`uses_test_split=false`，快照 `seed-v1` digest 一致。
+- 容器内全量测试：`Ran 108 tests, OK`（无跳过）。
+- 审查：TASK 003 转 `In Review`，草稿 PR 描述见 TASK 003 第 8 节；按授权**不合并 main**。
+- 未解决问题：仅 1 个 train 关卡、无真实模型静态运行、无成功率统计（S7）；仓库未配置 `gh`，PR 需人工创建。
 
 ## 2026-11-09 — S5 静态 Skill 实现（分支内，未合并）
 
