@@ -16,6 +16,7 @@ ALLOWED = {
     "skill_store": {"contracts", "skill"},
     "retrieval": {"contracts", "skill"},
     "static_skill": {"agent", "contracts", "retrieval", "runlog", "skill", "skill_store"},
+    "evidence": {"contracts", "experience", "experience_store", "runlog", "skill", "skill_store"},
 }
 
 # S5 之外、S5 不允许触碰的实现模块。
@@ -62,7 +63,7 @@ class DependencyDirectionTests(unittest.TestCase):
             imported, _, _ = imports_of(SRC / f"{module}.py")
             with self.subTest(module=module):
                 self.assertEqual(
-                    imported & {"experience_store", "skill_store", "retrieval", "static_skill"},
+                    imported & {"experience_store", "skill_store", "retrieval", "static_skill", "evidence"},
                     set(),
                 )
 
