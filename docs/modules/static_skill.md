@@ -74,6 +74,12 @@ run = run_static_task(loop, task, snapshot, settings.output_dir, config=settings
 print(run.execution.mode, run.execution.skill_snapshot_id, run.execution.injected_skill_ids)
 ```
 
+真实关卡执行（容器内；默认 Mock，`--allow-paid-api` 才允许真实模型）：
+
+```sh
+python scripts/run_static_skill.py --config configs/s5-static.yaml --task-config configs/s4-baseline.yaml
+```
+
 自检（无需 ALFWorld / 网络）：
 
 ```sh

@@ -56,6 +56,14 @@ run = run_static_task(loop, task, snapshot, settings.output_dir, config=settings
 print(run.execution.mode, run.execution.skill_snapshot_id, run.execution.injected_skill_ids)
 ```
 
+真实关卡执行（容器内，默认 Mock）：
+
+```sh
+python scripts/run_static_skill.py   --config configs/s5-static.yaml   --task-config configs/s4-baseline.yaml
+```
+
+实测结果：`run_id=5b961e30-b549-4f33-8459-c70fcf00d85a`，`mode=static_skill`，快照 `seed-v1`，注入 3 条技能，4 步后 `step_limit`（Mock 策略）。日志在 `logs/s5/static/`。
+
 自检命令（不需要 ALFWorld、不需要网络）：
 
 ```sh
@@ -73,11 +81,11 @@ python -m skillevo.static_skill --config configs/s5-static.yaml \
 
 ## 6. 未完成 / 已知限制
 
-1. **真实 ALFWorld 的静态模式运行未执行**：容器已就绪（100 项测试通过、S4 基线在真实 train 关卡跑通），但还缺一个把 `AlfworldEnvironment` + `run_static_task` 串起来的容器入口脚本；当前 T5.4 的“流程可执行”由 Mock 环境端到端测试与快照自检验证。
-2. **Top-k 正式值未定**：默认 3 仅用于调试，S7 在验证集上确定。
-3. **静态模式成功率未统计**：S5 只证明流程可执行，正式三组实验归 S7。
-4. **无向量检索**：只实现关键词 baseline，`sentence-transformers`/FAISS 未引入，留作 S7 可选对比。
-5. **无 CLI 执行入口**：`static_skill.main` 只做快照/检索自检，不构造 ALFWorld 环境，避免在未验证的情况下绑定 S4 环境构造细节；执行入口由 S7 runner 或容器内脚本接入。
+1. **Top-k 正式值未定**：默认 3 仅用于调试，S7 在验证集上确定。
+2. **静态模式成功率未统计**：S5 只证明流程可执行，正式三组实验归 S7。
+3. **无向量检索**：只实现关键词 baseline，`sentence-transformers`/FAISS 未引入，留作 S7 可选对比。
+4. **真实模型未在静态模式验证**：执行入口支持 `--allow-paid-api`，但 S5 只跑了 Mock；真实调用需负责人批准预算。
+5. **现有执行入口只跑单个关卡**：批量任务、重复次数与统计脚本留给 S7。
 
 ## 7. 测试
 
