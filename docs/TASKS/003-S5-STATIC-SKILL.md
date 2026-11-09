@@ -1,15 +1,15 @@
 # TASK 003 — S5 Experience、Skill Library 与静态 Skill
 
-> **状态：In Review**（2026-11-09 提交审查）。主负责人：蒋豪。TASK 002 已验收并合并 main，前置条件满足。实现与验证记录见第 7 节，分支 `feat/s5-static-skill` 初版已有 PR；本次修复仅本地提交，**未推送或合并 main**，等待同伴复审。
+> **状态：In Review（负责人审核通过，待 PR 合并）**。主负责人：蒋豪。TASK 002 已验收并合并 main，前置条件满足。2026-11-09 使用者明确确认“push吧，审核通过”；修复已推送至 `feat/s5-static-skill`，尚未合并 main。
 
-> **最新技术验证：R1–R8 已修复，待人工复审**（2026-11-09，修复代码截至 `bfe27af`）。139 项回归与真实训练关卡离线复验通过，见 [修复记录](../reviews/S5-2026-11-09.md#7-后续修复记录)。尚未取得负责人最终验收或标记 Done。
+> **最新技术验证：R1–R8 已修复并通过审核**（2026-11-09，修复代码截至 `bfe27af`，复验交付版本 `b8a98ee`）。139 项回归与真实训练关卡离线复验通过，见 [修复记录](../reviews/S5-2026-11-09.md#7-后续修复记录)。实际 PR 合并后再标记 Done。
 
 ## 1. 基本信息（项目负责人维护）
 
 - 对应阶段：S5；主负责人：**蒋豪**。
 - 推荐分支：`feat/s5-static-skill`；从最新 `main` 新建。
 - 前置依赖：S4 已交付稳定的 `TaskSpec`、`StepRecord`、`TaskRun`、JSONL 原始轨迹、可选结构化上下文接口及相应测试。
-- 任务状态：In Review（2026-11-09；实施分支 `feat/s5-static-skill`，初版已推送，修复仅在本地，待复审）。
+- 任务状态：In Review（2026-11-09；实施分支 `feat/s5-static-skill`，负责人审核通过，修复已推送，待 PR 合并）。
 - 费用边界：默认使用 Mock/已有学习任务轨迹开展开发；任何新增付费 API 调用须先获明确预算授权。
 
 ## 2. 目标
@@ -22,31 +22,31 @@
 
 ### T5.1 Experience Schema 与持久化
 
-- [ ] 设计 `Experience`：`experience_id`、`run_id`、`task_id`、`dataset_split`、`success`、`summary`、`lessons`、`analysis_source`、`verification_status` 等字段。
-- [ ] 通过 `run_id` 可追溯到原始 `TaskRun`，不复制或覆盖完整原始动作轨迹。
-- [ ] 明确环境观测事实、规则派生事实、模型推测的区别；失败反思默认不可视为已验证原因。
-- [ ] 使用 JSON/JSONL 保存和加载，添加格式/ID/空数据/损坏数据等必要测试。
+- [x] 设计 `Experience`：`experience_id`、`run_id`、`task_id`、`dataset_split`、`success`、`summary`、`lessons`、`analysis_source`、`verification_status` 等字段。
+- [x] 通过 `run_id` 可追溯到原始 `TaskRun`，不复制或覆盖完整原始动作轨迹。
+- [x] 明确环境观测事实、规则派生事实、模型推测的区别；失败反思默认不可视为已验证原因。
+- [x] 使用 JSON/JSONL 保存和加载，添加格式/ID/空数据/损坏数据等必要测试。
 
 ### T5.2 Skill Schema、存储与版本
 
-- [ ] `Skill` 至少包括 `skill_id`、`skill_name`、`description`、`applicable_conditions`、`procedure`、`source_experience_ids`、`version`、`status`；可含 pitfalls 和其他扩展字段。
-- [ ] Skill 描述通用可复用策略，避免硬编码 ALFWorld 场景中的具体对象编号。
-- [ ] 设计稳定的 ID/版本、来源追溯及只读的 `SkillSnapshot`；快照标识能够固定**具体 Skill 版本集合**。
-- [ ] 支持按配置加载指定快照，运行时保证原始快照不被更新；为 S6 留出候选与版本扩展点，不在 S5 实施动态演化。
+- [x] `Skill` 至少包括 `skill_id`、`skill_name`、`description`、`applicable_conditions`、`procedure`、`source_experience_ids`、`version`、`status`；可含 pitfalls 和其他扩展字段。
+- [x] Skill 描述通用可复用策略，避免硬编码 ALFWorld 场景中的具体对象编号。
+- [x] 设计稳定的 ID/版本、来源追溯及只读的 `SkillSnapshot`；快照标识能够固定**具体 Skill 版本集合**。
+- [x] 支持按配置加载指定快照，运行时保证原始快照不被更新；为 S6 留出候选与版本扩展点，不在 S5 实施动态演化。
 
 ### T5.3 确定性 Skill 检索与注入
 
-- [ ] 初版采用任务目标文本和可用任务类型信息的关键词匹配/排序，不要求向量数据库或 Embedding API。
-- [ ] 排序需有确定性 tie-break（如 Skill ID），相同输入、相同快照和相同配置应得相同结果。
-- [ ] Top-k 由配置指定，调试默认值可以为 3，但**正式值未确定**。
-- [ ] 将检索结果转换为 S4 规定的 `InjectedContext`：包含给 LLM 的 Skill 文本、来源、快照 ID 和实际注入 Skill ID；`TaskRun` 如实记录注入元数据。
-- [ ] 保证无 Skill 模式沿用 S4 基线，不受 Skill 库存在与否的影响。
+- [x] 初版采用任务目标文本和可用任务类型信息的关键词匹配/排序，不要求向量数据库或 Embedding API。
+- [x] 排序需有确定性 tie-break（如 Skill ID），相同输入、相同快照和相同配置应得相同结果。
+- [x] Top-k 由配置指定，调试默认值可以为 3，但**正式值未确定**。
+- [x] 将检索结果转换为 S4 规定的 `InjectedContext`：包含给 LLM 的 Skill 文本、来源、快照 ID 和实际注入 Skill ID；`TaskRun` 如实记录注入元数据。
+- [x] 保证无 Skill 模式沿用 S4 基线，不受 Skill 库存在与否的影响。
 
 ### T5.4 静态快照建立和最小验证
 
-- [ ] 从**学习任务来源**清楚的 Experience 构建一个小型种子 Skill 快照；可采用预先明确的离线整理/人工编写种子用于测试，但需如实标注，不得声称是自动自进化。
-- [ ] 验证给定冻结快照可以检索/注入并运行任务；证明**流程可执行**，不要求在 S5 证明大规模成功率提升。
-- [ ] 增加数据与接口的 Mock 测试，以及在批准预算范围内的小规模真实环境联调。
+- [x] 从**学习任务来源**清楚的 Experience 构建一个小型种子 Skill 快照；可采用预先明确的离线整理/人工编写种子用于测试，但需如实标注，不得声称是自动自进化。
+- [x] 验证给定冻结快照可以检索/注入并运行任务；证明**流程可执行**，不要求在 S5 证明大规模成功率提升。
+- [x] 增加数据与接口的 Mock 测试，以及在批准预算范围内的小规模真实环境联调。
 
 ## 4. 交给 S6 的公共接口
 
@@ -65,24 +65,24 @@
 - 不提前使用正式保留测试集来选 Skill、调检索参数或验证候选。
 - 不开展 S7 正式三组实验，不引入不必要的向量数据库、Web UI 或 MCP。
 
-## 6. 验收条件（最终验收待项目负责人确认）
+## 6. 验收条件（功能审核通过，PR 合并项待完成）
 
-- [ ] 能从 S4 的真实或 Mock `TaskRun` 生成/保存/读取可溯源 Experience，保留推测/事实区分。
-- [ ] Skill Schema 与版本字段可校验，SkillSnapshot 可冻结和回放，加载快照时不改写库数据。
-- [ ] 同任务同快照的关键词检索结果确定可复现，并可配置 Top-k。
-- [ ] 通过 `InjectedContext` 在 S4 Agent 上运行静态 Skill 模式；S4 无 Skill 模式保持通过。
-- [ ] 用单元测试覆盖脏数据、无匹配 Skill、重复 ID、空快照和失败 TaskRun。
-- [ ] 记录 Seed Skill 来源、真实执行结果和限制，不使用保留测试集。
+- [x] 能从 S4 的真实或 Mock `TaskRun` 生成/保存/读取可溯源 Experience，保留推测/事实区分。
+- [x] Skill Schema 与版本字段可校验，SkillSnapshot 可冻结和回放，加载快照时不改写库数据。
+- [x] 同任务同快照的关键词检索结果确定可复现，并可配置 Top-k。
+- [x] 通过 `InjectedContext` 在 S4 Agent 上运行静态 Skill 模式；S4 无 Skill 模式保持通过。
+- [x] 用单元测试覆盖脏数据、无匹配 Skill、重复 ID、空快照和失败 TaskRun。
+- [x] 记录 Seed Skill 来源、真实执行结果和限制，不使用保留测试集。
 - [ ] 更新 `ARCHITECTURE.md`、`DECISIONS.md`（若更改方案）、`PROGRESS.md` 和 TASK 实施记录；PR 通过其他组员审查并由项目负责人验收合并。
 
 ## 7. 实施与验证记录（阶段负责人 / Coding Agent 更新）
 
 | 子任务 | 状态 | 关键实现 / 验证 | Commit |
 |---|---|---|---|
-| T5.1 Experience | 修复已验证，待阶段复审 | `skillevo.experience` + `experience_store`：确定性派生、`run_id` 追溯、JSONL 原子逻辑追加，损坏及写盘失败保护 | `c46f42c`；修复 `a81f808` |
-| T5.2 Skill Store/Snapshot | 修复已验证，待阶段复审 | `skillevo.skill` + `skill_store`：冻结快照、排序无关 digest、严格 Schema 与完整版本集合核验 | `d16052d`；修复 `6f7f191` |
-| T5.3 Retriever/Injection | 修复已验证，待阶段复审 | `skillevo.retrieval`：确定性关键词 Top-k、零命中兜底；注入完整内容须匹配快照，拒绝重复命中 | `41ddc49`；修复 `6f7f191` |
-| T5.4 静态模式验证 | 修复已验证，待阶段复审 | 静态运行复用 S3/S4；CLI 预算与分组优先级正确、故障非零退出；证据关联校验与批次保护；139 项全量回归及三次真实 train 离线运行通过 | 初版 `ab80e17`、`88cd34a`、`67bce51`；修复 `12be531`、`bfe27af` |
+| T5.1 Experience | 修复已验证，负责人审核通过 | `skillevo.experience` + `experience_store`：确定性派生、`run_id` 追溯、JSONL 原子逻辑追加，损坏及写盘失败保护 | `c46f42c`；修复 `a81f808` |
+| T5.2 Skill Store/Snapshot | 修复已验证，负责人审核通过 | `skillevo.skill` + `skill_store`：冻结快照、排序无关 digest、严格 Schema 与完整版本集合核验 | `d16052d`；修复 `6f7f191` |
+| T5.3 Retriever/Injection | 修复已验证，负责人审核通过 | `skillevo.retrieval`：确定性关键词 Top-k、零命中兜底；注入完整内容须匹配快照，拒绝重复命中 | `41ddc49`；修复 `6f7f191` |
+| T5.4 静态模式验证 | 修复已验证，负责人审核通过 | 静态运行复用 S3/S4；CLI 预算与分组优先级正确、故障非零退出；证据关联校验与批次保护；139 项全量回归及三次真实 train 离线运行通过 | 初版 `ab80e17`、`88cd34a`、`67bce51`；修复 `12be531`、`bfe27af` |
 
 以下早期测试与运行记录保留历史事实；最新验证与修复提交见下一小节。
 
@@ -100,7 +100,9 @@
 - 已知限制：`skills/seed-v1` 为**人工整理**种子，不是自动演化产物；Top-k 正式值留给 S7；真实关卡静态模式成功率未测。
 - Commit：`c46f42c`、`d16052d`、`41ddc49`、`ab80e17`、`a5fd9fc`、`88cd34a`；当前已核对 PR #1 引用，审查见下，未合并 main。
 
-### 2026-11-09 — 按审查意见修复与复验（待人工复审）
+### 2026-11-09 — 按审查意见修复与复验（交付时记录）
+
+后续负责人审核与推送确认见第 8 节；以下保留修复交付时的证据和状态。
 
 - 使用者授权修复 R1–R8，保持现有范围和分支；不修改 S6 目标或验收标准。
 - R3 已实现并验证：缺少末尾 LF 的合法文件可追加，损坏尾行拒绝，临时文件刷盘/发布失败保留原内容。禁网容器 `python -m unittest tests.test_s5_experience tests.test_module_api tests.test_boundaries -v`：29 项通过。
@@ -132,11 +134,12 @@
 
 ## 8. 最终验收（项目负责人更新）
 
-- 审查者：待指定（建议李子坤或赵睿哲）。
-- 审查、测试与验收结果：R1–R8 修复已通过 139 项回归及离线联调；组员签核和负责人最终验收待完成。本次独立证据包 `artifacts/s5-fixes/evidence/`，见第 7 节与审查记录。
-- 合并记录：未合并。修复并复审通过后由负责人决定是否批准合并。
+- 审核确认：2026-11-09，使用者明确表示“push吧，审核通过”，确认修复交付版本 `b8a98ee`；此处记录会话中的负责人确认，不代替 GitHub 的审查按钮操作。
+- 审查、测试与验收结果：负责人审核通过；R1–R8 修复已通过 139 项回归及离线联调，证据包 `artifacts/s5-fixes/evidence/`，见第 7 节与审查记录。功能及验证项据实勾选，含 PR 合并的最后一项保留待办。
+- 推送记录：`git push origin feat/s5-static-skill:feat/s5-static-skill` 成功，远端由 `7d771af` 更新至 `b8a98ee`；本次审核记录另建文档提交，随同一分支推送。
+- 合并记录：未合并。使用者在 GitHub 完成 PR 操作后再核对合并版本并标记 Done；本次未授权 Agent 代为合并。
 - 草稿 PR 标题：`S5：Experience、静态 Skill 与证据归档`
-- PR 链接：[PR #1](https://github.com/Celestial-ZRZ/Skill-Self-Evolution-for-LLM-Agents/pull/1)（初审 head `7d771af` 已核对；修复未推送，未查询到作者/已有审批状态）。
+- PR 链接：[PR #1](https://github.com/Celestial-ZRZ/Skill-Self-Evolution-for-LLM-Agents/pull/1)（修复已推送至同一功能分支；GitHub 审批/合并操作由使用者完成）。
 
 PR 描述草稿：
 
@@ -146,6 +149,6 @@ PR 描述草稿：
 验证：禁网容器 `python -m unittest discover -s tests -v` → Ran 139 tests, OK（无跳过）；新增 31 项回归，R1–R8 审查断言 8/8 通过。真实 ALFWorld 单个 train 关卡：Mock 默认 20 步、配置 1 步均限步，oracle 4 步成功；3 条 TaskRun → 3 条 Experience，归档来源核对通过，seed-v1 digest 不变。
 证据：`artifacts/s5-fixes/evidence/`（summary.json / runs.jsonl / cases.json / experiences.jsonl / snapshot/manifest.json）；Run ID、复现命令和四个修复提交见 docs/reviews/S5-2026-11-09.md 第 7 节。生成材料被 Git 忽略，需单独提供给评审。
 限制：仅 1 个 train 关卡；无真实模型静态运行；成功率统计属 S7；种子 Skill 为人工整理，非自动演化。
-合并说明：按负责人要求不合并 main，PR 仅用于审查。
+审核说明：负责人已于 2026-11-09 确认审核通过，待 GitHub PR 合并；Agent 本次仅按授权推送功能分支。
 ```
 - 交给 S6：具体接口、只读历史要求、Active 过滤和 dynamic mode 边界见 [HANDOFF-S5](../HANDOFF-S5.md)。S5 修复合并后才能接力；S6 已确认先 Mock，真实预算另批，细则见 [讨论稿](../reviews/S6-PLANNING-2026-11-09.md)。

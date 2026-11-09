@@ -14,10 +14,10 @@
 | 004 | S6 动态 Skill 自进化 | [004-S6-SKILL-EVOLUTION.md](004-S6-SKILL-EVOLUTION.md) | Draft | 李子坤 | `feat/s6-skill-evolution` | 003 合并验收 |
 
 - `001` 已用于已完成的 S0–S3 环境初始化，故 S4 自 `002` 开始；保留历史编号，不重排。
-- TASK 003 于 2026-11-09 由项目负责人授权转为 `In Progress`，同日提交 `In Review`；分支 `feat/s5-static-skill`、PR #1。审查 R1–R8 已修复，139 项回归及离线联调通过；修复仅本地提交，待人工复审，未批准合并，见 [审查记录](../reviews/S5-2026-11-09.md#7-后续修复记录)。
+- TASK 003 于 2026-11-09 由项目负责人授权转为 `In Progress`，同日提交 `In Review`；分支 `feat/s5-static-skill`、PR #1。审查 R1–R8 已修复，139 项回归及离线联调通过；使用者确认审核通过并授权推送，修复已推送，待实际 PR 合并后标记 Done，见 [审查记录](../reviews/S5-2026-11-09.md#7-后续修复记录)。
 - S7/S8 **仍保留在 `docs/ROADMAP.md`**，但现阶段不设详细 TASK。原来的 `005-S7-EXPERIMENTS.md`、`006-S8-DELIVERY.md` 若已存在，可在确认没有新增内容后从仓库移除；本替换包不包含这两个文件，**解压覆盖不会自动删除旧文件**。
 - `001` 原文与开发验收记录按规范应保留。当前工作树中原文已缺失，本次未删除或重建；可用 `git show 26f1ab9:docs/TASKS/001-ENVIRONMENT-BOOTSTRAP.md` 查阅原文，验收记录保存在 `PROGRESS.md`。
-- TASK 002 已按负责人明确指示验收、直接合并 main 并标记 Done，交付方式见其第 8 节。TASK 003 为 In Review（修复已验证、待人工复审），TASK 004 仍为 Draft。S6 已确认先完成 Mock 闭环、真实预算另批；细则与 S5 合并前置条件仍待满足。
+- TASK 002 已按负责人明确指示验收、直接合并 main 并标记 Done，交付方式见其第 8 节。TASK 003 为 In Review（负责人审核通过、待 PR 合并），TASK 004 仍为 Draft。S6 已确认先完成 Mock 闭环、真实预算另批；细则与 S5 合并前置条件仍待满足。
 
 ## 状态定义
 

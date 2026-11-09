@@ -4,16 +4,16 @@
 
 ## 当前阶段
 
-- 阶段：S0 至 S4 已验收，TASK 002 为 `Done`。S5 为 `In Review`，2026-11-09 审查发现的 R1–R8 已修复并通过回归，待组员复审及负责人验收合并。
+- 阶段：S0 至 S4 已验收，TASK 002 为 `Done`。S5 为 `In Review`，2026-11-09 使用者确认修复审核通过并授权推送，待 GitHub PR 合并后标记 Done。
 - 仓库根目录：以当前开发者本地 Git clone 为准；无固定绝对路径。
-- 当前工作分支为 `feat/s5-static-skill`，初次审查提交为 `7d771af`，修复代码截至 `bfe27af`；修复提交尚未 Push。`main` / `origin/main` 为 `bdf8bf6`。S4 分支 `939966b` 已是 main 的祖先，保留本地分支不代表未合并。
+- 当前工作分支为 `feat/s5-static-skill`，初次审查提交为 `7d771af`，修复代码截至 `bfe27af`、复验文档截至 `b8a98ee`，均已推送到同名远端分支。`main` / `origin/main` 为 `bdf8bf6`，本次未合并。S4 分支 `939966b` 已是 main 的祖先，保留本地分支不代表未合并。
 - Docker Desktop 与 WSL：Docker Desktop 4.98.0 已运行，WSL2 Linux 容器验证通过。
 - Docker 容器环境：`app` 服务通过构建与启动检查，Python 3.11.18。
 - ALFWorld Text-only：0.4.2，TextWorld 1.7.0。真实训练关卡的成功与限步终止均已验证。
 - Agent Loop：S4 的 T4.1–T4.4 已通过离线测试和真实模型验证，负责人于 2026-11-06 确认验收通过，随后批准 Done、直接合并与推送。合并后 33 项离线测试通过。
 - DeepSeek API：`deepseek-flash` 已在现有训练关卡执行两轮，分别为两步限步、七步成功，共 9 次请求。
 - TASK 002 已获项目负责人批准。2026-11-06 进一步授权 S4 按需要进行真实 API 调用，无需逐次请示，实际用量逐次记录。
-- 任务管理：S4 赵睿哲、S5 蒋豪、S6 李子坤。S5 修复已验证、待人工复审，S6 保持 Draft；S7/S8 仅保留 ROADMAP 目标。
+- 任务管理：S4 赵睿哲、S5 蒋豪、S6 李子坤。S5 负责人审核通过、待 PR 合并，S6 保持 Draft；S7/S8 仅保留 ROADMAP 目标。
 
 ## 已确定的方案（不是开发完成项）
 
@@ -34,7 +34,7 @@
 - [x] S2：仓库级 Docker / Python 环境已构建并实测。
 - [x] S3：安装并实测 ALFWorld Text-only 环境。
 - [x] S4：负责人验收通过，已合并 main，TASK 002 Done（赵睿哲）。
-- [ ] S5：Experience / Skill Library / 静态 Skill（TASK 003 **In Review，修复已验证、待人工复审**，2026-11-09；蒋豪）。
+- [ ] S5：Experience / Skill Library / 静态 Skill（TASK 003 **In Review，负责人审核通过、待 PR 合并**，2026-11-09；蒋豪）。
 - [ ] S6：动态 Skill 演化与混合质量门控（TASK 004 Draft；李子坤）。
 - [ ] S7：三组基础实验 + 至少一项可控变量对比实验（仅在 ROADMAP 保留目标）。
 - [ ] S8：报告、演示、引用与提交材料（仅在 ROADMAP 保留目标）。
@@ -47,7 +47,16 @@
 - S4 本次按负责人明确指示直接合并到 main 并标记 Done，个案记录见 D013 与 TASK 002 第 8 节。
 - S0–S3 的原始验证记录与 Commit Hash 保留如下；其完成不因为本次协作规范调整而重新开始。
 
-## 2026-11-09 — S5 审查问题修复与复验（待人工复审）
+## 2026-11-09 — S5 审核通过与功能分支推送
+
+- 使用者明确表示“push吧，审核通过”，确认修复交付版本 `b8a98ee`，并授权推送 `feat/s5-static-skill`。
+- `git push origin feat/s5-static-skill:feat/s5-static-skill` 成功，远端从 `7d771af` 更新至 `b8a98ee`，包含初审文档、四个修复提交和复验交接文档。
+- 本次补充审核记录与状态说明，产品代码和已验证配置未变；验证依据沿用上一轮 139 项全量测试、R1–R8 的 8/8 断言及三次离线关卡复验。51 个本地链接、差异格式及仅 9 份 Markdown 文档的变更范围检查通过；功能条目据实勾选，PR 合并项仍待办。
+- 聊天中的审核确认已记录；未代用户在 GitHub 点击 Approve 或 Merge。TASK 003 保持 In Review，实际 PR 合并后再更新 Done 和合并提交。S6 保持 Draft。
+
+## 2026-11-09 — S5 审查问题修复与复验（历史记录：提交人工复审）
+
+以下记录修复交付时的状态；后续审核与推送结果见上一节。
 
 - 使用者已授权修复 R1–R8，在现有 `feat/s5-static-skill` 上逐项补测试；阶段仍为 In Review，未验收或合并。
 - R3：经验逻辑追加改为读取校验后原子替换，兼容缺失末尾换行，写盘/发布失败保留原文件并清理临时文件；保持单写进程约束。
