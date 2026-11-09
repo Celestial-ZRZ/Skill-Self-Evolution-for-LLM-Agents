@@ -10,6 +10,7 @@ from skillevo.retrieval import (
     DEFAULT_FALLBACK_TEXT,
     KeywordRetriever,
     RetrievalConfig,
+    RetrievalHit,
     render_context,
     tokenize,
 )
@@ -138,6 +139,23 @@ class RenderContextTests(unittest.TestCase):
         hits = KeywordRetriever().retrieve(task(), other)
         with self.assertRaises(ValueError):
             render_context(hits, self.snapshot)
+
+    def test_same_id_with_different_version_or_content_is_rejected(self):
+        original = self.snapshot.skills[0]
+        for change in ({"version": 2}, {"procedure": ("Do something absent from this snapshot.",)}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                hit = RetrievalHit(skill=original.model_copy(update=change), score=1)
+                render_context((hit,), self.snapshot)
+
+    def test_duplicate_hits_are_rejected(self):
+        hits = KeywordRetriever().retrieve(task(), self.snapshot)
+        with self.assertRaises(ValueError):
+            render_context(hits + hits, self.snapshot)
+
+    def test_equal_skill_loaded_as_another_object_is_accepted(self):
+        copied = Skill.model_validate_json(self.snapshot.skills[0].model_dump_json())
+        context = render_context((RetrievalHit(skill=copied, score=1),), self.snapshot)
+        self.assertEqual(context.skill_ids, ("alpha",))
 
 
 if __name__ == "__main__":

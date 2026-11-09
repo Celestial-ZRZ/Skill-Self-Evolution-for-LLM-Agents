@@ -43,6 +43,8 @@
 
 `render_context` 输出：`content` 为按命中顺序编号的技能块；`source = "skill-snapshot:<snapshot_id>"`；`skill_snapshot_id = snapshot.snapshot_id`；`skill_ids` 为实际注入的 ID 元组；`mode = "static_skill"`。无命中时 `content = fallback_text`、`skill_ids = ()`。
 
+渲染前核对命中 Skill 与快照内对象的完整内容（含 ID、版本和来源）；同 ID 不同版本/内容、快照外 Skill 和重复命中抛出 `ValueError`。相等的反序列化副本可正常渲染，不要求同一对象实例。
+
 ## 4. 最小可运行示例
 
 ```python

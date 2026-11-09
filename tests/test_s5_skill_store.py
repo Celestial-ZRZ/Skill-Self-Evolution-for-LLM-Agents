@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import tempfile
 import unittest
@@ -49,8 +50,13 @@ class SkillModelTests(unittest.TestCase):
             make_skill(procedure=())
 
     def test_version_must_be_positive(self):
+        for version in (0, True, 1.0, "1"):
+            with self.subTest(version=version), self.assertRaises(ValidationError):
+                make_skill(version=version)
+
+    def test_unknown_schema_is_rejected(self):
         with self.assertRaises(ValidationError):
-            make_skill(version=0)
+            make_skill(schema_version="9.9")
 
     def test_status_must_be_known(self):
         with self.assertRaises(ValidationError):
@@ -158,6 +164,44 @@ class SkillStoreTests(unittest.TestCase):
         manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
         with self.assertRaises(SnapshotMismatchError):
             load_snapshot(directory)
+
+    def test_manifest_requires_exact_version_set(self):
+        directory = save_snapshot(self.snapshot, self.root / "seed-v1")
+        path = directory / "manifest.json"
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        alpha, beta = manifest["skills"]
+        invalid = [None, [], [alpha], [alpha, alpha], [alpha, beta, beta],
+                   [dict(alpha, version=999), beta], [dict(alpha, skill_id="other"), beta],
+                   [dict(alpha, version=True), beta], [dict(alpha, version="1"), beta],
+                   [{"skill_id": "alpha"}, beta]]
+        for versions in invalid:
+            with self.subTest(versions=versions):
+                path.write_text(json.dumps({**manifest, "skills": versions}), encoding="utf-8")
+                with self.assertRaises(SnapshotMismatchError):
+                    load_snapshot(directory)
+        path.write_text(json.dumps({**manifest, "skills": [beta, alpha]}), encoding="utf-8")
+        self.assertEqual(load_snapshot(directory).digest, self.snapshot.digest)
+
+    def test_skill_record_requires_supported_schema_even_with_matching_digest(self):
+        directory = save_snapshot(self.snapshot, self.root / "seed-v1")
+        path = directory / "skills.jsonl"
+        manifest_path = directory / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        for version in (None, "9.9"):
+            with self.subTest(version=version):
+                rows = [skill.model_dump(mode="json") for skill in self.snapshot.skills]
+                if version is None:
+                    del rows[0]["schema_version"]
+                else:
+                    rows[0]["schema_version"] = version
+                path.write_text("\n".join(json.dumps(row) for row in rows), encoding="utf-8")
+                # 模拟旧加载器补默认值后的有效摘要，避免只因 digest 变化而通过测试。
+                normalized = [{"schema_version": "1.0", **row} for row in rows]
+                payload = json.dumps(normalized, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+                manifest["digest"] = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+                manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+                with self.assertRaisesRegex(SnapshotMismatchError, "schema_version"):
+                    load_snapshot(directory)
 
     def test_missing_files_are_reported(self):
         with self.assertRaises(SnapshotMismatchError):

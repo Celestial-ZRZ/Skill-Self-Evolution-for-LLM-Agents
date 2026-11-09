@@ -127,9 +127,16 @@ def render_context(
     if not isinstance(config, RetrievalConfig):
         raise TypeError(f"config 必须是 RetrievalConfig，实际为 {type(config).__name__}")
 
+    hits = tuple(hits)
+    members = {skill.skill_id: skill for skill in snapshot.skills}
+    seen: set[str] = set()
     for hit in hits:
-        if hit.skill.skill_id not in snapshot.skill_ids:
-            raise ValueError(f"命中技能不在快照中：{hit.skill.skill_id}")
+        skill_id = hit.skill.skill_id
+        if hit.skill != members.get(skill_id):
+            raise ValueError(f"命中技能的版本或内容与快照不符：{skill_id}")
+        if skill_id in seen:
+            raise ValueError(f"命中技能重复：{skill_id}")
+        seen.add(skill_id)
 
     if hits:
         lines = [f"Retrieved skills (snapshot {snapshot.snapshot_id}):"]

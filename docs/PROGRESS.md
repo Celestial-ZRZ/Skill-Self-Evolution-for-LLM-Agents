@@ -53,6 +53,8 @@
 - R3：经验逻辑追加改为读取校验后原子替换，兼容缺失末尾换行，写盘/发布失败保留原文件并清理临时文件；保持单写进程约束。
 - 禁网容器：`python -m unittest tests.test_s5_experience tests.test_module_api tests.test_boundaries -v` → **29 项通过**。新增无末尾换行、空文件、损坏尾行和写盘失败回归用例。
 - 其他问题及最终全量复验尚待推进，修复明细见 [审查记录第 7 节](reviews/S5-2026-11-09.md#7-后续修复记录)。
+- R3 已提交 `a81f808`。R5/R6 已修复：清单必须匹配完整 Skill ID/版本集合，单条 Schema 版本必须受支持；注入核对完整 Skill 内容并拒绝重复命中。
+- 禁网容器：`python -m unittest tests.test_s5_skill_store tests.test_s5_retrieval tests.test_s5_static_loop tests.test_module_api tests.test_boundaries -v` → **57 项通过**，覆盖同 ID 不同版本/内容、清单篡改/缺项/重复及静态运行回归。
 
 ## 2026-11-09 — S5 技术审查：需修改后复审
 

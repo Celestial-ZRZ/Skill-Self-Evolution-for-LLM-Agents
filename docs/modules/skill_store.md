@@ -5,7 +5,7 @@
 把 `SkillSnapshot` 冻结到磁盘、再从磁盘原样加载并校验完整性。写入只发生在"构建快照"时；实验运行期只调用 `load_snapshot`，得到的对象不可修改。
 
 - 不负责生成 Skill（S6）、不负责检索（`retrieval`）。
-- 加载时重算摘要，与清单不一致立即报错，避免"快照被手改后仍当实验基线"。
+- 加载时重算摘要，并严格核对清单与数据的完整 ID/版本集合；重复、缺项、字段版本不支持或内容不一致均报错。
 - 目录内容只依赖文件本身，可在组间复制形成隔离副本。
 
 ## 2. 数据结构
@@ -26,7 +26,7 @@
 | `created_at` | `str`（ISO 8601 UTC） | 冻结时间 |
 | `skill_count` | `int` | 技能数量 |
 | `digest` | `str` | `SkillSnapshot.digest`，加载时校验 |
-| `skills` | `list[{skill_id, version}]` | 版本清单，便于人工核对 |
+| `skills` | `list[{skill_id, version}]` | 必须与数据的 ID/版本集合完全一致，顺序可不同，禁止重复与缺项 |
 
 ## 3. 接口
 
@@ -38,6 +38,8 @@
 | `load_snapshot` | 读取并校验快照 | `directory: Path` | `SkillSnapshot` | `SnapshotMismatchError`（缺文件、版本不符、摘要不符）；`SkillStoreError`（JSON 解析失败） |
 
 `save_snapshot` 不做内容改写：写入的 `skills.jsonl` 由 `snapshot.skills` 按 `skill_id` 排序生成，`manifest.json` 的 `digest` 直接取 `snapshot.digest`。`overwrite=True` 仅用于重建同一个种子目录，实验运行期禁止调用。
+
+磁盘中的每条 Skill 必须显式携带受支持的 `schema_version="1.0"`；Skill 版本及清单数量为整数，不接受布尔值或字符串的隐式转换。
 
 ## 4. 最小可运行示例
 

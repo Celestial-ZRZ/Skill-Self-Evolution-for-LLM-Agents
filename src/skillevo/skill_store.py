@@ -105,7 +105,10 @@ def load_snapshot(directory: Path) -> SkillSnapshot:
                 if not raw.strip():
                     continue
                 try:
-                    skill = Skill.model_validate(json.loads(raw))
+                    payload = json.loads(raw)
+                    if not isinstance(payload, dict) or payload.get("schema_version") != SKILL_SCHEMA_VERSION:
+                        raise SnapshotMismatchError(f"技能 schema_version 缺失或不支持：{skills_path}:{line_number}")
+                    skill = Skill.model_validate(payload)
                 except (json.JSONDecodeError, ValidationError) as error:
                     raise SnapshotMismatchError(f"技能记录损坏：{skills_path}:{line_number}") from error
                 skills.append(skill)
@@ -123,10 +126,24 @@ def load_snapshot(directory: Path) -> SkillSnapshot:
     except (TypeError, ValueError) as error:
         raise SnapshotMismatchError(f"清单字段非法：{error}") from error
 
-    if manifest.get("skill_count") != snapshot.skill_count:
+    if type(manifest.get("skill_count")) is not int or manifest["skill_count"] != snapshot.skill_count:
         raise SnapshotMismatchError(
             f"技能数量与清单不符：清单 {manifest.get('skill_count')}，实际 {snapshot.skill_count}"
         )
+    versions = manifest.get("skills")
+    if not isinstance(versions, list) or any(
+        not isinstance(item, dict)
+        or set(item) != {"skill_id", "version"}
+        or not isinstance(item["skill_id"], str)
+        or type(item["version"]) is not int
+        or item["version"] < 1
+        for item in versions
+    ):
+        raise SnapshotMismatchError("清单 skills 必须是包含 skill_id 和正整数 version 的版本列表")
+    actual_versions = [(item["skill_id"], item["version"]) for item in versions]
+    expected_versions = {(skill.skill_id, skill.version) for skill in snapshot.skills}
+    if len(actual_versions) != len(expected_versions) or set(actual_versions) != expected_versions:
+        raise SnapshotMismatchError("清单版本集合与 skills.jsonl 不符（重复、缺项或版本不一致）")
     if manifest.get("digest") != snapshot.digest:
         raise SnapshotMismatchError("快照摘要不符：skills.jsonl 可能被修改，拒绝加载")
     return snapshot

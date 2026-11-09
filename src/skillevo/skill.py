@@ -35,7 +35,7 @@ class Skill(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    schema_version: str = SKILL_SCHEMA_VERSION
+    schema_version: Literal["1.0"] = SKILL_SCHEMA_VERSION
     skill_id: str = Field(min_length=1, max_length=64, pattern=r"^[a-z0-9][a-z0-9._-]*$")
     skill_name: str = Field(min_length=1)
     description: str = Field(min_length=1)
@@ -45,7 +45,7 @@ class Skill(BaseModel):
     keywords: tuple[str, ...] = ()
     task_types: tuple[str, ...] = ()
     source_experience_ids: tuple[str, ...] = ()
-    version: int = Field(ge=1)
+    version: int = Field(ge=1, strict=True)
     status: SkillStatus = "active"
 
 
@@ -54,7 +54,7 @@ class SkillSnapshot(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    schema_version: str = SKILL_SCHEMA_VERSION
+    schema_version: Literal["1.0"] = SKILL_SCHEMA_VERSION
     snapshot_id: str = Field(min_length=1)
     source: str = Field(min_length=1)
     created_at: datetime
