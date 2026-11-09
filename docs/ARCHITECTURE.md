@@ -1,6 +1,6 @@
 # 系统架构与执行接口
 
-> TASK 001 已通过官方 `AlfredTWEnv` 验证文本交互；S4 已验收合并。S5 已提交审查，发现的问题及复验结果见 [S5 审查记录](reviews/S5-2026-11-09.md)。
+> TASK 001 已通过官方 `AlfredTWEnv` 验证文本交互；S4 已验收合并。S5 审查修复已验证，待人工复审；结果见 [S5 审查记录](reviews/S5-2026-11-09.md#7-后续修复记录)。
 
 ## 1. 目标
 
@@ -148,19 +148,21 @@ def run_with_static_context(loop, task, content, source, snapshot_id, skill_ids)
 - 初版存储采用 JSON/JSONL，检索采用**可复现的任务文本/任务类型关键词排序**；Top-k 由配置指定，`3` 可以作为调试默认值，但正式取值待验证集确认。
 - S5 可以采用来源清楚、仅来自学习任务的预构建种子 Skill 来验证静态模式；不得把人工编写的静态库冒充自动演化成果。自动候选提取和更新机制交由 S6。
 
-**实现状态（2026-11-09，分支 `feat/s5-static-skill`，未合并 main）**：上述设计及证据归档已落地为七个模块，接口与示例见 [`docs/modules/`](modules/README.md)。技术审查仍有 R1–R8 待修复，未验收。
+**实现状态（2026-11-09，分支 `feat/s5-static-skill`，未合并 main）**：上述设计及证据归档已落地为七个模块，接口与示例见 [`docs/modules/`](modules/README.md)。R1–R8 修复已通过回归，待组员复审及负责人验收。
 
 | 模块 | 职责 |
 |---|---|
 | `skillevo.experience` | `Experience` + `build_experience(run)` 确定性派生 |
-| `skillevo.experience_store` | Experience JSONL 追加/去重/损坏行诊断 |
+| `skillevo.experience_store` | Experience JSONL 原子逻辑追加/去重/损坏行诊断（单写进程） |
 | `skillevo.skill` | `Skill`、`SkillSnapshot`（不可变）、`build_snapshot` |
-| `skillevo.skill_store` | 快照目录保存/加载与 `digest` 校验 |
-| `skillevo.retrieval` | 关键词检索、确定性 tie-break、`InjectedContext` 渲染 |
+| `skillevo.skill_store` | 快照目录保存/加载，Schema、完整版本集合与 `digest` 校验 |
+| `skillevo.retrieval` | 关键词检索、确定性 tie-break、核对快照完整内容后渲染 `InjectedContext` |
 | `skillevo.static_skill` | 配置加载、`run_static_task`、`--check/--preview` 自检 |
-| `skillevo.evidence` | 运行/经验/快照的摘要与证据包导出 |
+| `skillevo.evidence` | 校验来源事实、重复 ID 与快照关联，向新目录完整发布证据包 |
 
-种子快照为 `skills/seed-v1`（5 条人工整理原则，`manifest.json` 记录 digest），由 `scripts/build_seed_snapshot.py` 可复跑生成。容器内 108 项回归及单个 train 关卡的 Mock/oracle 静态运行已独立复验；oracle 成功不代表模型能力或 Skill 贡献，见 [`HANDOFF-S5.md`](HANDOFF-S5.md)。
+种子快照为 `skills/seed-v1`（5 条人工整理原则，`manifest.json` 记录 digest），由 `scripts/build_seed_snapshot.py` 可复跑生成。容器内 139 项回归及单个 train 关卡的 Mock/oracle 静态运行已独立复验；oracle 成功不代表模型能力或 Skill 贡献，见 [`HANDOFF-S5.md`](HANDOFF-S5.md)。
+
+S5 CLI 的 `max_steps` / `experiment_id` 按 CLI > S5 配置生效，S4 任务配置不覆盖二者。返回码 0 表示正常完成（可能未取胜），1 表示有日志的执行/清理故障，2 表示配置或输入输出错误；成功应读取 `TaskRun.result.success`。`--code-revision` 可记录执行代码版本。
 
 S6 接入时还需在调用层筛出 Active Skill、显式创建 `dynamic_skill` 上下文，并保留新旧快照/版本历史。当前检索器不按状态过滤，`render_context` / `run_static_task` 固定为静态模式，不能直接将其输出当作动态运行记录。
 
@@ -179,7 +181,7 @@ S6 接入时还需在调用层筛出 Active Skill、显式创建 `dynamic_skill`
 ## 6. 待实现前确认的事项
 
 - S4：2026-11-06 负责人确认 Done 并批准直接合并，阶段成果已进入 main。公共接口见第 5.1–5.4 节。
-- S5：上述实现已提交，审查发现的追加存储、快照/注入和证据一致性、运行入口问题需修复后复审。
+- S5：上述实现及 R1–R8 修复已在本地提交并验证；待更新 PR、非主要实现者复审及负责人验收合并。
 - S6：验证任务池与正式测试集的严格隔离、候选验证预算、通过阈值及日志/费用治理。
 
 如需修改已确定的阶段边界或公共字段语义，先记录 `DECISIONS.md`，同步更新 S4–S6 TASK 和测试。未经实测不得将本设计文档描述为已实现。

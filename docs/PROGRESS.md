@@ -4,16 +4,16 @@
 
 ## 当前阶段
 
-- 阶段：S0 至 S4 已验收，TASK 002 为 `Done`。S5 为 `In Review`，2026-11-09 技术审查发现待修复问题，尚未验收合并。
+- 阶段：S0 至 S4 已验收，TASK 002 为 `Done`。S5 为 `In Review`，2026-11-09 审查发现的 R1–R8 已修复并通过回归，待组员复审及负责人验收合并。
 - 仓库根目录：以当前开发者本地 Git clone 为准；无固定绝对路径。
-- 当前工作分支为 `feat/s5-static-skill`，本次审查提交为 `7d771af`；`main` / `origin/main` 为 `bdf8bf6`。S4 分支 `939966b` 已是 main 的祖先，保留本地分支不代表未合并。
+- 当前工作分支为 `feat/s5-static-skill`，初次审查提交为 `7d771af`，修复代码截至 `bfe27af`；修复提交尚未 Push。`main` / `origin/main` 为 `bdf8bf6`。S4 分支 `939966b` 已是 main 的祖先，保留本地分支不代表未合并。
 - Docker Desktop 与 WSL：Docker Desktop 4.98.0 已运行，WSL2 Linux 容器验证通过。
 - Docker 容器环境：`app` 服务通过构建与启动检查，Python 3.11.18。
 - ALFWorld Text-only：0.4.2，TextWorld 1.7.0。真实训练关卡的成功与限步终止均已验证。
 - Agent Loop：S4 的 T4.1–T4.4 已通过离线测试和真实模型验证，负责人于 2026-11-06 确认验收通过，随后批准 Done、直接合并与推送。合并后 33 项离线测试通过。
 - DeepSeek API：`deepseek-flash` 已在现有训练关卡执行两轮，分别为两步限步、七步成功，共 9 次请求。
 - TASK 002 已获项目负责人批准。2026-11-06 进一步授权 S4 按需要进行真实 API 调用，无需逐次请示，实际用量逐次记录。
-- 任务管理：S4 赵睿哲、S5 蒋豪、S6 李子坤。S5 待修改复审，S6 保持 Draft；S7/S8 仅保留 ROADMAP 目标。
+- 任务管理：S4 赵睿哲、S5 蒋豪、S6 李子坤。S5 修复已验证、待人工复审，S6 保持 Draft；S7/S8 仅保留 ROADMAP 目标。
 
 ## 已确定的方案（不是开发完成项）
 
@@ -34,7 +34,7 @@
 - [x] S2：仓库级 Docker / Python 环境已构建并实测。
 - [x] S3：安装并实测 ALFWorld Text-only 环境。
 - [x] S4：负责人验收通过，已合并 main，TASK 002 Done（赵睿哲）。
-- [ ] S5：Experience / Skill Library / 静态 Skill（TASK 003 **In Review，需修改**，2026-11-09；蒋豪）。
+- [ ] S5：Experience / Skill Library / 静态 Skill（TASK 003 **In Review，修复已验证、待人工复审**，2026-11-09；蒋豪）。
 - [ ] S6：动态 Skill 演化与混合质量门控（TASK 004 Draft；李子坤）。
 - [ ] S7：三组基础实验 + 至少一项可控变量对比实验（仅在 ROADMAP 保留目标）。
 - [ ] S8：报告、演示、引用与提交材料（仅在 ROADMAP 保留目标）。
@@ -47,20 +47,26 @@
 - S4 本次按负责人明确指示直接合并到 main 并标记 Done，个案记录见 D013 与 TASK 002 第 8 节。
 - S0–S3 的原始验证记录与 Commit Hash 保留如下；其完成不因为本次协作规范调整而重新开始。
 
-## 2026-11-09 — S5 审查问题修复（进行中）
+## 2026-11-09 — S5 审查问题修复与复验（待人工复审）
 
 - 使用者已授权修复 R1–R8，在现有 `feat/s5-static-skill` 上逐项补测试；阶段仍为 In Review，未验收或合并。
 - R3：经验逻辑追加改为读取校验后原子替换，兼容缺失末尾换行，写盘/发布失败保留原文件并清理临时文件；保持单写进程约束。
 - 禁网容器：`python -m unittest tests.test_s5_experience tests.test_module_api tests.test_boundaries -v` → **29 项通过**。新增无末尾换行、空文件、损坏尾行和写盘失败回归用例。
-- 其他问题及最终全量复验尚待推进，修复明细见 [审查记录第 7 节](reviews/S5-2026-11-09.md#7-后续修复记录)。
+- 修复明细、完整复验命令及 Run ID 见 [审查记录第 7 节](reviews/S5-2026-11-09.md#7-后续修复记录)。
 - R3 已提交 `a81f808`。R5/R6 已修复：清单必须匹配完整 Skill ID/版本集合，单条 Schema 版本必须受支持；注入核对完整 Skill 内容并拒绝重复命中。
 - 禁网容器：`python -m unittest tests.test_s5_skill_store tests.test_s5_retrieval tests.test_s5_static_loop tests.test_module_api tests.test_boundaries -v` → **57 项通过**，覆盖同 ID 不同版本/内容、清单篡改/缺项/重复及静态运行回归。
 - R5/R6 已提交 `6f7f191`。R1/R2/R7 已修复：来源事实严格关联、重复 ID 拒绝、显式缺失输入报错；新证据批次完整写入后发布，拒绝覆盖已有非空目录。
-- 禁网容器：`python -m unittest tests.test_s5_evidence tests.test_module_api tests.test_boundaries -v` → **30 项通过**，覆盖孤立 test 经验、事实冲突、重复日志、失败写盘/发布及并发目标保护。R4/R8 与最终全量复验待执行。
+- 禁网容器：`python -m unittest tests.test_s5_evidence tests.test_module_api tests.test_boundaries -v` → **30 项通过**，覆盖孤立 test 经验、事实冲突、重复日志、失败写盘/发布及并发目标保护。
 - R1/R2/R7 已提交 `12be531`。R4/R8 已修复：命令行覆盖 S5 预算/分组，S4 任务配置不覆盖；实际参数和可选代码版本进入日志；故障返回非零，保留清理错误和日志路径。
-- 禁网容器：`python -m unittest tests.test_s5_cli tests.test_s5_static_loop tests.test_s4_runlog -v` → **26 项通过**。首次执行曾因自动审批服务额度错误未启动，使用者要求继续后正常重试通过；不是代码测试失败。全量回归和最终联调待执行。
+- 禁网容器：`python -m unittest tests.test_s5_cli tests.test_s5_static_loop tests.test_s4_runlog -v` → **26 项通过**。首次执行曾因自动审批服务额度错误未启动，使用者要求继续后正常重试通过；不是代码测试失败。R4/R8 已提交 `bfe27af`。
+- 最终禁网全量回归：`python -m unittest discover -s tests -v` → **139 项通过、无跳过，7.749s**（比初审新增 31 项）；S3/S4、模块契约及依赖边界均通过。TextWorld 仍有已知 `ResourceWarning`。
+- `python docs/reviews/reproduce_s5_review.py` 已改为调用正式回归断言，R1–R8 **8/8 通过**；任一失败或跳过均非零退出，报告 `artifacts/s5-review/fixed-probes.json`。原诊断脚本保存在 `d1e0e1d`。
+- 使用 `code_revision=bfe27af` 独立复跑单个 train 关卡：默认 S5 配置 Mock 20 步限步、自定义 S5 配置 Mock 1 步限步、CLI 覆盖的 oracle 4 步成功。日志在 `logs/s5-fixes/`，3 条对应 Experience 与独立证据包在 `artifacts/s5-fixes/`；已核对完整轨迹、事实关联、预算/分组、模型标记及种子摘要不变。oracle 仅证明流程；新增付费调用 0 次。
+- R1–R8 均无剩余已知未修复项。修复已本地提交，未 Push、未在 GitHub 批准、未合并，也未宣布阶段验收完成；S6 正式目标和验收标准未改动。
 
-## 2026-11-09 — S5 技术审查：需修改后复审
+## 2026-11-09 — S5 初次技术审查（历史结论：需修改）
+
+以下保留初审时的发现和运行记录；当前修复状态以上一节为准。
 
 - 审查对象：`7d771af`；远端 `refs/pull/1/head` 指向该提交，[PR #1](https://github.com/Celestial-ZRZ/Skill-Self-Evolution-for-LLM-Agents/pull/1)。本次未提交 GitHub review、未 Push、未合并。
 - 容器全量回归：`python -m unittest discover -s tests -v` → **108 项通过、无跳过**；另用 8 个边界诊断复现经验追加、快照/注入一致性、证据归档和 CLI 配置/退出码问题。详见 [审查记录及复现命令](reviews/S5-2026-11-09.md)。不能仅凭已有测试通过批准合并。

@@ -9,7 +9,7 @@
 | S2 | 项目 Docker / Python 基础设施 | 镜像可构建、容器可启动、环境版本可复现 | 已验收 | 历史记录未指定 |
 | S3 | ALFWorld Text-only 接入 | 可 reset、step、获得 observation 和成败反馈，冒烟测试通过 | 已验收 | 历史记录未指定 |
 | S4 | 无 Skill Agent Loop | `TaskSpec` / `StepRecord` / `TaskRun`、上下文注入扩展点、Mock 与小规模真实任务日志可用 | TASK 002 Done，已验收并合并 main | 赵睿哲 |
-| S5 | Experience 与静态 Skill | Experience 可追溯、Skill Schema/快照与确定性检索可用 | TASK 003 In Review，需修改后复审 | 蒋豪 |
+| S5 | Experience 与静态 Skill | Experience 可追溯、Skill Schema/快照与确定性检索可用 | TASK 003 In Review，修复已验证、待人工复审 | 蒋豪 |
 | S6 | 动态 Skill 自进化 | 自动候选提取、LLM 初筛、预算内 ALFWorld 验证与生命周期追踪 | TASK 004 Draft | 李子坤 |
 | S7 | 实验与分析 | 三组基础实验 + 至少一项控制变量对比，保存日志与统计结果 | 仅保留规划，TASK 尚未创建 | 待指定 |
 | S8 | 报告和演示 | 综述、技术创新报告、演示、引用和依赖清单完整 | 仅保留规划，TASK 尚未创建 | 待指定 |
@@ -29,4 +29,4 @@
 
 S0 至 S3 已验收。TASK 001 交付了可复现的项目容器和两个真实文本环境用例。[验收记录](PROGRESS.md)；TASK 001 原文当前仅在 Git 历史中，查阅方式见 TASKS 索引。
 
-S4 无 Skill 基线与运行日志已验收合并 main、标记 Done。S5 已提交 PR #1，108 项原有测试通过，但补充审查发现待修复问题，尚未验收。S6 保持 Draft；使用者确认先修复合并 S5，再开展 S6 Mock 闭环，真实预算另行批准。S7、S8 保留阶段目标，待 S6 即将验收时再细化。正式实验的样本划分和预算仍待确定。
+S4 无 Skill 基线与运行日志已验收合并 main、标记 Done。S5 已有 PR #1，审查 R1–R8 已修复，139 项回归与真实训练关卡离线复验通过；修复尚未推送，待组员复审及负责人验收合并。S6 保持 Draft；使用者确认先修复合并 S5，再开展 S6 Mock 闭环，真实预算另行批准。S7、S8 保留阶段目标，待 S6 即将验收时再细化。正式实验的样本划分和预算仍待确定。
