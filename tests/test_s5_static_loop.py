@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import os
+import importlib.util
 import tempfile
 import unittest
 from pathlib import Path
@@ -16,7 +16,9 @@ from tests.s5_helpers import RecordingClient, TerminalEnvironment, make_task
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SEED_SNAPSHOT = REPO_ROOT / "skills" / "seed-v1"
-POSIX_ONLY = unittest.skipUnless(hasattr(os, "fcntl"), "S4 runlog 使用 fcntl 文件锁，需在 Linux 容器内运行")
+POSIX_ONLY = unittest.skipUnless(
+    importlib.util.find_spec("fcntl") is not None, "S4 runlog 使用 fcntl 文件锁，需在 Linux 容器内运行"
+)
 
 
 class StaticSkillRunTests(unittest.TestCase):
