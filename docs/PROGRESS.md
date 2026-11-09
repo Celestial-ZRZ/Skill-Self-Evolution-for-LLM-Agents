@@ -59,9 +59,10 @@
 
 - 分支：`feat/s5-static-skill`（基于 `main@bdf8bf6`）。按负责人授权只推送该分支，不修改、不合并 `main`。
 - 新增模块：`experience`、`experience_store`、`skill`、`skill_store`、`retrieval`、`static_skill`；接口文档 `docs/modules/`；种子快照 `skills/seed-v1`（5 条人工整理，`digest=24fecadc20a1d7282c530cffd8b90bf0cf90144a8f67765ff84a5d9e6997fc34`，完整值见 `manifest.json`）。
-- 测试（宿主机，无 ALFWorld/Docker）：67 项通过、1 项跳过（S4 `runlog` 依赖 `fcntl`）。命令与结果见 TASK 003 第 7 节。
-- 未执行：容器内全量回归、真实 ALFWorld 静态模式联调、S7 正式三组实验。
-- 提交：`57b5e28`（契约文档）、`c46f42c`（Experience）、`d16052d`（Skill/快照）、`41ddc49`（检索）、`ab80e17`（静态入口/种子）、`a5fd9fc`（契约与边界测试）。
+- 测试（宿主机，无 ALFWorld/Docker）：67 项通过、1 项跳过。
+- 测试（容器内，2026-11-09，Docker Desktop 4.98.0 / Engine 29.9.2 / Python 3.11.18）：`Ran 100 tests, OK`（无跳过）。S4 基线在真实 ALFWorld train 关卡跑通（run_id `645199d0-b688-42aa-a578-4f730ee828b3`，4 步后 `step_limit`）；`static_skill --check` 输出 `seed-v1`、5 条与预期 digest。命令与结果见 TASK 003 第 7 节。
+- 未执行：真实 ALFWorld 的**静态模式**运行（缺容器执行入口脚本）、S7 正式三组实验。
+- 提交：`57b5e28`（契约文档）、`c46f42c`（Experience）、`d16052d`（Skill/快照）、`41ddc49`（检索）、`ab80e17`（静态入口/种子）、`a5fd9fc`（契约与边界测试）、`88cd34a`（fcntl 平台判定修正）。
 - 交接单：[`HANDOFF-S5.md`](HANDOFF-S5.md)。
 
 ## 2026-11-09 — S5 开始实施（分支建立，仅文档）
