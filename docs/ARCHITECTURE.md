@@ -1,6 +1,6 @@
 # 系统架构与执行接口
 
-> TASK 001 已通过官方 `AlfredTWEnv` 验证文本交互；S4 已验收合并。S5 修复已验证且负责人审核通过，待 PR 合并；结果见 [S5 审查记录](reviews/S5-2026-11-09.md#7-后续修复记录)。
+> TASK 001/S4 的历史验收见原记录；S5 修复与接口见 [S5 审查记录](reviews/S5-2026-11-09.md)。2026-11-16 已核实 S5 PR #1 合并 main（`0d8d50c`）。**新版 S6 TASK 004 已按负责人明确授权更新为 Ready，尚未实施**，详见 [S6 实施规格](S6_IMPLEMENTATION_SPEC.md) 和 [发布核对记录](reviews/S6-DOCS-PUBLISH-2026-11-16.md)。
 
 ## 1. 目标
 
@@ -55,7 +55,7 @@ Environment Adapter                  │
 
 - **S4 / Agent Loop**：执行任务，记录环境与模型的客观事实；产出 `TaskRun`。不依赖 Skill 库，不负责经验总结或技能演化。
 - **S5 / Experience + Static Skill**：从 `TaskRun` 构建可追溯的 `Experience`，定义 `Skill` 与 `SkillSnapshot`，实现持久化、确定性检索与静态上下文注入；初始库为固定快照。
-- **S6 / Evolution**：根据学习任务轨迹自动产生候选 Skill；经 LLM 初筛与预算受限的 ALFWorld 实证验证，再进行候选状态转换、修订和淘汰；保留完整证据与版本历史。
+- **S6 / Evolution**：根据当前与历史 Experience 生成保守增量 SkillUpdateProposal；通过共同 L0 与可选 L1/L2 五维质量门控，使用不可变快照和任务边界原子提交实现 ADD、REVISE、RETIRE、NO_CHANGE；不进行逐候选 ALFWorld 实证门控。
 - **S7**：实验验证，暂不建立阶段 TASK；仍在 `ROADMAP.md` 与 `EXPERIMENT_PLAN.md` 中保留阶段目标。
 
 第 5.1–5.4 节给出 S4 分支上已离线验证的 Python 接口与数据契约。第 5.5–5.6 节记录 S5/S6 的设计。变更下游依赖的必需字段时，先讨论语义并同步修改测试和文档。
@@ -148,7 +148,7 @@ def run_with_static_context(loop, task, content, source, snapshot_id, skill_ids)
 - 初版存储采用 JSON/JSONL，检索采用**可复现的任务文本/任务类型关键词排序**；Top-k 由配置指定，`3` 可以作为调试默认值，但正式取值待验证集确认。
 - S5 可以采用来源清楚、仅来自学习任务的预构建种子 Skill 来验证静态模式；不得把人工编写的静态库冒充自动演化成果。自动候选提取和更新机制交由 S6。
 
-**实现状态（2026-11-09，分支 `feat/s5-static-skill`，未合并 main）**：上述设计及证据归档已落地为七个模块，接口与示例见 [`docs/modules/`](modules/README.md)。R1–R8 修复已通过回归，使用者确认审核通过，修复已推送到功能分支，待 PR 合并。
+**S5 历史实现记录（截至 2026-11-09）**：上述设计及证据归档已落地为七个模块，接口与示例见 [`docs/modules/`](modules/README.md)。当时 R1–R8 修复通过回归并推送；2026-11-16 已核实合并提交 `0d8d50c` 包含这些修复。以下是 S5 已实现接口，**不是 S6 已实施的声明**。
 
 | 模块 | 职责 |
 |---|---|
@@ -166,22 +166,32 @@ S5 CLI 的 `max_steps` / `experiment_id` 按 CLI > S5 配置生效，S4 任务�
 
 S6 接入时还需在调用层筛出 Active Skill、显式创建 `dynamic_skill` 上下文，并保留新旧快照/版本历史。当前检索器不按状态过滤，`render_context` / `run_static_task` 固定为静态模式，不能直接将其输出当作动态运行记录。
 
-### 5.6 S6 质量门控与演化状态（机制方向已确认）
+### 5.6 新版 S6：证据约束的 Skill 自进化（设计已确认，待实现）
 
-`TaskRun → Experience → Candidate Skill → LLM 初筛 → ALFWorld 小规模对照验证 → 状态转换 / 修订 / 淘汰`。
+原 2026-11-09 逐候选 ALFWorld 配对验证、强制 Probation 晋升方案**已被 2026-11-12 的新机制替代**，旧稿仅保留作历史记录。唯一详细规格见 [`S6_IMPLEMENTATION_SPEC.md`](S6_IMPLEMENTATION_SPEC.md)，正式开发任务见 [`TASKS/004`](TASKS/004-S6-SKILL-EVOLUTION.md)。
 
-- 候选状态：`Candidate`（待初筛）、`Probation`（证据积累中）、`Active`（可正式检索）、`Retired`（停用）。状态变化与 Skill 版本均须保留证据、时间和来源。
-- LLM 初筛可检查轨迹一致性、泛化表达、重复和冲突；LLM 打分只作为估计，**不是 Skill 的真实贡献或成功率**。
-- 对初筛通过的候选，在隔离的学习/验证任务中、预算上限内，使用可比设置评估“带候选 Skill”和“不带候选 Skill”的执行结果；尽量只改变候选的注入状态，避免同时改变任务/模型/其他 Skill。
-- 环境的成功结果作为实证依据；使用后成功率不等于因果贡献。证据不足时保留 `Probation`，不强制晋升。
-- 自动决定晋升、修订、合并或淘汰；运行过程中**不要求逐条人工批准 Skill**，研究者预先批准机制、任务池边界与费用预算。
-- 候选验证任务、LLM/环境调用开销、Token、终止原因、原始轨迹、Skill 版本均可追溯；绝不利用保留测试任务反馈更新库或门槛。
-- 每条候选的验证次数、通过门槛、总预算、阈值、评分公式、重复冲突算法仍**待 S6 方案细化及开发前批准**，不得将示例数值写成已确定标准。
+```text
+TaskRun → Experience → 当前及历史相关 Experience（Top-5）
+  → 单份 SkillUpdateProposal（ADD/REVISE/RETIRE/NO_CHANGE）
+  → L0 来源/结构/版本校验（Naive 与 Gated 共用）
+  → [仅 Gated：L1 有限事实核验 + L2 五维质量评审 + 最多一次定向修订]
+  → 确定性更新器 → PREPARE → COMMIT（原子切换会话 Active 引用）
+  → 下一 Episode 注入新发布的 Active Skill
+```
 
-## 6. 待实现前确认的事项
+- 生成器复用 S5 ExperienceStore，使用当前 Experience + 最多五条历史经验；按 task_instance_id 去重，不读取未来任务。
+- LLM 负责提出 Proposal 和质量维度判断，确定性代码负责操作合法性、版本分配、三分类决策和最终发布。每任务最多一份逻辑 Proposal。
+- **Generator 与 Reviewer 采用逻辑独立的调用上下文和 Prompt**，默认可配置同一基础模型，接口上允许以后替换 Reviewer；L2 独立读取任务原始证据，不能仅信任 Generator 的解释。Golden Cases 离线验证程序行为；真实 Reviewer 的可靠性评估需要另行授权。具体见 [`S6_REVIEWER_CALIBRATION.md`](S6_REVIEWER_CALIBRATION.md)。
+- L2 五维：D1 证据一致性、D2 可泛化性（核心），D3 可执行性、D4 适用条件、D5 库内一致性；只有全部 PASS 才直接 ACCEPT，可修复问题最多修订一次。
+- RETIRE 独立停用需两个不同任务实例的真实来源与可定位问题；合并是单提案原子 REVISE+RETIRE，完全重复 NO_CHANGE。
+- 默认以五条 S5 人工种子初始化，允许空库测试；发布后新 Skill 直接 Active；保留 candidate/probation 字段兼容但 S6 不主动进入这些状态。
+- 每个 Episode 使用固定快照；新版本只在任务边界提交，旧版本、原始来源和审核记录不可变。通过 PREPARE/COMMIT/RECOVER、update_id 和单写者锁保证发布/恢复幂等。
+- 离线测试真实 API 请求必须为 0；真实 DeepSeek/ALFWorld 冒烟需另行授权。S6 不验证实际成功率提升。
 
-- S4：2026-11-06 负责人确认 Done 并批准直接合并，阶段成果已进入 main。公共接口见第 5.1–5.4 节。
-- S5：上述实现及 R1–R8 修复已验证、推送，负责人确认审核通过；待 GitHub PR 合并并记录最终版本。
-- S6：验证任务池与正式测试集的严格隔离、候选验证预算、通过阈值及日志/费用治理。
+## 6. 实施前核对事项
 
-如需修改已确定的阶段边界或公共字段语义，先记录 `DECISIONS.md`，同步更新 S4–S6 TASK 和测试。未经实测不得将本设计文档描述为已实现。
+- S4/S5 公共契约以实际 main 源码和 `docs/modules/` 为准；本次已静态核对公开入口及七个模块的接口表与 `__all__`，确认 S5 合并提交 `0d8d50c`。运行回归及 S6 字段映射仍需在 T6.0 执行，不把静态检查当作运行验证。
+- S6：先完成 TASK 004/T6.0 的字段映射、历史排序稳定规则、提案和 GateResult Schema 版本、文件原子性/跨进程互斥设计。上述属于实现细化，**不允许复活已取消的逐候选实证门控**。
+- TASK 004 已获明确 Ready 授权，但尚未实施；S6 的真实 API 权限与全局费用预算仍需单独确认，不沿用 S4 的付费授权。
+
+如需修改已批准公共契约或演化规则，先更新 `DECISIONS.md` 并审查兼容性；无实测不能描述为已实现。
