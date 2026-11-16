@@ -1,6 +1,6 @@
 # S6 Codex 交接与开工检查清单（仅文档）
 
-> **TASK 004 已于 2026-11-16 按项目负责人明确授权更新为 Ready，尚未实施。** 主负责人仍为李子坤。文档 PR 合并后从最新 main 创建 `feat/s6-skill-evolution`，实际开始 T6.0 时同步 In Progress；本次只发布文档。真实 API 尚未授权，不沿用 S4 许可。唯一正式任务是 [`TASKS/004-S6-SKILL-EVOLUTION.md`](TASKS/004-S6-SKILL-EVOLUTION.md)，准入依据见 [发布记录](reviews/S6-DOCS-PUBLISH-2026-11-16.md)。
+> **TASK 004 已于 2026-11-16 由 Ready 更新为 In Progress；T6.0 审计记录已提交，待 G1 审查；尚未完成。** 主负责人仍为李子坤。实施分支 `feat/s6-skill-evolution` 已从 `main@39d93ae` 建立；T6.0 接口审计记录见 [T6.0 记录](reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md)。真实 API 尚未授权，不沿用 S4 许可。唯一正式任务是 [`TASKS/004-S6-SKILL-EVOLUTION.md`](TASKS/004-S6-SKILL-EVOLUTION.md)，准入依据见 [发布记录](reviews/S6-DOCS-PUBLISH-2026-11-16.md)。
 
 ## 阅读次序
 

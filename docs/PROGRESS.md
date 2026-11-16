@@ -4,16 +4,16 @@
 
 ## 当前阶段
 
-- 阶段：S0 至 S5 已验收，S5 已通过 PR #1 合并 main；2026-11-16 已刷新远端并核实合并提交 `0d8d50c73eea55c84af01157dc3dcdea90cb8b32`。S6 TASK 004 按项目负责人本次明确授权由 Draft 更新为 **Ready**，尚未实施或验收。
+- 阶段：S0 至 S5 已验收，S5 已通过 PR #1 合并 main；2026-11-16 已核实合并提交 `0d8d50c`，并合并 S6 文档 PR #2（`39d93ae`）。S6 TASK 004 已由 Ready 更新为 **In Progress**，T6.0 审计记录已提交、待 G1 审查；S6 尚未实现或验收。
 - 仓库根目录：以当前开发者本地 Git clone 为准；无固定绝对路径。
-- 本次文档发布基线：本地 `main` 与刷新后的 `origin/main` 均为 `0d8d50c`，包含 S5 修复 `bfe27af`、复验文档 `b8a98ee` 和审核推送记录 `35825ff`。文档分支为 `codex/docs-s6-reviewer-calibration`，按 PR 流程提交审查；不直接合并 main。
+- 当前 `main` / `origin/main` 为 `39d93ae`（S6 文档 PR #2 合并提交）；S6 实施分支 `feat/s6-skill-evolution` 为本地分支，尚未推送。PR #2 之前的文档基线为 `0d8d50c`，包含 S5 修复 `bfe27af`、复验文档 `b8a98ee` 和审核推送记录 `35825ff`。
 - Docker Desktop 与 WSL：Docker Desktop 4.98.0 已运行，WSL2 Linux 容器验证通过。
 - Docker 容器环境：`app` 服务通过构建与启动检查，Python 3.11.18。
 - ALFWorld Text-only：0.4.2，TextWorld 1.7.0。真实训练关卡的成功与限步终止均已验证。
 - Agent Loop：S4 的 T4.1–T4.4 已通过离线测试和真实模型验证，负责人于 2026-11-06 确认验收通过，随后批准 Done、直接合并与推送。合并后 33 项离线测试通过。
 - DeepSeek API：`deepseek-flash` 已在现有训练关卡执行两轮，分别为两步限步、七步成功，共 9 次请求。
 - TASK 002 已获项目负责人批准。2026-11-06 进一步授权 S4 按需要进行真实 API 调用，无需逐次请示，实际用量逐次记录。
-- 任务管理：S4 赵睿哲、S5 蒋豪、S6 李子坤。TASK 004 Ready 表示已批准且可开始离线开发；T6.0–T6.8 均未开始。本次仅发布文档，真实 API 另行授权，后续阶段仍按 ROADMAP 管理。
+- 任务管理：S4 赵睿哲、S5 蒋豪、S6 李子坤。TASK 004 已进入 In Progress，T6.0 审计记录待 G1 审查，T6.1–T6.8 未开始；真实 API 另行授权，后续阶段仍按 ROADMAP 管理。
 
 ## 已确定的方案（不是开发完成项）
 
@@ -25,7 +25,7 @@
 - [x] 统一项目路径可移植性要求。
 - [x] 确定团队采用阶段负责人制、TASK 集中管理、阶段末 PR 审查；见 `DECISIONS.md` D011–D013。
 - [x] 确定 S4–S5 数据契约方向。S4 已合并；S5 的 Experience、Skill、静态快照、检索和证据归档已实现，历史审查问题见下。
-- [x] 确定 S6 新版机制：历史 Experience Top-5、保守增量 Proposal、L0/L1/L2 证据质量门控、一次修订、原子快照发布及分级容错。**设计已批准、尚未实现；真实 API 另行授权**。
+- [x] 确定 S6 新版机制：历史 Experience Top-5、保守增量 Proposal、L0/L1/L2 证据质量门控、一次修订、原子快照发布及分级容错。**设计已批准，TASK 004 In Progress，T6.0 审计记录待 G1；尚未实现业务代码；真实 API 另行授权**。
 
 ## 阶段清单
 
@@ -35,7 +35,7 @@
 - [x] S3：安装并实测 ALFWorld Text-only 环境。
 - [x] S4：负责人验收通过，已合并 main，TASK 002 Done（赵睿哲）。
 - [x] S5：Experience / Skill Library / 静态 Skill（TASK 003 Done，PR #1 已合并 main，合并提交 `0d8d50c`；蒋豪）。
-- [ ] S6：动态 Skill 演化与混合质量门控（TASK 004 Ready，尚未实施；李子坤）。
+- [ ] S6：动态 Skill 演化与混合质量门控（TASK 004 In Progress，T6.0 审计记录待 G1；李子坤）。
 - [ ] S7：三组基础实验 + 至少一项可控变量对比实验（仅在 ROADMAP 保留目标）。
 - [ ] S8：报告、演示、引用与提交材料（仅在 ROADMAP 保留目标）。
 
@@ -46,6 +46,13 @@
 - 每个阶段原则上使用一个主要短期分支和一个最终 PR；阶段内可有多个本地 Commit。
 - S4 本次按负责人明确指示直接合并到 main 并标记 Done，个案记录见 D013 与 TASK 002 第 8 节。
 - S0–S3 的原始验证记录与 Commit Hash 保留如下；其完成不因为本次协作规范调整而重新开始。
+
+## 2026-11-16 — S6 开工与 T6.0 接口审计
+
+- 项目负责人指示按既定计划开始执行；从 `main@39d93ae` 建立本地分支 `feat/s6-skill-evolution`，尚未推送。
+- TASK 004 由 `Ready` 更新为 `In Progress`；T6.0 接口/字段审计记录已写入 [T6.0 审计记录](reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md)，待 G1 审查后进入 T6.1/T6.2。
+- 基线测试：WSL Ubuntu 22.04 + Python 3.11.18，`python -m unittest discover -s tests -v` → **139 项通过、无失败/跳过、124.378s**。首次运行因新克隆缺少 ALFWorld 冒烟数据出现 7 个数据缺失失败；补取官方数据后重跑通过，不是代码回归。
+- 本次未实现 S6 业务代码、未调用真实 LLM API、未修改 S4/S5 源码或测试；真实 API 与费用预算仍需另行授权。
 
 ## 2026-11-16 — S6 文档发布核对与 Ready 批准（仅文档）
 
