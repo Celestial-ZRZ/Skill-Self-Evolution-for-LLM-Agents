@@ -95,7 +95,7 @@
 - 约束：`won`/成功以环境反馈为准，失败也要记录；不记录密钥、不可见推理；正式任务池来源不能由 LLM 猜测。
 - 状态：TASK 002 已验收并合并到 main，提供经过验证的 Pydantic 类型、JSONL 读写、检查点恢复与可选上下文。接口和 S5 示例见 `ARCHITECTURE.md` 第 5 节，验收记录见 TASK 002。
 
-## D015：S5 Experience 与静态 Skill 边界（负责人审核通过，待合并）
+## D015：S5 Experience 与静态 Skill 边界（已实现；以下为历史决策）
 
 - 决策：`Experience` 是对 `TaskRun` 的可追踪分析，关联 `run_id` 而不复制完整轨迹；分析推断与已验证事实分开标记。
 - 决策：`Skill` 采用可解析 JSON 结构，包含适用条件、通用执行策略、源 Experience、版本和状态；`SkillSnapshot` 不可变且可回放。
@@ -103,18 +103,14 @@
 - 范围：S5 允许用学习任务来源清晰的预构建种子 Skill 验证静态模式；**自动候选提取与演化规则由 S6 负责**。
 - 实现方案见 D017；Top-k 正式值仍待验证集确认。2026-11-09 技术审查 R1–R8 的修复与验证见 [审查记录](reviews/S5-2026-11-09.md#7-后续修复记录)。
 
-## D016：S6 混合质量门控与 Skill 生命周期（机制方向已确定，待细化）
+## D016：S6 2026-11-09 旧机制（**已被 D018 取代，仅保留历史**）
 
-- 决策：使用“LLM 自动初筛 + 预算受限的 ALFWorld 真实任务验证”的混合质量门控，进行自动候选产生、证据积累、晋升、修订或淘汰。
-- 流程：任务轨迹 → 候选 Skill → LLM 轨迹一致性/泛化/冲突初筛 → 可比的有/无候选 Skill 环境验证 → 自动决策与版本记录。
-- 建议状态：`Candidate`、`Probation`、`Active`、`Retired`；证据不足可继续试用，不以 LLM 的自评置信度代替真实成功反馈。
-- 自进化边界：机制与预算由研究者预先批准，但**每条候选的自动判断无需人工逐次审批**。
-- 评价约束：验证只用允许学习/调参的任务池；保留测试集不参与门控、学习、阈值选择或其他调参。比较同一任务/模型/预算下带候选与不带候选的执行，记录额外 Token、调用次数及验证开销；历史使用后的成功率不等于 Skill 因果贡献。
-- **待讨论，不得当作已定**：初筛提示词与准则、验证任务选择、单候选与总 API 预算、重复次数、统计门槛、冲突合并算法、退役与修订具体规则，以及 S7 对照组的完整协议。
-- 实现负责人：S6 李子坤；正式开发前将关键参数写入 TASK 004 并经项目负责人批准。
-- 2026-11-09 使用者确认后续顺序：先修复并合并 S5，再用 Mock 完成 S6 闭环，真实验证预算另行确认。讨论中的 3 个门控任务 × 2 次重复、最多 5 条候选用于初版方案细化，不构成付费运行授权；精确任务清单、晋升/退役规则和总预算仍待确认，TASK 004 保持 Draft。详见 [S6 讨论稿](reviews/S6-PLANNING-2026-11-09.md)。
+- 旧设想：“LLM 初筛 + 逐候选 ALFWorld 配对实证验证 + Candidate→Probation→Active 自动晋升”。
+- **2026-11-12 已撤销作为 S6 当前实施要求的效力**：不再规定每候选实证次数或成功率阈值，也不强制使用 Probation。
+- 替代依据：新版 D018、[`S6_IMPLEMENTATION_SPEC.md`](S6_IMPLEMENTATION_SPEC.md) 与 TASK 004。
+- 旧 [`reviews/S6-PLANNING-2026-11-09.md`](reviews/S6-PLANNING-2026-11-09.md) 继续留存，不删除历史讨论，也不能把其中示例预算视为当前批准值。
 
-## D017：S5 静态 Skill 的模块切分与检索/快照语义（负责人审核通过，待合并）
+## D017：S5 静态 Skill 的模块切分与检索/快照语义（已实现；以下为 2026-11-09 历史决策）
 
 - 背景：S5 需要在不修改 S4 代码的前提下，让静态 Skill 可存储、可检索、可注入、可追溯。
 - 决策：按 `core(experience, skill) ← infra(experience_store, skill_store) ← domains(retrieval) ← service(static_skill, evidence)` 切分为七个扁平模块；每模块单一 `__all__`，并在 `docs/modules/` 提供四段式契约。
@@ -128,6 +124,36 @@
 - 执行入口的预算/实验标识优先级为 CLI > S5 配置；任务配置提供关卡、模型、seed 等。正常限步/未取胜返回 0；模型、环境或清理故障保留日志并返回 1，配置/输入输出错误返回 2。新增 `--experiment-id`、`--code-revision`，不改变 S4 公共契约。
 - 验证证据：原 108 项测试未覆盖的 R1–R8 已修复，补入 31 项回归。项目 Linux 禁网容器 **139 项全部通过、无跳过**；真实单个 train 关卡验证默认 20 步/配置 1 步 Mock 限步和 oracle 4 步成功，三条轨迹与经验归档后独立核对通过。未调用真实模型，不视为负责人验收；早期宿主机记录仍保留于 TASK 003。
 - 后续确认（2026-11-09）：使用者明确表示“push吧，审核通过”，已记录负责人审核通过并推送修复；该确认未授权 Agent 合并 PR，仍按 D013 等待实际合并后标记 Done。
+
+## D018：S6 新版证据约束质量门控与自动演化（2026-11-12，**设计已确定，未实施**）
+
+- **研究重点**：判断何种 TaskRun/Experience 值得成为 Skill，使用确定性证据核验 + LLM 五维语义评审作为 S6 改进方法；不以逐候选真实 ALFWorld 配对验证为门控条件，亦不将 S6 验收等同于成功率提升。
+- **候选生成**：每个有效学习任务最多一份逻辑 `SkillUpdateProposal`（ADD/REVISE/RETIRE/NO_CHANGE，允许单提案内原子 REVISE+RETIRE）。LLM 用当前 Experience 与历史 Top-5 经验及相关 Skill，按相关 Skill/任务类型/问题特征确定性检索、按 task_instance_id 去重、排除未来记录。保守增量：已有覆盖优先 NO_CHANGE，最小改进优先 REVISE，新增独立知识才 ADD。完全重复不用 MERGE。
+- **RETIRE**：独立退役至少两个不同任务实例的有效来源且指出具体可定位问题，单次失败或“Skill 已被注入”均不能直接证明 Skill 有害；优先 REVISE。
+- **L0/L1/L2**：Naive/Gated 共用 L0 Schema/溯源/版本/最低安全约束；Gated 增加 L1 有限结构化事实核验（VERIFIED/CONTRADICTED/UNVERIFIED）和 L2 D1 证据一致性、D2 可泛化性、D3 可执行性、D4 适用条件、D5 库内一致性。
+- **确定性质量决策**：LLM 输出各维 PASS/PARTIAL/FAIL、问题及可修复性，确定性代码计算 ACCEPT/REQUEST_REVISION/REJECT；全部 PASS 且无阻断事实问题才能 ACCEPT，可修复问题只允许一次定向修订及完整复审，技术故障与质量 REJECT 分离。P0/P1/评审和来源不变留存。
+- **Skill 生命周期**：默认 S5 五条人工种子（明确 human_seed），可空库；会话独立 Active 指针。Proposal 不是正式候选 Skill，成功发布直接 Active；candidate/probation 枚举保留兼容但首版不使用；retired 不进入执行检索，历史快照不修改。
+- **发布/恢复**：Episode 冻结 Active 快照，任务边界单写者原子发布；PREPARE/COMMIT/RECOVER，稳定 update_id、完整 Manifest/digest、父快照链，原子 Active 引用切换是逻辑提交点。冲突最多再生成一次，版本不符不覆盖，恢复幂等。
+- **容错**：临时 LLM 调用最多额外重试两次、格式修复一次、质量修订一次、冲突恢复一次；每任务更新 LLM 请求尝试硬上限 12。阶段级检查点、连续 3 次 UPDATE_ERROR 或连续 2 次 RUN_ERROR 熔断；一致性故障立即暂停，人工核验恢复。
+- **验收和授权**：必须完成 S4/S5 回归、Mock 连续闭环、人工 Golden Cases、四操作/原子合并、Active 检索、故障注入与幂等恢复；离线真实 API 请求必须 0。真实 DeepSeek/ALFWorld 冒烟需单独授权。方案确认未授权 S6 直接开工、付费 API、Git push 或 PR 合并。
+- **唯一详细规格**：[`S6_IMPLEMENTATION_SPEC.md`](S6_IMPLEMENTATION_SPEC.md)；唯一正式 TASK：[`TASKS/004-S6-SKILL-EVOLUTION.md`](TASKS/004-S6-SKILL-EVOLUTION.md)；确认记录：[`reviews/S6-DESIGN-2026-11-12.md`](reviews/S6-DESIGN-2026-11-12.md)。
+
+## D019：S6 生成/评审角色隔离与 Golden Cases 校准边界（2026-11-16，设计补充，未验证）
+
+- **问题**：同一 LLM 既生成 Proposal 又承担 L2 评审，可能存在共同盲点及自我偏好，不能把 LLM 自评当作独立真值。
+- **现阶段**：保留 D018 的 L0/L1/L2 和确定性决策架构，不强制更强指导模型；Generator 与 Reviewer 采用独立请求上下文和分别版本化的 Prompt，配置上允许不同模型但默认可以相同。评审器独立读取真实证据，不能以生成器解释替代事实核验。
+- **校准边界**：S6 必做人工标注 Golden Cases + 离线 Mock 规则/控制流测试（真实 API 0），其结果不能证明真实模型语义能力；实际 DeepSeek Reviewer 的误接受、误拒绝和修订效果校准仅在**另行明确授权预算后**进行，也不能代替实际 ALFWorld 性能验证。
+- **升级条件**：如真实校准发现系统性误判，先分析证据与 Prompt，再考虑可替换 Reviewer 或可选外部验证；不恢复已取消的逐候选强制 ALFWorld 实证门控。
+- **详细配套说明**：[`S6_REVIEWER_CALIBRATION.md`](S6_REVIEWER_CALIBRATION.md)。D018 的既有质量维度、更新语义、12 次请求上限、提交与熔断规则均保持不变。本条仅记录方案与测试规划，**不宣称已实施或已验证**。
+
+## D020：S6 文档发布与 Ready 批准（2026-11-16）
+
+- **授权**：项目负责人明确要求发布 2026-11-16 Reviewer 校准更新包，并在 S5 合并及既定前置条件满足时将 TASK 004 从 Draft 更新为 Ready。本次仅提交 `docs/`、推送文档分支及创建 PR，不实施 S6、不调用真实 LLM API、不自动合并 PR。
+- **依据**：指定 ZIP 的 30 个文件与同步前 `docs/` 逐字节一致；刷新远端确认 S5 PR #1 合并提交 `0d8d50c73eea55c84af01157dc3dcdea90cb8b32`，包含修复与历史复验记录；S4/S5 公开接口基线静态核对通过。
+- **状态与分工**：TASK 004 Ready，主负责人仍为李子坤；T6.0–T6.8 均未开始。文档 PR 经非主要实现者审查、人工合并后，开发者从最新 main 建立阶段分支；实际开始实施时再更新 In Progress。Ready 不表示实现、测试或阶段验收完成。
+- **不变约束**：D018/D019 的技术机制、参数和离线/真实校准边界不变；真实 API 与预算仍须另行授权，S7/S8 目标及 S5 模块契约保持原样。历史决策中当时未授权的表述作为历史保留，当前授权以本条与 TASK 004 为准。
+- **实现前注意**：本次未执行 S4/S5 运行回归，不替代 T6.0。空快照、Active 过滤、注入版本和任务实例字段映射仍须按原子任务实施与验证；仅澄清现有 Skill 存储接口为 `load_snapshot()` / `save_snapshot()`，不虚构 `SkillStore` 类。
+- **核对证据与文件清单**：见 [S6 文档发布记录](reviews/S6-DOCS-PUBLISH-2026-11-16.md)。
 
 ## 新决策模板
 

@@ -3,7 +3,9 @@
 > 交接对象：S6 主负责人李子坤；也给 S7 实验负责人。
 > 本文件只描述**已实现并可调用**的东西；未完成项单独列在第 6 节。
 
-## 1. 分支与状态
+> **当前交接状态（2026-11-16）：S5 TASK 003 Done。** 使用者此前确认验收和 PR 合并，本次刷新远端核实 [PR #1](https://github.com/Celestial-ZRZ/Skill-Self-Evolution-for-LLM-Agents/pull/1) 合并提交 `0d8d50c73eea55c84af01157dc3dcdea90cb8b32` 已在 `origin/main`。S6 TASK 004 按本次明确授权为 Ready，尚未实施。以下内容保留 S5 交接时的接口与历史证据；139 项回归等数字不是本次发布重新运行的结果，当前 S6 机制以 [实施规格](S6_IMPLEMENTATION_SPEC.md) 为准。
+
+## 1. 分支与状态（2026-11-09 历史交接时点）
 
 - 分支：`feat/s5-static-skill`（从 `main@bdf8bf6` 创建）。
 - 状态：`In Review`（TASK 003），PR #1，**负责人审核通过，待 PR 合并**。修复提交 `a81f808`、`6f7f191`、`12be531`、`bfe27af` 及复验文档 `b8a98ee` 已按使用者授权推送到功能分支；详见 [修复记录](reviews/S5-2026-11-09.md#7-后续修复记录)。
