@@ -41,12 +41,15 @@ from skillevo.evolution import (
     L2Dimension,
     L2Review,
     Observation,
+    PauseCode,
+    PauseState,
     PendingPrepare,
     ProposalOperation,
     SessionCheckpoint,
     SkillDraft,
     SkillUpdateProposal,
     SnapshotMeta,
+    TaskBudgetState,
 )
 from skillevo.evolution_store import SessionStore, SessionStoreError
 from skillevo.experience import Experience, build_experience
@@ -71,13 +74,17 @@ __all__ = [
     "S6Settings",
     "SessionOutcome",
     "SkillUpdater",
+    "StageRecord",
     "TaskOutcome",
     "TaskStatus",
+    "UpdateBudget",
+    "UpdateBudgetExceeded",
     "UpdateConflictError",
     "UpdatePausedError",
     "build_proposal_messages",
     "decide_gate",
     "gate_proposal",
+    "generate_conflict_proposal",
     "generate_proposal",
     "generate_revision",
     "load_settings",
@@ -106,7 +113,8 @@ GENERATOR_SYSTEM = (
     "skill_reference {skill_id, version}. If a claim cannot be structured, omit data so it is treated as UNVERIFIED. "
     "Do not include proposal_id, update_id, base_snapshot_id, base_snapshot_digest, generator_model_id, "
     "generator_prompt_version, or timestamps; the deterministic runner adds them. Use only the provided source IDs "
-    "and active snapshot skills."
+    "and active snapshot skills. If a conflict object is present, active_snapshot is the latest proposal base and "
+    "run_snapshot is evidence from the current run; do not add new evidence sources."
 )
 
 REVIEWER_SYSTEM = (
@@ -189,7 +197,7 @@ def load_settings(path: Path = _DEFAULT_CONFIG) -> S6Settings:
 
 
 class ProposalBudget(BaseModel):
-    """单次 Proposal 生成可用的本地尝试上限；T6.7 会持久化累计计数。"""
+    """单次 Proposal 生成可用的本地尝试上限；T6.7 的 ``UpdateBudget`` 另持久化累计计数。"""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -258,6 +266,60 @@ class ProposalContext(BaseModel):
         return self
 
 
+class UpdateBudgetExceeded(RuntimeError):
+    """更新相关请求超过每任务硬预算或单项重试上限。"""
+
+    def __init__(self, message: str, *, code: str = "budget_exhausted") -> None:
+        super().__init__(message)
+        self.code = code
+
+
+class UpdateBudget:
+    """持久化每任务更新请求计数；每次消费先写检查点，再发起模型请求。"""
+
+    def __init__(self, store: SessionStore, state: TaskBudgetState, limits: BudgetSettings) -> None:
+        if not isinstance(store, SessionStore):
+            raise TypeError("store 必须是 SessionStore")
+        if not isinstance(state, TaskBudgetState):
+            raise TypeError("state 必须是 TaskBudgetState")
+        if not isinstance(limits, BudgetSettings):
+            raise TypeError("limits 必须是 BudgetSettings")
+        self.store = store
+        self.state = state
+        self.limits = limits
+
+    def _persist(self, state: TaskBudgetState) -> None:
+        with self.store.session_lock():
+            checkpoint = self.store.checkpoint()
+            updated = SessionCheckpoint.model_validate({
+                **checkpoint.model_dump(), "task_budget": state,
+                "updated_at": datetime.now(timezone.utc),
+            })
+            self.store.write_checkpoint(updated)
+        self.state = state
+
+    def _increment(self, field: str, *, limit: int) -> None:
+        current = getattr(self.state, field)
+        if current >= limit:
+            raise UpdateBudgetExceeded(f"{field} 已达上限 {limit}")
+        self._persist(self.state.model_copy(update={field: current + 1}))
+
+    def request(self) -> None:
+        self._increment("llm_request_attempts", limit=self.limits.max_llm_request_attempts_per_task)
+
+    def technical_retry(self) -> None:
+        self._increment("technical_retries", limit=self.limits.technical_retries)
+
+    def format_repair(self) -> None:
+        self._increment("format_repairs", limit=self.limits.format_repairs)
+
+    def quality_revision(self) -> None:
+        self._increment("quality_revisions", limit=self.limits.quality_revisions)
+
+    def conflict_regeneration(self) -> None:
+        self._increment("conflict_regenerations", limit=self.limits.conflict_regenerations)
+
+
 class ProposalGenerationError(RuntimeError):
     """Proposal 生成失败；区分格式、技术、鉴权、Mock 耗尽与预算耗尽。"""
 
@@ -295,13 +357,30 @@ def _snapshot_payload(
 
 
 def build_proposal_messages(
-    context: ProposalContext, *, prompt_version: str = PROPOSAL_PROMPT_VERSION,
+    context: ProposalContext,
+    *,
+    prompt_version: str = PROPOSAL_PROMPT_VERSION,
+    base_snapshot: SkillSnapshot | None = None,
+    base_snapshot_id: str | None = None,
+    base_snapshot_digest: str | None = None,
+    extra_payload: dict[str, object] | None = None,
 ) -> tuple[Message, Message]:
-    """构造一次独立的 Proposal 请求；不携带 Reviewer 或历史对话上下文。"""
+    """构造一次独立的 Proposal 请求；不携带 Reviewer 或历史对话上下文。
+
+    普通生成使用 ``context.snapshot`` 作为提案基线；冲突重生成可显式传入
+    最新 Active（``base_snapshot*``），同时保留 ``run_snapshot`` 作为运行证据。
+    """
     if not isinstance(context, ProposalContext):
         raise TypeError(f"context 必须是 ProposalContext，实际为 {type(context).__name__}")
     if not isinstance(prompt_version, str) or not prompt_version.strip():
         raise ValueError("prompt_version 不能为空")
+    if (base_snapshot_id is None) != (base_snapshot_digest is None):
+        raise ValueError("base_snapshot_id/digest 必须同时提供")
+    if base_snapshot is not None and not isinstance(base_snapshot, SkillSnapshot):
+        raise TypeError("base_snapshot 必须是 SkillSnapshot 或 None")
+    active_snapshot = context.snapshot if base_snapshot_id is None else base_snapshot
+    active_id = context.base_snapshot_id if base_snapshot_id is None else base_snapshot_id
+    active_digest = context.base_snapshot_digest if base_snapshot_digest is None else base_snapshot_digest
     payload = {
         "prompt_version": prompt_version,
         "session_id": context.session_id,
@@ -325,10 +404,18 @@ def build_proposal_messages(
             for hit in context.history
         ],
         "active_snapshot": _snapshot_payload(
-            context.snapshot, base_id=context.base_snapshot_id, base_digest=context.base_snapshot_digest,
+            active_snapshot, base_id=active_id, base_digest=active_digest,
+        ),
+        "run_snapshot": _snapshot_payload(
+            context.snapshot, base_id=context.base_snapshot_id,
+            base_digest=context.base_snapshot_digest,
         ),
         "allowed_operations": ["ADD", "REVISE", "RETIRE", "NO_CHANGE", "REVISE_RETIRE"],
     }
+    if extra_payload is not None:
+        if not isinstance(extra_payload, dict):
+            raise TypeError("extra_payload 必须是 dict 或 None")
+        payload.update(extra_payload)
     return (
         Message(role="system", content=GENERATOR_SYSTEM),
         Message(role="user", content=json.dumps(payload, ensure_ascii=False, sort_keys=True)),
@@ -383,6 +470,8 @@ def _build_proposal(
     created_at: datetime,
     revision_attempt: int = 0,
     revision_of: str | None = None,
+    base_snapshot_id: str | None = None,
+    base_snapshot_digest: str | None = None,
 ) -> SkillUpdateProposal:
     return SkillUpdateProposal(
         proposal_id=proposal_id,
@@ -390,8 +479,10 @@ def _build_proposal(
         revision_attempt=revision_attempt,
         revision_of=revision_of,
         operation=payload.operation,
-        base_snapshot_id=context.base_snapshot_id,
-        base_snapshot_digest=context.base_snapshot_digest,
+        base_snapshot_id=base_snapshot_id if base_snapshot_id is not None else context.base_snapshot_id,
+        base_snapshot_digest=(
+            base_snapshot_digest if base_snapshot_digest is not None else context.base_snapshot_digest
+        ),
         target_skill_id=payload.target_skill_id,
         target_version=payload.target_version,
         skill_draft=payload.skill_draft,
@@ -444,6 +535,9 @@ def _generate_from_messages(
     created_at: datetime,
     revision_attempt: int = 0,
     revision_of: str | None = None,
+    tracker: UpdateBudget | None = None,
+    base_snapshot_id: str | None = None,
+    base_snapshot_digest: str | None = None,
 ) -> SkillUpdateProposal:
     attempts = 0
     format_repairs = 0
@@ -452,6 +546,8 @@ def _generate_from_messages(
     last_code = "format_error"
     while attempts < budget.max_attempts:
         attempts += 1
+        if tracker is not None:
+            tracker.request()
         try:
             completion = client.complete(messages)
         except ModelCallError as error:
@@ -470,6 +566,8 @@ def _generate_from_messages(
             last_code = "technical_error"
             if technical_retries >= budget.technical_retries:
                 break
+            if tracker is not None:
+                tracker.technical_retry()
             technical_retries += 1
             continue
         try:
@@ -478,12 +576,15 @@ def _generate_from_messages(
                 payload, context, client, proposal_id=proposal_id, update_id=update_id,
                 prompt_version=prompt_version, created_at=created_at,
                 revision_attempt=revision_attempt, revision_of=revision_of,
+                base_snapshot_id=base_snapshot_id, base_snapshot_digest=base_snapshot_digest,
             )
         except (ValueError, ValidationError) as error:
             last_error = error
             last_code = "format_error"
             if format_repairs >= budget.format_repairs:
                 break
+            if tracker is not None:
+                tracker.format_repair()
             format_repairs += 1
             messages.append(Message(role="user", content=_repair_message(completion.content, error)))
 
@@ -502,6 +603,11 @@ def generate_proposal(
     proposal_id: str | None = None,
     update_id: str | None = None,
     created_at: datetime | None = None,
+    tracker: UpdateBudget | None = None,
+    base_snapshot: SkillSnapshot | None = None,
+    base_snapshot_id: str | None = None,
+    base_snapshot_digest: str | None = None,
+    extra_payload: dict[str, object] | None = None,
 ) -> SkillUpdateProposal:
     """生成一份逻辑 Proposal；格式修复一次、技术重试两次，共享硬预算。"""
     if not isinstance(context, ProposalContext):
@@ -513,11 +619,20 @@ def generate_proposal(
         raise TypeError(f"budget 必须是 ProposalBudget，实际为 {type(active_budget).__name__}")
     if not isinstance(prompt_version, str) or not prompt_version.strip():
         raise ValueError("prompt_version 不能为空")
+    if (base_snapshot_id is None) != (base_snapshot_digest is None):
+        raise ValueError("base_snapshot_id/digest 必须同时提供")
+    if base_snapshot is not None and not isinstance(base_snapshot, SkillSnapshot):
+        raise TypeError("base_snapshot 必须是 SkillSnapshot 或 None")
     proposal_id, update_id, created_at = _validated_identifiers(proposal_id, update_id, created_at)
-    messages = list(build_proposal_messages(context, prompt_version=prompt_version))
+    messages = list(build_proposal_messages(
+        context, prompt_version=prompt_version, base_snapshot=base_snapshot,
+        base_snapshot_id=base_snapshot_id, base_snapshot_digest=base_snapshot_digest,
+        extra_payload=extra_payload,
+    ))
     return _generate_from_messages(
         client, context, messages, budget=active_budget, prompt_version=prompt_version,
-        proposal_id=proposal_id, update_id=update_id, created_at=created_at,
+        proposal_id=proposal_id, update_id=update_id, created_at=created_at, tracker=tracker,
+        base_snapshot_id=base_snapshot_id, base_snapshot_digest=base_snapshot_digest,
     )
 
 
@@ -885,6 +1000,7 @@ def run_l2(
     l1: Iterable[L1Check],
     prompt_version: str = REVIEWER_PROMPT_VERSION,
     created_at: datetime | None = None,
+    tracker: UpdateBudget | None = None,
 ) -> L2Review:
     """独立 Reviewer：读取真实证据与 L1，不继承 Generator 的请求上下文。"""
     if not isinstance(proposal, SkillUpdateProposal):
@@ -918,6 +1034,8 @@ def run_l2(
         Message(role="system", content=REVIEWER_SYSTEM),
         Message(role="user", content=json.dumps(payload, ensure_ascii=False, sort_keys=True)),
     )
+    if tracker is not None:
+        tracker.request()
     try:
         completion = client.complete(messages)
     except ModelCallError as error:
@@ -1008,6 +1126,7 @@ def gate_proposal(
     l2_prompt_version: str = REVIEWER_PROMPT_VERSION,
     gate_result_id: str | None = None,
     created_at: datetime | None = None,
+    tracker: UpdateBudget | None = None,
 ) -> GateResult:
     """执行共同 L0；Gated 再执行 L1/L2，并返回结构化 GateResult。"""
     if gate_mode not in ("naive", "quality_gated"):
@@ -1042,7 +1161,7 @@ def gate_proposal(
     try:
         l2 = run_l2(
             l2_client, proposal, snapshot=snapshot, experiences=experiences, runs=runs,
-            l1=l1, prompt_version=l2_prompt_version, created_at=now,
+            l1=l1, prompt_version=l2_prompt_version, created_at=now, tracker=tracker,
         )
     except ReviewerError as error:
         return GateResult(
@@ -1073,6 +1192,7 @@ def generate_revision(
     prompt_version: str = PROPOSAL_PROMPT_VERSION,
     proposal_id: str | None = None,
     created_at: datetime | None = None,
+    tracker: UpdateBudget | None = None,
 ) -> SkillUpdateProposal:
     """针对 P0 的 REQUEST_REVISION 生成最多一次定向修订 P1。"""
     if not isinstance(original, SkillUpdateProposal):
@@ -1126,10 +1246,14 @@ def generate_revision(
         ),
         Message(role="user", content=json.dumps(payload, ensure_ascii=False, sort_keys=True)),
     ]
+    if tracker is not None:
+        tracker.quality_revision()
     revised = _generate_from_messages(
         client, context, messages, budget=active_budget, prompt_version=prompt_version,
         proposal_id=revision_id, update_id=original.update_id, created_at=now,
-        revision_attempt=1, revision_of=original.proposal_id,
+        revision_attempt=1, revision_of=original.proposal_id, tracker=tracker,
+        base_snapshot_id=original.base_snapshot_id,
+        base_snapshot_digest=original.base_snapshot_digest,
     )
     if not set(revised.source_experience_ids) <= set(original.source_experience_ids):
         raise ProposalGenerationError(
@@ -1140,6 +1264,56 @@ def generate_revision(
             "修订不能扩大 TaskRun 证据集", code="evidence_expansion", attempts=0,
         )
     return revised
+
+
+def generate_conflict_proposal(
+    client: LLMClient,
+    context: ProposalContext,
+    *,
+    previous_proposal: SkillUpdateProposal,
+    conflict: "UpdateConflictError",
+    latest_snapshot: SkillSnapshot | None,
+    tracker: UpdateBudget,
+    budget: ProposalBudget | None = None,
+    prompt_version: str = PROPOSAL_PROMPT_VERSION,
+    proposal_id: str | None = None,
+    created_at: datetime | None = None,
+) -> SkillUpdateProposal:
+    """冲突后基于最新 Active 重新生成一次；证据集仍来自当前任务与历史。"""
+    if not isinstance(previous_proposal, SkillUpdateProposal):
+        raise TypeError("previous_proposal 必须是 SkillUpdateProposal")
+    if not isinstance(conflict, UpdateConflictError):
+        raise TypeError("conflict 必须是 UpdateConflictError")
+    if not isinstance(tracker, UpdateBudget):
+        raise TypeError("tracker 必须是 UpdateBudget")
+    if latest_snapshot is not None and not isinstance(latest_snapshot, SkillSnapshot):
+        raise TypeError("latest_snapshot 必须是 SkillSnapshot 或 None")
+    tracker.conflict_regeneration()
+    base_id = (
+        latest_snapshot.snapshot_id if latest_snapshot is not None
+        else dynamic_view_id(context.session_id)
+    )
+    base_digest = (
+        latest_snapshot.digest if latest_snapshot is not None else EMPTY_VIEW_DIGEST
+    )
+    return generate_proposal(
+        client, context, budget=budget, prompt_version=prompt_version,
+        proposal_id=proposal_id, created_at=created_at, tracker=tracker,
+        base_snapshot=latest_snapshot, base_snapshot_id=base_id,
+        base_snapshot_digest=base_digest,
+        extra_payload={
+            "conflict": {
+                "expected_base": conflict.expected_base,
+                "actual_base": conflict.actual_base,
+                "message": str(conflict),
+            },
+            "previous_proposal": previous_proposal.model_dump(mode="json"),
+            "revision_instruction": (
+                "The previous proposal is stale. Rebase the proposal on the latest Active snapshot while keeping "
+                "the same evidence set."
+            ),
+        },
+    )
 
 
 RecoverStatus = Literal["ACTIVE_ONLY", "PREPARED", "COMMITTED", "ORPHANED", "PAUSED"]
@@ -1542,10 +1716,13 @@ class SkillUpdater:
         if gate_result.decision != "ACCEPT":
             raise ValueError("只有 ACCEPT/REJECT/UNCHANGED 可以进入更新器")
 
+        prepared: PreparedUpdate | None = None
         try:
             prepared = self.prepare(proposal, gate_result, created_at=now)
             return self.commit(prepared, created_at=now)
         except UpdateConflictError as error:
+            if prepared is not None:
+                self._abandon(prepared)
             record = self._event(proposal, gate_result, "CONFLICTED", error=str(error), now=now)
             self.store.append_update(record)
             raise
@@ -1553,6 +1730,19 @@ class SkillUpdater:
             record = self._event(proposal, gate_result, "UPDATE_ERROR", error=str(error), now=now)
             self.store.append_update(record)
             raise
+
+    def _abandon(self, prepared: PreparedUpdate) -> None:
+        """冲突后清除未提交的 pending；快照保留为孤立审计对象。"""
+        with self.store.session_lock():
+            checkpoint = self.store.checkpoint()
+            pending = checkpoint.pending_prepare
+            if pending is None or pending.update_id != prepared.update_id:
+                return
+            cleared = SessionCheckpoint.model_validate({
+                **checkpoint.model_dump(), "pending_prepare": None,
+                "updated_at": datetime.now(timezone.utc),
+            })
+            self.store.write_checkpoint(cleared)
 
     def _orphaned(self) -> tuple[str, ...]:
         if not self.store.snapshots_dir.exists():
@@ -1655,6 +1845,45 @@ NON_TASK_FAILURES = frozenset({"model_error", "environment_error", "interrupted"
 TaskStatus = Literal[
     "UPDATED", "UNCHANGED", "REJECTED", "RUN_ERROR", "UPDATE_ERROR", "CONFLICTED", "PAUSED",
 ]
+StageName = Literal[
+    "EVIDENCE", "PROPOSAL", "GATE", "REVISION", "REVISION_GATE", "CONFLICT", "UPDATE",
+]
+
+
+class StageRecord(BaseModel):
+    """阶段检查点：TaskRun/Experience/Proposal/Gate/发布结果逐阶段落盘，供崩溃后审计与恢复。"""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    schema_version: Literal["1.0"] = "1.0"
+    event_id: str = Field(min_length=1, pattern=r"^evt:.+$")
+    task_index: int = Field(ge=0, strict=True)
+    task_instance_id: str = Field(min_length=1)
+    stage: StageName
+    run: TaskRun | None = None
+    experience: Experience | None = None
+    proposal: SkillUpdateProposal | None = None
+    gate_result: GateResult | None = None
+    evolution: EvolutionRecord | None = None
+    created_at: AwareDatetime
+
+    @model_validator(mode="after")
+    def _consistent(self) -> "StageRecord":
+        if self.stage in ("EVIDENCE", "PROPOSAL"):
+            if self.run is None or self.experience is None:
+                raise ValueError(f"{self.stage} 必须记录 TaskRun 与 Experience")
+        if self.stage in ("PROPOSAL", "REVISION", "CONFLICT") and self.proposal is None:
+            raise ValueError(f"{self.stage} 必须记录 proposal")
+        if self.stage in ("GATE", "REVISION_GATE") and self.gate_result is None:
+            raise ValueError(f"{self.stage} 必须记录 gate_result")
+        if self.stage == "UPDATE" and self.evolution is None:
+            raise ValueError("UPDATE 必须记录 evolution")
+        if (
+            self.run is None and self.experience is None and self.proposal is None
+            and self.gate_result is None and self.evolution is None
+        ):
+            raise ValueError("StageRecord 至少需要一个载荷")
+        return self
 
 
 class TaskOutcome(BaseModel):
@@ -1672,6 +1901,7 @@ class TaskOutcome(BaseModel):
     injected_skill_ids: tuple[str, ...] = ()
     history_task_instance_ids: tuple[str, ...] = ()
     active_snapshot_id: str | None = None
+    budget: TaskBudgetState | None = None
     error: str | None = None
 
     @model_validator(mode="after")
@@ -1704,8 +1934,11 @@ class SessionOutcome(BaseModel):
         return self
 
 
+_UNSET = object()
+
+
 class LearningSession:
-    """固定任务顺序的 Mock/真实学习闭环：冻结 Active → 运行 → 经验 → 提案 → Gate → 提交。"""
+    """固定任务顺序的学习闭环：冻结 Active → 运行 → 证据 → Proposal → Gate → 提交。"""
 
     def __init__(
         self,
@@ -1754,6 +1987,11 @@ class LearningSession:
         self.updater = SkillUpdater(store)
         self._experiences: dict[str, Experience] = {}
         self._runs: dict[str, TaskRun] = {}
+        self._outcomes_file = "outcomes.jsonl"
+        self._stages_file = "stages.jsonl"
+
+    def _read_outcomes(self) -> tuple[TaskOutcome, ...]:
+        return self.store.read_records(self._outcomes_file, TaskOutcome)
 
     def _make_outcome(
         self,
@@ -1766,6 +2004,7 @@ class LearningSession:
         proposal_id: str | None = None,
         decisions: Iterable[GateDecision | None] = (),
         history_ids: Iterable[str] = (),
+        budget: TaskBudgetState | None = None,
         error: str | None = None,
     ) -> TaskOutcome:
         try:
@@ -1779,8 +2018,127 @@ class LearningSession:
             proposal_id=proposal_id, gate_decisions=tuple(decisions),
             injected_skill_ids=run.execution.injected_skill_ids if run is not None else (),
             history_task_instance_ids=tuple(history_ids),
-            active_snapshot_id=active_snapshot_id,
-            error=error,
+            active_snapshot_id=active_snapshot_id, budget=budget, error=error,
+        )
+
+    def _write_checkpoint(
+        self,
+        *,
+        task_budget: object = _UNSET,
+        consecutive_update_errors: int | None = None,
+        consecutive_run_errors: int | None = None,
+        pause: object = _UNSET,
+        now: datetime,
+    ) -> SessionCheckpoint:
+        checkpoint = self.store.checkpoint()
+        fields = checkpoint.model_dump()
+        if task_budget is not _UNSET:
+            fields["task_budget"] = task_budget
+        if pause is not _UNSET:
+            fields["pause"] = pause
+        if consecutive_update_errors is not None:
+            fields["consecutive_update_errors"] = consecutive_update_errors
+        if consecutive_run_errors is not None:
+            fields["consecutive_run_errors"] = consecutive_run_errors
+        fields["updated_at"] = now
+        updated = SessionCheckpoint.model_validate(fields)
+        self.store.write_checkpoint(updated)
+        return updated
+
+    def _append_stage(
+        self,
+        index: int,
+        task: TaskSpec,
+        stage: StageName,
+        *,
+        run: TaskRun | None = None,
+        experience: Experience | None = None,
+        proposal: SkillUpdateProposal | None = None,
+        gate: GateResult | None = None,
+        evolution: EvolutionRecord | None = None,
+        now: datetime,
+    ) -> StageRecord:
+        record = StageRecord(
+            event_id=f"evt:{uuid.uuid4()}", task_index=index,
+            task_instance_id=task.task_id, stage=stage,
+            run=run, experience=experience, proposal=proposal, gate_result=gate,
+            evolution=evolution, created_at=now,
+        )
+        self.store.append_record(self._stages_file, record)
+        return record
+
+    def _load_stage_evidence(self) -> None:
+        """从阶段检查点恢复已提交任务的 TaskRun/Experience，供后续历史的 Gate 使用。"""
+        for record in self.store.read_records(self._stages_file, StageRecord):
+            if record.run is not None:
+                self._runs[str(record.run.run_id)] = record.run
+            if record.experience is not None:
+                self._experiences[record.experience.experience_id] = record.experience
+
+    def _record_outcome(self, outcome: TaskOutcome, now: datetime) -> SessionCheckpoint:
+        existing = self._read_outcomes()
+        if not any(item.task_index == outcome.task_index for item in existing):
+            self.store.append_record(self._outcomes_file, outcome)
+        checkpoint = self.store.checkpoint()
+        if outcome.status in ("UPDATED", "UNCHANGED", "REJECTED"):
+            update_errors = 0
+            run_errors = 0
+        elif outcome.status == "RUN_ERROR":
+            update_errors = 0
+            run_errors = checkpoint.consecutive_run_errors + 1
+        elif outcome.status in ("UPDATE_ERROR", "CONFLICTED"):
+            update_errors = checkpoint.consecutive_update_errors + 1
+            run_errors = 0
+        else:
+            update_errors = checkpoint.consecutive_update_errors
+            run_errors = checkpoint.consecutive_run_errors
+
+        pause: PauseState | None = None
+        if update_errors >= self.settings.budget.max_consecutive_update_errors:
+            pause = PauseState(
+                code="UPDATE_ERROR_CIRCUIT",
+                message=f"连续 {update_errors} 次 UPDATE_ERROR，暂停等待人工核验",
+                paused_at=now,
+            )
+        elif run_errors >= self.settings.budget.max_consecutive_run_errors:
+            pause = PauseState(
+                code="RUN_ERROR_CIRCUIT",
+                message=f"连续 {run_errors} 次 RUN_ERROR，暂停等待人工核验",
+                paused_at=now,
+            )
+        return self._write_checkpoint(
+            task_budget=None, consecutive_update_errors=update_errors,
+            consecutive_run_errors=run_errors, pause=pause, now=now,
+        )
+
+    def _pause(
+        self,
+        index: int,
+        task: TaskSpec | None,
+        code: PauseCode,
+        message: str,
+        *,
+        run: TaskRun | None = None,
+        experience: Experience | None = None,
+        proposal_id: str | None = None,
+        decisions: Iterable[GateDecision | None] = (),
+        history_ids: Iterable[str] = (),
+        budget: TaskBudgetState | None = None,
+        now: datetime,
+    ) -> SessionOutcome:
+        if task is not None and not any(
+            item.task_index == index for item in self._read_outcomes()
+        ):
+            outcome = self._make_outcome(
+                index, task, "PAUSED", run=run, experience=experience,
+                proposal_id=proposal_id, decisions=decisions,
+                history_ids=history_ids, budget=budget, error=message,
+            )
+            self.store.append_record(self._outcomes_file, outcome)
+        pause = PauseState(code=code, message=message, paused_at=now)
+        self._write_checkpoint(task_budget=None, pause=pause, now=now)
+        return SessionOutcome(
+            outcomes=self._read_outcomes(), paused=True, pause_reason=message,
         )
 
     def _source_sets(
@@ -1792,14 +2150,18 @@ class LearningSession:
             experience = self._experiences.get(hit.entry.experience_id)
             run = self._runs.get(hit.entry.run_id)
             if experience is None or run is None:
-                raise UpdatePausedError("历史来源缺失，需要 T6.7 的恢复/索引")
+                raise UpdatePausedError("历史来源缺失，需要恢复/索引")
             experiences[experience.experience_id] = experience
             runs[str(run.run_id)] = run
         return tuple(experiences.values()), tuple(runs.values())
 
     def _gate(
-        self, proposal: SkillUpdateProposal, context: ProposalContext,
-        experiences: tuple[Experience, ...], runs: tuple[TaskRun, ...],
+        self,
+        proposal: SkillUpdateProposal,
+        context: ProposalContext,
+        experiences: tuple[Experience, ...],
+        runs: tuple[TaskRun, ...],
+        tracker: UpdateBudget,
     ) -> GateResult:
         return gate_proposal(
             proposal, session_id=self.store.session_id,
@@ -1807,39 +2169,120 @@ class LearningSession:
             snapshot=context.snapshot, experiences=experiences, runs=runs,
             gate_mode=self.settings.gate_mode, l2_client=self.reviewer,
             l2_prompt_version=self.settings.reviewer.prompt_version,
+            tracker=tracker,
+        )
+
+    def _budget_for(self, index: int, task: TaskSpec, now: datetime) -> UpdateBudget:
+        checkpoint = self.store.checkpoint()
+        state = TaskBudgetState(
+            task_index=index, task_sequence=checkpoint.next_task_sequence,
+            task_instance_id=task.task_id,
+        )
+        self._write_checkpoint(task_budget=state, now=now)
+        return UpdateBudget(self.store, state, self.settings.budget)
+
+    def resume(
+        self, note: str, *, discard_incomplete_task: bool = False,
+    ) -> SessionCheckpoint:
+        """人工核验后清除暂停；未完成任务需显式放弃，避免盲重放环境动作。"""
+        if not isinstance(note, str) or not note.strip():
+            raise ValueError("resume 需要非空的人工核验说明")
+        now = datetime.now(timezone.utc)
+        checkpoint = self.store.checkpoint()
+        if checkpoint.pause is None and checkpoint.task_budget is None:
+            raise ValueError("会话没有暂停或未完成任务")
+        if checkpoint.task_budget is not None:
+            if not discard_incomplete_task:
+                raise ValueError("存在未完成任务；确认放弃请传 discard_incomplete_task=True")
+            budget = checkpoint.task_budget
+            if 0 <= budget.task_index < len(self.tasks):
+                task = self.tasks[budget.task_index]
+                if not any(item.task_index == budget.task_index for item in self._read_outcomes()):
+                    outcome = self._make_outcome(
+                        budget.task_index, task, "PAUSED", budget=budget, error=note,
+                    )
+                    self.store.append_record(self._outcomes_file, outcome)
+        return self._write_checkpoint(
+            task_budget=None, consecutive_update_errors=0,
+            consecutive_run_errors=0, pause=None, now=now,
         )
 
     def run(self, *, created_at: datetime | None = None) -> SessionOutcome:
         if created_at is not None and not isinstance(created_at, datetime):
             raise TypeError("created_at 必须是 datetime 或 None")
-        outcomes: list[TaskOutcome] = []
+        outcomes = list(self._read_outcomes())
+        processed = {item.task_index for item in outcomes}
+        checkpoint = self.store.checkpoint()
+        if checkpoint.pause is not None:
+            return SessionOutcome(
+                outcomes=tuple(outcomes), paused=True,
+                pause_reason=checkpoint.pause.message,
+            )
+        if checkpoint.task_budget is not None:
+            budget = checkpoint.task_budget
+            if budget.task_index in processed:
+                self._write_checkpoint(task_budget=None, now=created_at or datetime.now(timezone.utc))
+            else:
+                task = (
+                    self.tasks[budget.task_index]
+                    if 0 <= budget.task_index < len(self.tasks) else None
+                )
+                return self._pause(
+                    budget.task_index, task, "STATE_UNVERIFIABLE",
+                    "存在未完成的更新任务，需人工核验后 resume",
+                    budget=budget, now=created_at or datetime.now(timezone.utc),
+                )
+
+        self._load_stage_evidence()
         for index, task in enumerate(self.tasks):
+            if index in processed:
+                continue
             now = created_at or datetime.now(timezone.utc)
+            tracker = self._budget_for(index, task, now)
             try:
                 frozen_snapshot = self.store.load_active_snapshot()
             except Exception as error:
-                outcomes.append(self._make_outcome(
-                    index, task, "PAUSED", error=f"无法读取 Active：{error}",
-                ))
-                return SessionOutcome(
-                    outcomes=tuple(outcomes), paused=True, pause_reason=str(error),
+                return self._pause(
+                    index, task, "STATE_UNVERIFIABLE", f"无法读取 Active：{error}",
+                    budget=tracker.state, now=now,
                 )
-            dynamic_context = build_dynamic_context(
-                task, frozen_snapshot, session_id=self.store.session_id,
-                config=self.settings.retrieval,
-            )
+            try:
+                dynamic_context = build_dynamic_context(
+                    task, frozen_snapshot, session_id=self.store.session_id,
+                    config=self.settings.retrieval,
+                )
+            except (TypeError, ValueError) as error:
+                return self._pause(
+                    index, task, "CONFIG_ERROR", f"动态上下文配置失败：{error}",
+                    budget=tracker.state, now=now,
+                )
             try:
                 run = run_logged_task(self.loop, task, self.output_dir, context=dynamic_context)
             except Exception as error:
-                outcomes.append(self._make_outcome(
-                    index, task, "RUN_ERROR", error=f"运行失败：{error}",
-                ))
+                outcome = self._make_outcome(
+                    index, task, "RUN_ERROR", budget=tracker.state,
+                    error=f"运行失败：{error}",
+                )
+                checkpoint = self._record_outcome(outcome, now)
+                outcomes.append(outcome)
+                if checkpoint.pause is not None:
+                    return SessionOutcome(
+                        outcomes=tuple(outcomes), paused=True,
+                        pause_reason=checkpoint.pause.message,
+                    )
                 continue
             if run.result.termination_reason in NON_TASK_FAILURES:
-                outcomes.append(self._make_outcome(
-                    index, task, "RUN_ERROR", run=run,
+                outcome = self._make_outcome(
+                    index, task, "RUN_ERROR", run=run, budget=tracker.state,
                     error=f"技术失败，不作为学习证据：{run.result.termination_reason}",
-                ))
+                )
+                checkpoint = self._record_outcome(outcome, now)
+                outcomes.append(outcome)
+                if checkpoint.pause is not None:
+                    return SessionOutcome(
+                        outcomes=tuple(outcomes), paused=True,
+                        pause_reason=checkpoint.pause.message,
+                    )
                 continue
             try:
                 experience = build_experience(run, created_at=now)
@@ -1864,14 +2307,15 @@ class LearningSession:
                     run=run, experience=experience, provenance=provenance,
                     committed_at=now,
                 )
+                self._append_stage(
+                    index, task, "EVIDENCE", run=run, experience=experience, now=now,
+                )
                 self.store.write_provenance(provenance)
                 self.store.append_history(entry)
             except Exception as error:
-                outcomes.append(self._make_outcome(
-                    index, task, "PAUSED", run=run, error=f"记录学习证据失败：{error}",
-                ))
-                return SessionOutcome(
-                    outcomes=tuple(outcomes), paused=True, pause_reason=str(error),
+                return self._pause(
+                    index, task, "STATE_UNVERIFIABLE", f"记录学习证据失败：{error}",
+                    run=run, budget=tracker.state, now=now,
                 )
             self._experiences[experience.experience_id] = experience
             self._runs[str(run.run_id)] = run
@@ -1879,12 +2323,10 @@ class LearningSession:
             try:
                 gate_experiences, gate_runs = self._source_sets(experience, run, hits)
             except UpdatePausedError as error:
-                outcomes.append(self._make_outcome(
-                    index, task, "PAUSED", run=run, experience=experience,
-                    history_ids=history_ids, error=str(error),
-                ))
-                return SessionOutcome(
-                    outcomes=tuple(outcomes), paused=True, pause_reason=str(error),
+                return self._pause(
+                    index, task, "STATE_UNVERIFIABLE", str(error), run=run,
+                    experience=experience, history_ids=history_ids,
+                    budget=tracker.state, now=now,
                 )
             proposal_context = ProposalContext(
                 session_id=self.store.session_id, current_run=run,
@@ -1894,16 +2336,51 @@ class LearningSession:
                 proposal = generate_proposal(
                     self.generator, proposal_context,
                     budget=ProposalBudget.from_settings(self.settings.budget),
-                    prompt_version=self.settings.generator.prompt_version, created_at=now,
+                    prompt_version=self.settings.generator.prompt_version,
+                    created_at=now, tracker=tracker,
+                )
+            except UpdateBudgetExceeded as error:
+                return self._pause(
+                    index, task, "BUDGET_EXHAUSTED", str(error), run=run,
+                    experience=experience, history_ids=history_ids,
+                    budget=tracker.state, now=now,
                 )
             except Exception as error:
-                outcomes.append(self._make_outcome(
+                if isinstance(error, ProposalGenerationError) and error.code == "budget_exhausted":
+                    return self._pause(
+                        index, task, "BUDGET_EXHAUSTED", str(error), run=run,
+                        experience=experience, history_ids=history_ids,
+                        budget=tracker.state, now=now,
+                    )
+                outcome = self._make_outcome(
                     index, task, "UPDATE_ERROR", run=run, experience=experience,
-                    history_ids=history_ids, error=f"Proposal 生成失败：{error}",
-                ))
+                    history_ids=history_ids, budget=tracker.state,
+                    error=f"Proposal 生成失败：{error}",
+                )
+                checkpoint = self._record_outcome(outcome, now)
+                outcomes.append(outcome)
+                if checkpoint.pause is not None:
+                    return SessionOutcome(
+                        outcomes=tuple(outcomes), paused=True,
+                        pause_reason=checkpoint.pause.message,
+                    )
                 continue
+            self._append_stage(
+                index, task, "PROPOSAL", run=run, experience=experience,
+                proposal=proposal, now=now,
+            )
 
-            gate0 = self._gate(proposal, proposal_context, gate_experiences, gate_runs)
+            try:
+                gate0 = self._gate(proposal, proposal_context, gate_experiences, gate_runs, tracker)
+            except UpdateBudgetExceeded as error:
+                return self._pause(
+                    index, task, "BUDGET_EXHAUSTED", str(error), run=run,
+                    experience=experience, proposal_id=proposal.proposal_id,
+                    history_ids=history_ids, budget=tracker.state, now=now,
+                )
+            self._append_stage(
+                index, task, "GATE", proposal=proposal, gate=gate0, now=now,
+            )
             decisions: list[GateDecision | None] = [gate0.decision]
             final_proposal, final_gate = proposal, gate0
             if gate0.decision == "REQUEST_REVISION":
@@ -1911,57 +2388,208 @@ class LearningSession:
                     revised = generate_revision(
                         self.generator, proposal, gate0, proposal_context,
                         budget=ProposalBudget.from_settings(self.settings.budget),
-                        prompt_version=self.settings.generator.prompt_version, created_at=now,
+                        prompt_version=self.settings.generator.prompt_version,
+                        created_at=now, tracker=tracker,
                     )
-                    gate1 = self._gate(revised, proposal_context, gate_experiences, gate_runs)
+                    self._append_stage(
+                        index, task, "REVISION", run=run, experience=experience,
+                        proposal=revised, now=now,
+                    )
+                    gate1 = self._gate(
+                        revised, proposal_context, gate_experiences, gate_runs, tracker,
+                    )
+                    self._append_stage(
+                        index, task, "REVISION_GATE", proposal=revised, gate=gate1, now=now,
+                    )
                     decisions.append(gate1.decision)
                     final_proposal, final_gate = revised, gate1
+                except UpdateBudgetExceeded as error:
+                    return self._pause(
+                        index, task, "BUDGET_EXHAUSTED", str(error), run=run,
+                        experience=experience, proposal_id=proposal.proposal_id,
+                        decisions=decisions, history_ids=history_ids,
+                        budget=tracker.state, now=now,
+                    )
                 except Exception as error:
-                    outcomes.append(self._make_outcome(
+                    if isinstance(error, ProposalGenerationError) and error.code == "budget_exhausted":
+                        return self._pause(
+                            index, task, "BUDGET_EXHAUSTED", str(error), run=run,
+                            experience=experience, proposal_id=proposal.proposal_id,
+                            decisions=decisions, history_ids=history_ids,
+                            budget=tracker.state, now=now,
+                        )
+                    outcome = self._make_outcome(
                         index, task, "UPDATE_ERROR", run=run, experience=experience,
                         proposal_id=proposal.proposal_id, decisions=decisions,
-                        history_ids=history_ids, error=f"修订失败：{error}",
-                    ))
+                        history_ids=history_ids, budget=tracker.state,
+                        error=f"修订失败：{error}",
+                    )
+                    checkpoint = self._record_outcome(outcome, now)
+                    outcomes.append(outcome)
+                    if checkpoint.pause is not None:
+                        return SessionOutcome(
+                            outcomes=tuple(outcomes), paused=True,
+                            pause_reason=checkpoint.pause.message,
+                        )
                     continue
             if final_gate.decision is None:
-                outcomes.append(self._make_outcome(
+                outcome = self._make_outcome(
                     index, task, "UPDATE_ERROR", run=run, experience=experience,
                     proposal_id=final_proposal.proposal_id, decisions=decisions,
-                    history_ids=history_ids,
+                    history_ids=history_ids, budget=tracker.state,
                     error=(
                         final_gate.technical_error.message
                         if final_gate.technical_error is not None else "Gate 没有决策"
                     ),
-                ))
+                )
+                checkpoint = self._record_outcome(outcome, now)
+                outcomes.append(outcome)
+                if checkpoint.pause is not None:
+                    return SessionOutcome(
+                        outcomes=tuple(outcomes), paused=True,
+                        pause_reason=checkpoint.pause.message,
+                    )
                 continue
+
             try:
                 record = self.updater.apply(final_proposal, final_gate, created_at=now)
             except UpdateConflictError as error:
-                outcomes.append(self._make_outcome(
-                    index, task, "CONFLICTED", run=run, experience=experience,
-                    proposal_id=final_proposal.proposal_id, decisions=decisions,
-                    history_ids=history_ids, error=str(error),
-                ))
-                continue
+                if tracker.state.conflict_regenerations >= self.settings.budget.conflict_regenerations:
+                    return self._pause(
+                        index, task, "CONFLICT", str(error), run=run,
+                        experience=experience, proposal_id=final_proposal.proposal_id,
+                        decisions=decisions, history_ids=history_ids,
+                        budget=tracker.state, now=now,
+                    )
+                try:
+                    latest_snapshot = self.store.load_active_snapshot()
+                    conflict_proposal = generate_conflict_proposal(
+                        self.generator, proposal_context,
+                        previous_proposal=final_proposal, conflict=error,
+                        latest_snapshot=latest_snapshot, tracker=tracker,
+                        budget=ProposalBudget.from_settings(self.settings.budget),
+                        prompt_version=self.settings.generator.prompt_version,
+                        created_at=now,
+                    )
+                    self._append_stage(
+                        index, task, "CONFLICT", run=run, experience=experience,
+                        proposal=conflict_proposal, now=now,
+                    )
+                    conflict_gate = gate_proposal(
+                        conflict_proposal, session_id=self.store.session_id,
+                        current_experience_id=experience.experience_id,
+                        snapshot=latest_snapshot, experiences=gate_experiences,
+                        runs=gate_runs, gate_mode=self.settings.gate_mode,
+                        l2_client=self.reviewer,
+                        l2_prompt_version=self.settings.reviewer.prompt_version,
+                        created_at=now, tracker=tracker,
+                    )
+                    decisions.append(conflict_gate.decision)
+                    self._append_stage(
+                        index, task, "GATE", proposal=conflict_proposal,
+                        gate=conflict_gate, now=now,
+                    )
+                    if conflict_gate.decision in ("ACCEPT", "UNCHANGED", "REJECT"):
+                        record = self.updater.apply(conflict_proposal, conflict_gate, created_at=now)
+                        final_proposal = conflict_proposal
+                    elif conflict_gate.decision is None:
+                        outcome = self._make_outcome(
+                            index, task, "UPDATE_ERROR", run=run, experience=experience,
+                            proposal_id=conflict_proposal.proposal_id,
+                            decisions=decisions, history_ids=history_ids,
+                            budget=tracker.state,
+                            error=(
+                                conflict_gate.technical_error.message
+                                if conflict_gate.technical_error is not None else "冲突重生成 Gate 无决策"
+                            ),
+                        )
+                        checkpoint = self._record_outcome(outcome, now)
+                        outcomes.append(outcome)
+                        if checkpoint.pause is not None:
+                            return SessionOutcome(
+                                outcomes=tuple(outcomes), paused=True,
+                                pause_reason=checkpoint.pause.message,
+                            )
+                        continue
+                    else:
+                        return self._pause(
+                            index, task, "CONFLICT",
+                            "冲突重生成后仍要求修订，停止自动流程",
+                            run=run, experience=experience,
+                            proposal_id=conflict_proposal.proposal_id,
+                            decisions=decisions, history_ids=history_ids,
+                            budget=tracker.state, now=now,
+                        )
+                except UpdateConflictError as second:
+                    return self._pause(
+                        index, task, "CONFLICT", f"再次冲突：{second}", run=run,
+                        experience=experience, proposal_id=final_proposal.proposal_id,
+                        decisions=decisions, history_ids=history_ids,
+                        budget=tracker.state, now=now,
+                    )
+                except UpdateBudgetExceeded as error:
+                    return self._pause(
+                        index, task, "BUDGET_EXHAUSTED", str(error), run=run,
+                        experience=experience, proposal_id=final_proposal.proposal_id,
+                        decisions=decisions, history_ids=history_ids,
+                        budget=tracker.state, now=now,
+                    )
+                except Exception as error:
+                    if isinstance(error, ProposalGenerationError) and error.code == "budget_exhausted":
+                        return self._pause(
+                            index, task, "BUDGET_EXHAUSTED", str(error), run=run,
+                            experience=experience, proposal_id=final_proposal.proposal_id,
+                            decisions=decisions, history_ids=history_ids,
+                            budget=tracker.state, now=now,
+                        )
+                    outcome = self._make_outcome(
+                        index, task, "UPDATE_ERROR", run=run, experience=experience,
+                        proposal_id=final_proposal.proposal_id, decisions=decisions,
+                        history_ids=history_ids, budget=tracker.state,
+                        error=f"冲突重生成失败：{error}",
+                    )
+                    checkpoint = self._record_outcome(outcome, now)
+                    outcomes.append(outcome)
+                    if checkpoint.pause is not None:
+                        return SessionOutcome(
+                            outcomes=tuple(outcomes), paused=True,
+                            pause_reason=checkpoint.pause.message,
+                        )
+                    continue
             except UpdatePausedError as error:
-                outcomes.append(self._make_outcome(
-                    index, task, "PAUSED", run=run, experience=experience,
-                    proposal_id=final_proposal.proposal_id, decisions=decisions,
-                    history_ids=history_ids, error=str(error),
-                ))
-                return SessionOutcome(
-                    outcomes=tuple(outcomes), paused=True, pause_reason=str(error),
+                return self._pause(
+                    index, task, "STATE_UNVERIFIABLE", str(error), run=run,
+                    experience=experience, proposal_id=final_proposal.proposal_id,
+                    decisions=decisions, history_ids=history_ids,
+                    budget=tracker.state, now=now,
                 )
             except Exception as error:
-                outcomes.append(self._make_outcome(
+                outcome = self._make_outcome(
                     index, task, "UPDATE_ERROR", run=run, experience=experience,
                     proposal_id=final_proposal.proposal_id, decisions=decisions,
-                    history_ids=history_ids, error=f"更新失败：{error}",
-                ))
+                    history_ids=history_ids, budget=tracker.state,
+                    error=f"更新失败：{error}",
+                )
+                checkpoint = self._record_outcome(outcome, now)
+                outcomes.append(outcome)
+                if checkpoint.pause is not None:
+                    return SessionOutcome(
+                        outcomes=tuple(outcomes), paused=True,
+                        pause_reason=checkpoint.pause.message,
+                    )
                 continue
-            outcomes.append(self._make_outcome(
+
+            self._append_stage(index, task, "UPDATE", evolution=record, now=now)
+            outcome = self._make_outcome(
                 index, task, record.status, run=run, experience=experience,
                 proposal_id=final_proposal.proposal_id, decisions=decisions,
-                history_ids=history_ids,
-            ))
+                history_ids=history_ids, budget=tracker.state,
+            )
+            checkpoint = self._record_outcome(outcome, now)
+            outcomes.append(outcome)
+            if checkpoint.pause is not None:
+                return SessionOutcome(
+                    outcomes=tuple(outcomes), paused=True,
+                    pause_reason=checkpoint.pause.message,
+                )
         return SessionOutcome(outcomes=tuple(outcomes))

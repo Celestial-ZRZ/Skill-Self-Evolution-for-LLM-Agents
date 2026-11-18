@@ -125,7 +125,7 @@ def _read_jsonl(path: Path, model: type[Model]) -> tuple[Model, ...]:
                     payload = json.loads(raw)
                     if not isinstance(payload, dict):
                         raise ValueError("record is not an object")
-                    records.append(model.model_validate(payload))
+                    records.append(model.model_validate_json(raw))
                 except (json.JSONDecodeError, ValidationError, ValueError) as error:
                     raise SessionStoreError(f"会话记录损坏：{path}:{number}") from error
     except OSError as error:
@@ -428,6 +428,28 @@ class SessionStore:
             raise SessionStoreError(f"event_id 已存在：{record.event_id}")
         _write_jsonl(self._updates_path, (*records, record))
         return self._updates_path
+
+    def read_records(self, filename: str, model: type[Model]) -> tuple[Model, ...]:
+        """读取会话目录下的通用 JSONL（outcomes/stages 等）。"""
+        if not re.fullmatch(r"[A-Za-z0-9._-]+", filename):
+            raise ValueError("filename 只能是安全的文件名")
+        if filename in {
+            _SESSION_FILE, _ACTIVE_FILE, _CHECKPOINT_FILE, _HISTORY_FILE,
+            _PROVENANCE_FILE, _UPDATES_FILE,
+        }:
+            raise ValueError("不能通过通用接口读取结构化会话文件")
+        path = self.session_dir / filename
+        if not path.exists():
+            return ()
+        return _read_jsonl(path, model)
+
+    def append_record(self, filename: str, record: BaseModel) -> Path:
+        if not isinstance(record, BaseModel):
+            raise TypeError(f"record 必须是 BaseModel，实际为 {type(record).__name__}")
+        records = self.read_records(filename, type(record))
+        path = self.session_dir / filename
+        _write_jsonl(path, (*records, record))
+        return path
 
     def stage_snapshot(self, snapshot: SkillSnapshot, meta: SnapshotMeta) -> Path:
         """在不可见的暂存目录写出完整快照与侧车，返回暂存路径。"""

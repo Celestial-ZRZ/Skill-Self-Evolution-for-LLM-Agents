@@ -2,11 +2,11 @@
 
 ## 1. 职责
 
-S6 会话目录的持久化：创建/打开独立会话，维护 Active 指针、检查点、历史索引与运行溯源侧车。
+S6 会话目录的持久化：创建/打开独立会话，维护 Active 指针、检查点、历史索引、运行溯源、预算/暂停状态与阶段记录。
 
 - 每个会话一个目录，互不共享可变状态；种子快照内容只读共享。
-- 所有 JSON/JSONL 写入使用临时文件 + `os.replace`；运行期假定单写者。
-- 跨进程互斥、PREPARE/COMMIT/RECOVER 与崩溃恢复由 T6.5/T6.7 继续实现；本模块当前在打开时做严格一致性校验，不一致即拒绝。
+- 所有 JSON/JSONL 写入使用临时文件 + `os.replace`；运行期假定单写者，跨进程写入由 fcntl 锁保护。
+- PREPARE/COMMIT/RECOVER、崩溃窗口判定与预算/暂停持久化由 `SkillUpdater`/`LearningSession` 调用本模块原语实现；本模块负责严格一致性与原子写。
 - 不修改 S5 `skills/seed-v1` 或历史快照；快照校验复用 `skillevo.skill_store.load_snapshot`。
 
 会话目录布局：
@@ -15,10 +15,12 @@ S6 会话目录的持久化：创建/打开独立会话，维护 Active 指针�
 <session_root>/<session_id>/
   session.json       库来源（seed/empty，human_seed 标记，种子 ID/digest/目录）
   active.json        当前 Active 指针（空库时快照字段为空）
-  checkpoint.json    任务序号、已处理任务实例、Active 摘要、pending_prepare
+  checkpoint.json    任务序号、已处理任务实例、Active 摘要、pending_prepare、task_budget、连续错误计数与 pause
   history.jsonl      已提交任务历史（HistoryEntry）
   provenance.jsonl   每任务运行溯源（RunProvenance）
   updates.jsonl      演化事件（EvolutionRecord）
+  outcomes.jsonl     每任务闭环结果（TaskOutcome）
+  stages.jsonl       Evidence/Proposal/Gate/修订/冲突/发布阶段记录（StageRecord）
   snapshots/<id>/    本会话不可变快照：manifest.json、skills.jsonl、s6_meta.json
   .session.lock      单写者 fcntl 锁文件
 ```
@@ -47,6 +49,8 @@ S6 会话目录的持久化：创建/打开独立会话，维护 Active 指针�
 | `write_checkpoint(checkpoint)` | `None` | 原子写入检查点（PREPARE 写 pending） |
 | `read_updates()` | `tuple[EvolutionRecord, ...]` | 读取演化事件并校验 event_id 唯一 |
 | `append_update(record)` | `Path` | 原子追加演化事件 |
+| `read_records(filename, model)` | `tuple[Model, ...]` | 读取并校验通用 JSONL 记录（如 outcomes/stages） |
+| `append_record(filename, record)` | `Path` | 原子追加通用 JSONL 记录 |
 | `stage_snapshot(snapshot, meta)` | `Path` | 在隐藏暂存目录写出完整快照与 `s6_meta.json` |
 | `publish_snapshot(staging, id, ...)` | `Path` | 原子发布不可变快照；同 update_id 内容幂等复用 |
 | `read_snapshot_meta(id)` | `SnapshotMeta` | 读取快照侧车 |
@@ -67,17 +71,21 @@ S6 会话目录的持久化：创建/打开独立会话，维护 Active 指针�
 | `SessionStore.read_history` | 读取历史索引 | `max_task_sequence: int \| None` | `tuple[HistoryEntry, ...]` | `ValueError`；`SessionStoreError` |
 | `SessionStore.append_history` | 追加历史 | `entry: HistoryEntry` | `SessionCheckpoint` | `TypeError`；`SessionStoreError` |
 | `SessionStore.write_provenance` | 追加运行溯源 | `provenance: RunProvenance` | `Path` | `TypeError`；`SessionStoreError` |
+| `SessionStore.read_records` | 读取通用 JSONL 并校验 | `filename: str`；`model: type[BaseModel]` | `tuple[Model, ...]` | `TypeError`；`SessionStoreError` |
+| `SessionStore.append_record` | 追加通用 JSONL 记录 | `filename: str`；`record: BaseModel` | `Path` | `TypeError`；`SessionStoreError` |
 | `SessionStoreError` | 会话存储异常 | — | — | — |
 
 创建会话时按“先历史/溯源、后元数据/指针/检查点”的顺序写入；打开时校验：
 
 1. 三个会话文件的 `session_id` 一致；
-2. `active.json` 与 `checkpoint.json` 的 Active 字段一致；
+2. `active.json` 与 `checkpoint.json` 的 Active 字段一致；唯一例外是 `SkillUpdater` 崩溃窗口：`active.json` 已前进且 checkpoint 的 `pending_prepare` 与其完全匹配，此时允许打开并由 RECOVER 收尾；
 3. Active 快照的 ID 与 digest 和指针一致；
 4. 历史序号严格递增，且与检查点的最大序号、`next_task_sequence`、已处理任务实例集合一致；
 5. 溯源记录的 `experience_id`/`run_id` 唯一。
 
-当前 `append_history` 要求 `entry.task_sequence == checkpoint.next_task_sequence`；历史检查点的自动修复仍留给 T6.7。快照的 PREPARE/COMMIT/RECOVER 状态判定由 `SkillUpdater` 负责；本模块只提供原子原语。
+当前 `append_history` 要求 `entry.task_sequence == checkpoint.next_task_sequence`；本模块不自动修复历史检查点，不一致即拒绝。快照的 PREPARE/COMMIT/RECOVER 状态判定由 `SkillUpdater` 负责；本模块只提供原子原语。
+
+`read_records`/`append_record` 用于 `outcomes.jsonl` 与 `stages.jsonl` 等通用记录：读取时逐行按给定模型做 JSON 模式校验（支持 UUID/时间字符串），空文件返回空元组；追加时要求记录类型匹配并复用原子写。它们不替代 `read_updates` 对更新事件 `event_id` 唯一性的专用校验。
 
 快照发布先写完整暂存目录，再 `os.replace` 为最终目录，并对父目录 `fsync`；已存在同 `update_id` 且摘要一致的快照视为幂等复用。`commit_active` 的 active 写入是逻辑提交点，checkpoint 紧随其后；两者之间的崩溃由 `SkillUpdater.recover` 判定。`session_lock` 依赖 POSIX `fcntl`，Windows 宿主机需在 WSL/Linux 运行。
 

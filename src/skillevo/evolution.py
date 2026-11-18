@@ -30,6 +30,8 @@ __all__ = [
     "L2Review",
     "Observation",
     "ObservationKind",
+    "PauseCode",
+    "PauseState",
     "PendingPrepare",
     "ProposalOperation",
     "RunProvenance",
@@ -38,6 +40,7 @@ __all__ = [
     "SkillDraft",
     "SkillUpdateProposal",
     "SnapshotMeta",
+    "TaskBudgetState",
 ]
 
 EVOLUTION_SCHEMA_VERSION = "1.0"
@@ -56,6 +59,10 @@ L1Status = Literal["VERIFIED", "CONTRADICTED", "UNVERIFIED"]
 L2Status = Literal["PASS", "PARTIAL", "FAIL"]
 GateDecision = Literal["ACCEPT", "REQUEST_REVISION", "REJECT", "UNCHANGED"]
 EvolutionStatus = Literal["UPDATED", "UNCHANGED", "REJECTED", "UPDATE_ERROR", "CONFLICTED", "RUN_ERROR"]
+PauseCode = Literal[
+    "BUDGET_EXHAUSTED", "UPDATE_ERROR_CIRCUIT", "RUN_ERROR_CIRCUIT",
+    "STATE_UNVERIFIABLE", "CONFIG_ERROR", "CONFLICT",
+]
 
 
 class InjectedSkill(BaseModel):
@@ -501,6 +508,31 @@ class ActivePointer(BaseModel):
         return self
 
 
+class TaskBudgetState(BaseModel):
+    """当前学习任务的更新请求累计计数；跨重启持久化，不因恢复而重置。"""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    task_index: int = Field(ge=0, strict=True)
+    task_sequence: int = Field(ge=0, strict=True)
+    task_instance_id: str = Field(min_length=1)
+    llm_request_attempts: int = Field(default=0, ge=0, strict=True)
+    technical_retries: int = Field(default=0, ge=0, strict=True)
+    format_repairs: int = Field(default=0, ge=0, strict=True)
+    quality_revisions: int = Field(default=0, ge=0, strict=True)
+    conflict_regenerations: int = Field(default=0, ge=0, strict=True)
+
+
+class PauseState(BaseModel):
+    """需要人工核验的暂停状态；恢复必须显式确认。"""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    code: PauseCode
+    message: str = Field(min_length=1)
+    paused_at: AwareDatetime
+
+
 class PendingPrepare(BaseModel):
     """PREPARE 写入的提交意图；Prepared 不等于 Active。"""
 
@@ -527,6 +559,10 @@ class SessionCheckpoint(BaseModel):
     last_processed_task_sequence: int = Field(default=-1, ge=-1, strict=True)
     processed_task_instance_ids: tuple[str, ...] = ()
     pending_prepare: PendingPrepare | None = None
+    task_budget: TaskBudgetState | None = None
+    consecutive_update_errors: int = Field(default=0, ge=0, strict=True)
+    consecutive_run_errors: int = Field(default=0, ge=0, strict=True)
+    pause: PauseState | None = None
     updated_at: AwareDatetime
 
     @field_validator("processed_task_instance_ids")

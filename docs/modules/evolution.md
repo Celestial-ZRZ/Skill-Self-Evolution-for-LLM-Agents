@@ -2,7 +2,7 @@
 
 ## 1. 职责
 
-S6 演化的纯数据契约：会话元数据、独立 Active 指针、会话检查点、历史索引条目与运行溯源侧车。
+S6 演化的纯数据契约：会话元数据、独立 Active 指针、会话检查点、历史索引条目、运行溯源侧车，以及每任务持久预算与暂停状态。
 
 - 只依赖 pydantic 与 S4/S5 的纯数据契约；不做持久化、不调用模型、不读取环境。
 - 所有模型 `frozen=True`、`extra="forbid"`；学习相关记录只接受 `dataset_split="train"`。
@@ -19,7 +19,7 @@ S6 演化的纯数据契约：会话元数据、独立 Active 指针、会话检
 | `RunProvenance` | `session_id`、`experience_id`、`run_id`、`task_instance_id`、`dataset_split`、`base_snapshot_id`、`base_snapshot_digest`、`injected_skills`、`context_source`、`created_at` | 每任务的侧车溯源；只接受 train |
 | `SessionMetadata` | `library_mode`（`seed`/`empty`）、`origin`（`human_seed`/`empty`）、种子快照 ID/digest/目录、`created_at` | 创建时固定库来源；种子内容只读共享 |
 | `ActivePointer` | `snapshot_id`、`snapshot_digest`、`snapshot_dir`、`update_id`、父快照 ID/digest、`committed_at` | 每会话独立；空库时三个快照字段均为空 |
-| `SessionCheckpoint` | `active_snapshot_id/digest`、`next_task_sequence`、`last_processed_task_sequence`、`processed_task_instance_ids`、`updated_at` | 任务序号单调递增；已处理实例去重后排序 |
+| `SessionCheckpoint` | `active_snapshot_id/digest`、`next_task_sequence`、`last_processed_task_sequence`、`processed_task_instance_ids`、`pending_prepare`、`task_budget`、`consecutive_update_errors`、`consecutive_run_errors`、`pause`、`updated_at` | 任务序号单调递增；已处理实例去重后排序；持久保存预算、熔断计数与暂停状态 |
 | `HistoryEntry` | `task_sequence`、`task_instance_id`、`run_id`、`experience_id`、`task_text`、`task_type`、`dataset_split`、`success`、`termination_reason`、`step_count`、`base_snapshot_id/digest`、`injected_skills`、`committed_at` | 会话历史索引；保留运行当时的快照与注入版本 |
 | `SkillDraft` | `skill_id`、名称、描述、适用条件、步骤、陷阱、关键词、任务类型、`source_experience_ids` | Generator 草稿；不含正式 `version`/`status` |
 | `Observation` | `claim_id`、`kind`（`task_result`/`action_occurred`/`environment_feedback`/`task_requirement`/`skill_reference`）、`source_ids`、`text`、`data` | 可定位的原始事实声明；`data` 存放 L1 可核验的结构化字段 |
@@ -35,6 +35,8 @@ S6 演化的纯数据契约：会话元数据、独立 Active 指针、会话检
 | `PendingPrepare` | `update_id`、`proposal_id`、`snapshot_id`、`snapshot_digest`、`prepared_at` | PREPARE 后的提交意图；Prepared 不等于 Active |
 | `SnapshotMeta` | `snapshot_id`、父快照 ID/digest、`update_id`、`proposal_id`、`gate_result_id`、`operation`、`prepared_at` | S6 快照目录的侧车；S5 `load_snapshot` 忽略该文件 |
 | `EvolutionRecord` | `event_id`、`update_id`、`proposal_id`、`gate_result_id`、`decision`、`operation`、from/to 快照、`status`、`error`、`created_at` | 每次更新事件；UPDATED 必须有 to，错误状态必须有 error |
+| `TaskBudgetState` | `task_index`、`task_sequence`、`task_instance_id`、`llm_request_attempts`、`technical_retries`、`format_repairs`、`quality_revisions`、`conflict_regenerations` | 当前学习任务的累计请求计数；跨重启持久化，恢复不重置 |
+| `PauseState` | `code`、`message`、`paused_at` | 需人工核验的暂停；只有显式 `resume` 才清除 |
 
 约束：
 
@@ -49,6 +51,10 @@ S6 演化的纯数据契约：会话元数据、独立 Active 指针、会话检
 - `L2Dimension` 的 `PASS` 不得带 issues，`PARTIAL`/`FAIL` 至少一条 issue；`PASS` 只表示质量评审通过，不证明未来成功率。
 - `GateResult` 的 `decision` 与 `technical_error` 恰好一个存在；Naive 不运行 L1/L2 且没有质量修订；Gated 的 `ACCEPT`/`REQUEST_REVISION` 必须记录 L1 与 L2；P1 的 `revision_attempt=1` 且 `revision_of` 指向 P0。
 - `SessionCheckpoint.pending_prepare` 表示已 PREPARE、未 COMMIT 的更新；RECOVER 前不得把它当作 Active。
+- `SessionCheckpoint.task_budget` 表示当前未完成学习任务的持久计数；重启后存在未完成计数时默认按 `STATE_UNVERIFIABLE` 暂停，需人工 `resume` 并显式决定是否放弃该任务。
+- `SessionCheckpoint.pause` 非空时闭环不得继续执行；`resume` 是唯一清除入口，同时清零连续错误计数。
+- 连续计数只在 `UPDATE_ERROR`/`CONFLICTED` 与 `RUN_ERROR` 分支递增，并在 `UPDATED`/`UNCHANGED`/`REJECTED` 时清零；连续阈值由 `BudgetSettings` 决定。
+- `TaskBudgetState` 的各计数非负且为整数；`task_instance_id` 对应当前任务，所有更新相关请求在发起前先持久化计数。
 - `SnapshotMeta` 记录父快照链和稳定 `update_id`；快照目录不可变，COMMIT 只切换 Active 指针。
 - `EvolutionRecord` 的 `UPDATED` 必须记录 to 快照；非 `UPDATED` 不带 to；`UPDATE_ERROR`/`CONFLICTED`/`RUN_ERROR` 必须记录 `error`；同一 `update_id` 可有多个事件，但 `event_id` 唯一。
 
@@ -81,6 +87,9 @@ S6 演化的纯数据契约：会话元数据、独立 Active 指针、会话检
 | `SnapshotMeta` | 快照侧车 | 见上表 | `SnapshotMeta` | `pydantic.ValidationError` |
 | `EvolutionStatus` | 演化事件状态枚举 | — | `UPDATED`/`UNCHANGED`/`REJECTED`/`UPDATE_ERROR`/`CONFLICTED`/`RUN_ERROR` | — |
 | `EvolutionRecord` | 演化事件记录 | 见上表 | `EvolutionRecord` | `pydantic.ValidationError` |
+| `TaskBudgetState` | 每任务持久请求计数 | 见上表 | `TaskBudgetState` | `pydantic.ValidationError` |
+| `PauseCode` | 暂停原因枚举 | — | `BUDGET_EXHAUSTED`/`UPDATE_ERROR_CIRCUIT`/`RUN_ERROR_CIRCUIT`/`STATE_UNVERIFIABLE`/`CONFIG_ERROR`/`CONFLICT` | — |
+| `PauseState` | 人工核验暂停状态 | 见上表 | `PauseState` | `pydantic.ValidationError` |
 
 ## 4. 最小可运行示例
 
