@@ -1,6 +1,6 @@
 # S6 Codex 交接与开工检查清单（仅文档）
 
-> **TASK 004 保持 In Progress；T6.0 G1 于 2026-11-18 通过，T6.1–T6.7 已完成，T6.8 未开始。** 主负责人仍为李子坤。实施分支 `feat/s6-skill-evolution` 从 `main@39d93ae` 建立；T6.0 审计见 [T6.0 记录](reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md)，G1 结论见 [G1 清单](reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md)。真实 API 尚未授权，不沿用 S4 许可。唯一正式任务是 [`TASKS/004-S6-SKILL-EVOLUTION.md`](TASKS/004-S6-SKILL-EVOLUTION.md)，准入依据见 [发布记录](reviews/S6-DOCS-PUBLISH-2026-11-16.md)。
+> **TASK 004 保持 In Progress；T6.0 G1 于 2026-11-18 通过，T6.1–T6.7 已完成，T6.8 离线验收材料完成（人工审查/PR 待办）。** 主负责人仍为李子坤。实施分支 `feat/s6-skill-evolution` 从 `main@39d93ae` 建立；T6.0 审计见 [T6.0 记录](reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md)，G1 结论见 [G1 清单](reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md)。真实 API 尚未授权，不沿用 S4 许可。唯一正式任务是 [`TASKS/004-S6-SKILL-EVOLUTION.md`](TASKS/004-S6-SKILL-EVOLUTION.md)，准入依据见 [发布记录](reviews/S6-DOCS-PUBLISH-2026-11-16.md)。
 
 ## 阅读次序
 
@@ -34,7 +34,7 @@
 | 5 | T6.6–T6.7 编排/恢复 | 连续任务、12 次硬预算、分类熔断、检查点 |
 | 6 | T6.8 离线验收 | Golden Cases 的离线流程断言、校准模板、故障注入、完整闭环、真实 API 0 |
 
-迭代 0（T6.0）、1（T6.1–T6.2）、2（T6.3）、3（T6.4）、4（T6.5）与 5（T6.6–T6.7）已于 2026-11-18 完成；后续 T6.8 做离线验收与阶段 PR。
+迭代 0（T6.0）、1（T6.1–T6.2）、2（T6.3）、3（T6.4）、4（T6.5）、5（T6.6–T6.7）已于 2026-11-18 完成；迭代 6（T6.8）已完成离线验收材料、257 项回归、Golden Cases 审查表与真实 Reviewer 校准模板，人工逐条确认和阶段 PR 待完成。
 
 ## 完成一项子任务时必须记录
 
