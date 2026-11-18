@@ -63,7 +63,7 @@
 - 确定性执行 ADD、REVISE、RETIRE、NO_CHANGE、原子 REVISE+RETIRE；新快照 ID 稳定映射自 `update_id`，每个快照写 `manifest.json`、`skills.jsonl` 与 `s6_meta.json` 父链。
 - PREPARE 在隐藏暂存目录写完整快照并原子发布，只写 `pending_prepare`；COMMIT 在 fcntl 单写者锁内复核基线、pending 和侧车摘要，先写 `active.json` 再写 checkpoint 与 `updates.jsonl`；RECOVER 区分 COMMITTED/PREPARED/ORPHANED/PAUSED，不自动激活孤立 Prepared。
 - 已提交 `update_id` 的重复 prepare/commit 幂等；基线冲突抛 `UpdateConflictError`，不静默覆盖；快照摘要被篡改时暂停。
-- 过期提案重生成编排与持久计数按计划留到 T6.6/T6.7；本次先提供冲突检测和稳定身份。
+- 过期提案重生成编排与持久计数统一留到 T6.7；本次先提供冲突检测和稳定身份。
 - 测试：WSL Ubuntu 22.04 + Python 3.11.18，`PYTHONPATH=src ALFWORLD_DATA="$PWD/data/alfworld" python -m unittest discover -s tests` → **239 项通过、无失败/跳过，104.206s**。新增 T6.5 15 项；S4/S5 与 T6.1–T6.4 保持通过。真实 DeepSeek API 请求 0。
 - 本次未修改 S4/S5 源码、未调用真实模型、未创建 PR。Commit Hash：`0183642`。
 

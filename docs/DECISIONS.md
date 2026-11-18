@@ -203,7 +203,7 @@
   - 每个新快照写 `manifest.json` + `skills.jsonl` + `s6_meta.json`；侧车记录父快照 ID/digest、update/proposal/gate 与操作。S5 `load_snapshot` 忽略侧车，仍可读取。
   - PREPARE 在隐藏暂存目录写完整快照后原子发布，并写 `checkpoint.pending_prepare`；Active 不变。COMMIT 在 fcntl 单写者锁内复核 Active 基线、pending 与侧车摘要，先原子写 `active.json`（逻辑提交点），再写 checkpoint 与 `updates.jsonl`。
   - 已提交 `update_id` 的重复 commit/prepare 幂等；基线被其他更新改变时抛 `UpdateConflictError`，不静默覆盖；孤立 Prepared 不自动激活；摘要/侧车不可核验时 `RecoverStatus=PAUSED`。
-  - 过期提案的重生成编排与持久计数分别留 T6.6/T6.7；T6.5 先提供冲突检测与一次重生成所需的稳定身份。
+  - 过期提案的重生成编排与持久计数统一留 T6.7；T6.5 先提供冲突检测与一次重生成所需的稳定身份。
 - **备选**：就地修改旧快照（否决，破坏历史）；覆盖已有快照目录（否决，破坏不可变性与幂等）；RECOVER 自动激活 Prepared（否决，可能发布未完成更新）；无锁写入（否决，并发会覆盖）。
 - **理由**：把快照内容、提交意图与 Active 指针分层，使崩溃窗口可以通过 active/meta/updates 的交叉核验判定，而不是猜测。
 - **影响**：T6.5 核心完成；T6.6 多任务编排、T6.7 预算/检查点/熔断继续。

@@ -94,7 +94,7 @@
 - [x] 实现任务边界的 PREPARE / COMMIT / RECOVER：完整不可变快照及提交意图、Manifest/digest 校验、父快照链和稳定 update_id。
 - [x] 单写者/跨进程互斥，复核 base_snapshot_id/digest 和目标版本后原子切换会话 Active 指针，禁止静默覆盖。
 - [x] 已经提交的 update_id 不重复发布；孤立 Prepared 快照不激活；状态无法核验立即暂停。
-- [ ] 过期提案最多重新生成一次并重审，修订/调用计数不得重置。（冲突检测已在 T6.5 完成；重生成编排与持久计数分别在 T6.6/T6.7 完成）
+- [ ] 过期提案最多重新生成一次并重审，修订/调用计数不得重置。（冲突检测已在 T6.5 完成；重生成编排与持久计数统一在 T6.7 完成）
 - **交付：** 原子合并回滚、并发冲突、崩溃窗口、幂等提交和历史完整性测试。
 
 ### T6.6 — 学习任务编排与闭环
@@ -152,7 +152,7 @@
 
 **2026-11-18 T6.4 完成**：实现 L1 五种有限事实核验、L2 五维独立评审、`GateResult`/`GateTechnicalError`、确定性 ACCEPT/REQUEST_REVISION/REJECT/UNCHANGED 决策表、Naive 跳过 L1/L2、一次修订 P1 与证据集不可扩大；新增 [Golden Cases 离线映射](../reviews/S6-T6.4-GOLDEN-CASES-2026-11-18.md)。测试与提交记录见 [PROGRESS](../PROGRESS.md)。
 
-**2026-11-18 T6.5 核心完成**：新增 `SkillUpdater`、`PreparedUpdate`、`RecoverResult`、`EvolutionRecord`、`SnapshotMeta`、`PendingPrepare`；实现 ADD/REVISE/RETIRE/NO_CHANGE/REVISE_RETIRE、不可变会话快照、`s6_meta.json` 父链、稳定 `update_id`、PREPARE/COMMIT/RECOVER、fcntl 单写者锁、幂等提交、冲突检测、崩溃窗口与孤立 Prepared 判定。过期提案重生成编排与持久计数分别留 T6.6/T6.7。
+**2026-11-18 T6.5 核心完成**：新增 `SkillUpdater`、`PreparedUpdate`、`RecoverResult`、`EvolutionRecord`、`SnapshotMeta`、`PendingPrepare`；实现 ADD/REVISE/RETIRE/NO_CHANGE/REVISE_RETIRE、不可变会话快照、`s6_meta.json` 父链、稳定 `update_id`、PREPARE/COMMIT/RECOVER、fcntl 单写者锁、幂等提交、冲突检测、崩溃窗口与孤立 Prepared 判定。过期提案重生成编排与持久计数统一留 T6.7。
 
 **2026-11-18 T6.6 完成**：新增 `LearningSession`、`TaskOutcome`、`SessionOutcome`；按固定任务顺序冻结 Active、运行、生成 Experience/Provenance/History、Top-5 检索、Proposal、Gate、Updater，并在下一任务使用已提交 Active。技术失败（model_error/environment_error/interrupted）跳过学习；step_limit 等真实失败仍形成经验。Naive/Gated 共用生命周期，Gated 仅多 L1/L2；多任务 Mock 闭环覆盖 ADD/REVISE/RETIRE/NO_CHANGE 与退役后不再注入。
 
