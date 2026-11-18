@@ -53,7 +53,7 @@
 - 新增 [真实 Reviewer 校准记录模板](S6_REVIEWER_CALIBRATION.md#6-真实-reviewer-校准记录模板未执行)：定义运行元数据、单案例结果、误接受/误拒绝/修订效果指标与结论边界；未执行真实调用。
 - 覆盖验证：完整多任务闭环、五种逻辑更新、主动 NO_CHANGE、退役后不注入、不可变快照、超时/非法 JSON/冲突/中断/熔断、幂等恢复与崩溃窗口；S6 模块测试 117 项。
 - 真实 API 调用 0：`DEEPSEEK_API_KEY` 未设置，`configs/s6-mock.yaml` 为 `allow_paid_api: false`，S6 测试全部使用 Mock/Recording 客户端；未做网络隔离容器复跑（当前 shell 无 `docker`）。
-- **未完成**：Golden Cases 人工逐条确认、阶段 PR 的推送/创建。T6.8 保持 In Progress，S6 不标记验收完成。Commit Hash：待回填。
+- **未完成**：Golden Cases 人工逐条确认、阶段 PR 的推送/创建。T6.8 保持 In Progress，S6 不标记验收完成。Commit Hash：`62b7494`。
 
 ## 2026-11-18 — S6 T6.7 持久预算、熔断、暂停恢复与冲突重生成
 
