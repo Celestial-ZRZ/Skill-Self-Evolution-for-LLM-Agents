@@ -55,7 +55,7 @@
 - 已提交 `update_id` 的重复 prepare/commit 幂等；基线冲突抛 `UpdateConflictError`，不静默覆盖；快照摘要被篡改时暂停。
 - 过期提案重生成编排与持久计数按计划留到 T6.6/T6.7；本次先提供冲突检测和稳定身份。
 - 测试：WSL Ubuntu 22.04 + Python 3.11.18，`PYTHONPATH=src ALFWORLD_DATA="$PWD/data/alfworld" python -m unittest discover -s tests` → **239 项通过、无失败/跳过，104.206s**。新增 T6.5 15 项；S4/S5 与 T6.1–T6.4 保持通过。真实 DeepSeek API 请求 0。
-- 本次未修改 S4/S5 源码、未调用真实模型、未创建 PR。Commit Hash 待提交后回填。
+- 本次未修改 S4/S5 源码、未调用真实模型、未创建 PR。Commit Hash：`0183642`。
 
 ## 2026-11-18 — S6 T6.4 Quality Gate 与一次修订
 
