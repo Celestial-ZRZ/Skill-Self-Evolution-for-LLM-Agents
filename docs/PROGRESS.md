@@ -4,7 +4,7 @@
 
 ## 当前阶段
 
-- 阶段：S0 至 S5 已验收，S5 已通过 PR #1 合并 main；2026-11-16 已核实合并提交 `0d8d50c`，并合并 S6 文档 PR #2（`39d93ae`）。S6 TASK 004 保持 **In Progress**；T6.0 G1 审查已于 2026-11-18 通过，T6.1–T6.4 已实现并通过离线测试，T6.5 核心更新器已完成，T6.6–T6.8 未开始；S6 尚未验收，真实 API 未授权。
+- 阶段：S0 至 S5 已验收，S5 已通过 PR #1 合并 main；2026-11-16 已核实合并提交 `0d8d50c`，并合并 S6 文档 PR #2（`39d93ae`）。S6 TASK 004 保持 **In Progress**；T6.0 G1 审查已于 2026-11-18 通过，T6.1–T6.6 已实现并通过离线测试（T6.5 核心），T6.7–T6.8 未开始；S6 尚未验收，真实 API 未授权。
 - 仓库根目录：以当前开发者本地 Git clone 为准；无固定绝对路径。
 - 当前 `main` / `origin/main` 为 `39d93ae`（S6 文档 PR #2 合并提交）；S6 实施分支 `feat/s6-skill-evolution` 为本地分支，尚未推送。PR #2 之前的文档基线为 `0d8d50c`，包含 S5 修复 `bfe27af`、复验文档 `b8a98ee` 和审核推送记录 `35825ff`。
 - Docker Desktop 与 WSL：Docker Desktop 4.98.0 已运行，WSL2 Linux 容器验证通过。
@@ -13,7 +13,7 @@
 - Agent Loop：S4 的 T4.1–T4.4 已通过离线测试和真实模型验证，负责人于 2026-11-06 确认验收通过，随后批准 Done、直接合并与推送。合并后 33 项离线测试通过。
 - DeepSeek API：`deepseek-flash` 已在现有训练关卡执行两轮，分别为两步限步、七步成功，共 9 次请求。
 - TASK 002 已获项目负责人批准。2026-11-06 进一步授权 S4 按需要进行真实 API 调用，无需逐次请示，实际用量逐次记录。
-- 任务管理：S4 赵睿哲、S5 蒋豪、S6 李子坤。TASK 004 已进入 In Progress；T6.0 G1 通过，T6.1–T6.4 完成，T6.5 核心完成，T6.6–T6.8 未开始；真实 API 另行授权，后续阶段仍按 ROADMAP 管理。
+- 任务管理：S4 赵睿哲、S5 蒋豪、S6 李子坤。TASK 004 已进入 In Progress；T6.0 G1 通过，T6.1–T6.6 完成（T6.5 核心），T6.7–T6.8 未开始；真实 API 另行授权，后续阶段仍按 ROADMAP 管理。
 
 ## 已确定的方案（不是开发完成项）
 
@@ -25,7 +25,7 @@
 - [x] 统一项目路径可移植性要求。
 - [x] 确定团队采用阶段负责人制、TASK 集中管理、阶段末 PR 审查；见 `DECISIONS.md` D011–D013。
 - [x] 确定 S4–S5 数据契约方向。S4 已合并；S5 的 Experience、Skill、静态快照、检索和证据归档已实现，历史审查问题见下。
-- [x] 确定 S6 新版机制：历史 Experience Top-5、保守增量 Proposal、L0/L1/L2 证据质量门控、一次修订、原子快照发布及分级容错。**设计已批准，TASK 004 In Progress；T6.0 G1 通过，T6.1–T6.4 已实现，T6.5 核心更新器已完成；T6.6+ 未开始；真实 API 另行授权**。
+- [x] 确定 S6 新版机制：历史 Experience Top-5、保守增量 Proposal、L0/L1/L2 证据质量门控、一次修订、原子快照发布及分级容错。**设计已批准，TASK 004 In Progress；T6.0 G1 通过，T6.1–T6.6 已实现（T6.5 核心）；T6.7+ 未开始；真实 API 另行授权**。
 
 ## 阶段清单
 
@@ -35,7 +35,7 @@
 - [x] S3：安装并实测 ALFWorld Text-only 环境。
 - [x] S4：负责人验收通过，已合并 main，TASK 002 Done（赵睿哲）。
 - [x] S5：Experience / Skill Library / 静态 Skill（TASK 003 Done，PR #1 已合并 main，合并提交 `0d8d50c`；蒋豪）。
-- [ ] S6：动态 Skill 演化与混合质量门控（TASK 004 In Progress；T6.0 G1 通过、T6.1–T6.4 完成、T6.5 核心完成，T6.6–T6.8 未开始；李子坤）。
+- [ ] S6：动态 Skill 演化与混合质量门控（TASK 004 In Progress；T6.0 G1 通过、T6.1–T6.6 完成（T6.5 核心），T6.7–T6.8 未开始；李子坤）。
 - [ ] S7：三组基础实验 + 至少一项可控变量对比实验（仅在 ROADMAP 保留目标）。
 - [ ] S8：报告、演示、引用与提交材料（仅在 ROADMAP 保留目标）。
 
@@ -46,6 +46,16 @@
 - 每个阶段原则上使用一个主要短期分支和一个最终 PR；阶段内可有多个本地 Commit。
 - S4 本次按负责人明确指示直接合并到 main 并标记 Done，个案记录见 D013 与 TASK 002 第 8 节。
 - S0–S3 的原始验证记录与 Commit Hash 保留如下；其完成不因为本次协作规范调整而重新开始。
+
+## 2026-11-18 — S6 T6.6 固定顺序多任务闭环
+
+- 新增 `LearningSession`、`TaskOutcome`、`SessionOutcome`；按传入任务顺序执行，每个任务开始时冻结当前 Active，动态上下文只注入该快照的 active Skill。
+- 每任务闭环：`run_logged_task` → Experience/Provenance/HistoryEntry → Top-5 检索 → Proposal → L0/Gate（Gated 加 L1/L2）→ 最多一次质量修订 → Updater 提交 → 下一任务读取新 Active。
+- 技术失败（`model_error`/`environment_error`/`interrupted`）不形成学习经验、不推进学习序号；`step_limit` 等真实任务失败仍形成经验。
+- Naive 与 Gated 共用运行、检索、生成、L0、更新和发布生命周期；Gated 仅额外调用 L1/L2。
+- 多任务 Mock 闭环覆盖 ADD → REVISE → RETIRE → NO_CHANGE，验证新 Skill 在后续任务注入、退役后不再注入、历史 Top-5 使用已提交序号。
+- 测试：WSL Ubuntu 22.04 + Python 3.11.18，`PYTHONPATH=src ALFWORLD_DATA="$PWD/data/alfworld" python -m unittest discover -s tests` → **243 项通过、无失败/跳过，133.927s**。新增 T6.6 4 项；S4/S5 与 T6.1–T6.5 保持通过。真实 DeepSeek API 请求 0。
+- 冲突重生成编排、持久预算/检查点与熔断留 T6.7；本次未修改 S4/S5 源码、未调用真实模型、未创建 PR。Commit Hash 待提交后回填。
 
 ## 2026-11-18 — S6 T6.5 核心更新器与原子快照提交
 

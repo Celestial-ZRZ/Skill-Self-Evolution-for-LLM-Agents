@@ -11,6 +11,7 @@ S6 演化服务入口：读取离线配置、生成单份 `SkillUpdateProposal`�
 - L0 只校验结构、来源、目标/版本、快照和退役最低实例数；L1 做有限事实核验；L2 做五维语义评审；最终决策由代码计算。
 - 每条逻辑提案最多一次质量修订；P1 不得扩大证据集，需重新执行完整 L0/L1/L2。
 - `SkillUpdater` 确定性执行 ADD/REVISE/RETIRE/NO_CHANGE/REVISE+RETIRE；PREPARE 写入不可变快照与 `PendingPrepare`，COMMIT 在单写者锁内复核基线后原子切换 Active；RECOVER 不自动激活孤立 Prepared。
+- `LearningSession` 按固定任务顺序执行：任务开始时冻结 Active → 运行动作循环 → 生成 Experience/Provenance/历史 → 检索 Top-5 → 生成/评审/修订 → Updater 提交 → 下一任务读取新 Active。技术失败（model_error/environment_error/interrupted）不进入学习证据；NO_CHANGE 仍记录 UNCHANGED，不创建快照。
 
 ## 2. 数据结构
 
@@ -53,6 +54,14 @@ SkillUpdater：
 - `RecoverResult.status`：`ACTIVE_ONLY`/`PREPARED`/`COMMITTED`/`ORPHANED`/`PAUSED`；孤立 Prepared 不自动激活，摘要/侧车无法核验时暂停。
 - 所有 prepare/commit/recover 写入在 `fcntl` 非阻塞单写者锁内；Windows 宿主机需在 WSL/Linux 运行。
 
+LearningSession：
+- `tasks` 按传入顺序执行，不重排；每个任务开始前从 `Active` 读取冻结快照，动态上下文只注入该快照的 active Skill。
+- 任务运行使用 `run_logged_task`，Experience/Provenance/HistoryEntry 写入会话；历史检索只读已提交序号。
+- Naive/Gated 共用同一运行、检索、生成、L0、Updater 生命周期；Gated 仅额外调用 L1/L2。
+- `TaskStatus`：`UPDATED`/`UNCHANGED`/`REJECTED`/`RUN_ERROR`/`UPDATE_ERROR`/`CONFLICTED`/`PAUSED`。
+- Gate 技术故障记 `UPDATE_ERROR`；更新冲突记 `CONFLICTED` 并停止后续更新（重生成编排留 T6.7）；状态无法核验时返回 `paused=True`。
+- `SessionOutcome.outcomes` 保留每个任务的 run/experience/proposal/gate 决策、注入 Skill、历史任务实例与 Active 快照。
+
 ## 3. 接口
 
 | 名字 | 作用 | 参数 | 返回 | 异常 |
@@ -60,12 +69,16 @@ SkillUpdater：
 | `PROPOSAL_PROMPT_VERSION` | 默认 Proposal Prompt 版本 | — | `"s6-proposal-json-v1"` | — |
 | `REVIEWER_PROMPT_VERSION` | 默认 Reviewer Prompt 版本 | — | `"s6-review-v1"` | — |
 | `BudgetSettings` | 预算与熔断阈值 | `**fields` | `BudgetSettings` | `pydantic.ValidationError` |
+| `LearningSession` | 固定顺序多任务学习闭环 | `store`；`environment`；`action_client`；`generator_client`；`tasks`；`settings`；`output_dir`；`reviewer_client` | 实例 | `TypeError`；`ValueError` |
 | `ProposalBudget` | 单次生成尝试上限 | `max_attempts`；`technical_retries`；`format_repairs` | `ProposalBudget` | `pydantic.ValidationError` |
 | `ProposalContext` | Generator 只读上下文 | `session_id`；`current_run`；`current_experience`；`history`；`snapshot` | `ProposalContext` | `pydantic.ValidationError` |
 | `PreparedUpdate` | PREPARE 返回的待提交快照 | `update_id`；`proposal_id`；`gate_result_id`；`operation`；父/新快照字段；`created_at` | `PreparedUpdate` | `pydantic.ValidationError` |
 | `ProposalGenerationError` | 生成失败诊断 | `message`；`code`；`attempts`；`last_error` | 异常实例 | — |
 | `RecoverResult` | RECOVER 判定结果 | `status`；`active`；`checkpoint`；`record`；`orphaned_snapshot_ids` | `RecoverResult` | `pydantic.ValidationError` |
 | `RecoverStatus` | RECOVER 状态枚举 | — | `ACTIVE_ONLY`/`PREPARED`/`COMMITTED`/`ORPHANED`/`PAUSED` | — |
+| `SessionOutcome` | 多任务闭环总结果 | `outcomes`；`paused`；`pause_reason` | `SessionOutcome` | `pydantic.ValidationError` |
+| `TaskOutcome` | 单任务闭环结果 | `task_index`；`task_id`；`status`；run/experience/proposal/gate/注入/历史快照字段 | `TaskOutcome` | `pydantic.ValidationError` |
+| `TaskStatus` | 单任务状态枚举 | — | `UPDATED`/`UNCHANGED`/`REJECTED`/`RUN_ERROR`/`UPDATE_ERROR`/`CONFLICTED`/`PAUSED` | — |
 | `ReviewerError` | Reviewer 失败诊断 | `message`；`code`；`last_error` | 异常实例 | — |
 | `RoleSettings` | Generator/Reviewer 角色配置 | `provider`；`model_id`；`prompt_version` | `RoleSettings` | `pydantic.ValidationError` |
 | `S6Settings` | 离线配置模型 | `**fields` | `S6Settings` | `pydantic.ValidationError` |
@@ -83,6 +96,7 @@ SkillUpdater：
 | `SkillUpdater.commit` | 复核基线并切换 Active | `prepared`；`created_at` | `EvolutionRecord` | `TypeError`；`UpdateConflictError`；`UpdatePausedError` |
 | `SkillUpdater.apply` | 按 Gate 决策记录或执行更新 | `proposal`；`gate_result`；`created_at` | `EvolutionRecord` | `TypeError`；`ValueError`；`UpdateConflictError`；`UpdatePausedError` |
 | `SkillUpdater.recover` | 判定提交状态，不自动激活孤立 Prepared | `created_at` | `RecoverResult` | `TypeError` |
+| `LearningSession.run` | 按固定顺序执行多任务闭环 | `created_at` | `SessionOutcome` | `TypeError` |
 | `UpdateConflictError` | 基线被改变 | `message`；`expected_base`；`actual_base` | 异常实例 | — |
 | `UpdatePausedError` | 状态无法核验/存在其他 prepared | `message` | 异常实例 | — |
 

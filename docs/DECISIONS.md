@@ -209,6 +209,21 @@
 - **影响**：T6.5 核心完成；T6.6 多任务编排、T6.7 预算/检查点/熔断继续。
 - **验证证据**：见 [PROGRESS](PROGRESS.md) 2026-11-18 T6.5 记录；T6.5 新增 15 项测试；全量回归通过，真实 API 请求 0。
 
+## D025：S6 T6.6 固定顺序多任务学习闭环（2026-11-18）
+
+- **背景**：T6.6 需要把 S4 运行、S5 经验、S6 Proposal/Gate/Updater 串成可复现的多任务闭环，并明确技术故障与真实任务失败的边界。
+- **决策**：
+  - `LearningSession` 按传入任务顺序执行，不重排；每个任务开始时冻结并只读当前 Active，动态上下文只注入该快照的 active Skill。
+  - 每任务流程：`run_logged_task` → `Experience` → `RunProvenance` → `HistoryEntry` → Top-5 检索 → Proposal → L0/Gate（Gated 加 L1/L2）→ 最多一次质量修订 → Updater 提交 → 下一任务读取新 Active。
+  - 技术失败（`model_error`/`environment_error`/`interrupted`）不形成学习经验，也不推进学习序号；`step_limit`/`invalid_action`/`invalid_output` 等真实任务失败仍形成经验。
+  - Gate 来源仅限当前 Experience + 本次检索到的历史 Top-5；下一任务只读取已提交 Active，不读取 Prepared 候选。
+  - Naive 与 Gated 共用运行、检索、生成、L0、更新和发布生命周期；Gated 仅额外调用 L1/L2。
+  - `SessionOutcome`/`TaskOutcome` 记录每任务 run/experience/proposal/gate/注入 Skill/历史实例/Active 快照；Gate 技术故障记 `UPDATE_ERROR`，更新冲突记 `CONFLICTED`，状态无法核验时暂停。
+- **备选**：先运行全部任务再统一学习（否决，违反任务边界和 Active 冻结）；把技术故障当失败经验（否决，污染证据）；中途注入 Prepared 候选（否决，违反发布边界）；为 Naive/Gated 使用不同检索或生成协议（否决，破坏对照）。
+- **理由**：固定顺序和任务边界使 Active 版本、历史可见性和注入内容可复现；技术故障与任务失败分离，避免 API/环境问题被误学成 Skill。
+- **影响**：T6.6 完成；T6.7 继续实现冲突重生成编排、持久预算/检查点与熔断，T6.8 做离线验收与 PR。
+- **验证证据**：见 [PROGRESS](PROGRESS.md) 2026-11-18 T6.6 记录；T6.6 新增 4 项多任务闭环测试；全量回归通过，真实 API 请求 0。
+
 ## 新决策模板
 
 ```text

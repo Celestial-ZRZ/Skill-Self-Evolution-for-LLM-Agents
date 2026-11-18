@@ -15,13 +15,19 @@ from typing import Iterable, Literal
 import yaml
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from skillevo.contracts import TaskRun
+from skillevo.agent import AgentLoop
+from skillevo.contracts import TaskRun, TaskSpec
 from skillevo.dynamic_skill import (
     EMPTY_VIEW_DIGEST,
     HistoryHit,
     HistoryRetrievalConfig,
+    build_dynamic_context,
+    build_history_entry,
+    build_run_provenance,
     dynamic_view_id,
+    select_history,
 )
+from skillevo.environment import TaskEnvironment
 from skillevo.evolution import (
     ActivePointer,
     EvolutionRecord,
@@ -43,15 +49,17 @@ from skillevo.evolution import (
     SnapshotMeta,
 )
 from skillevo.evolution_store import SessionStore, SessionStoreError
-from skillevo.experience import Experience
+from skillevo.experience import Experience, build_experience
 from skillevo.llm import ErrorCode, LLMClient, Message, ModelCallError
 from skillevo.retrieval import RetrievalConfig
+from skillevo.runlog import run_logged_task
 from skillevo.skill import Skill, SkillSnapshot, build_snapshot
 
 __all__ = [
     "PROPOSAL_PROMPT_VERSION",
     "REVIEWER_PROMPT_VERSION",
     "BudgetSettings",
+    "LearningSession",
     "PreparedUpdate",
     "ProposalBudget",
     "ProposalContext",
@@ -61,7 +69,10 @@ __all__ = [
     "ReviewerError",
     "RoleSettings",
     "S6Settings",
+    "SessionOutcome",
     "SkillUpdater",
+    "TaskOutcome",
+    "TaskStatus",
     "UpdateConflictError",
     "UpdatePausedError",
     "build_proposal_messages",
@@ -1638,3 +1649,319 @@ class SkillUpdater:
                 status="ORPHANED" if orphaned else "ACTIVE_ONLY",
                 active=active, checkpoint=checkpoint, orphaned_snapshot_ids=orphaned,
             )
+
+
+NON_TASK_FAILURES = frozenset({"model_error", "environment_error", "interrupted"})
+TaskStatus = Literal[
+    "UPDATED", "UNCHANGED", "REJECTED", "RUN_ERROR", "UPDATE_ERROR", "CONFLICTED", "PAUSED",
+]
+
+
+class TaskOutcome(BaseModel):
+    """一个固定顺序学习任务的结果；技术故障不伪装成质量结论。"""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    task_index: int = Field(ge=0)
+    task_id: str = Field(min_length=1)
+    status: TaskStatus
+    run_id: str | None = None
+    experience_id: str | None = None
+    proposal_id: str | None = None
+    gate_decisions: tuple[GateDecision | None, ...] = ()
+    injected_skill_ids: tuple[str, ...] = ()
+    history_task_instance_ids: tuple[str, ...] = ()
+    active_snapshot_id: str | None = None
+    error: str | None = None
+
+    @model_validator(mode="after")
+    def _consistent(self) -> "TaskOutcome":
+        if self.status in ("UPDATED", "UNCHANGED", "REJECTED"):
+            if self.proposal_id is None or not self.gate_decisions:
+                raise ValueError("成功/拒绝结果必须记录 proposal_id 与 Gate 决策")
+            if self.error is not None:
+                raise ValueError(f"{self.status} 不能记录 error")
+        elif not self.error:
+            raise ValueError(f"{self.status} 必须记录 error")
+        return self
+
+
+class SessionOutcome(BaseModel):
+    """一次固定任务顺序闭环的总结果。"""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    outcomes: tuple[TaskOutcome, ...]
+    paused: bool = False
+    pause_reason: str | None = None
+
+    @model_validator(mode="after")
+    def _consistent(self) -> "SessionOutcome":
+        if self.paused and not self.pause_reason:
+            raise ValueError("paused 必须给出 pause_reason")
+        if not self.paused and self.pause_reason is not None:
+            raise ValueError("非 paused 不能给出 pause_reason")
+        return self
+
+
+class LearningSession:
+    """固定任务顺序的 Mock/真实学习闭环：冻结 Active → 运行 → 经验 → 提案 → Gate → 提交。"""
+
+    def __init__(
+        self,
+        store: SessionStore,
+        environment: TaskEnvironment,
+        action_client: LLMClient,
+        generator_client: LLMClient,
+        tasks: Iterable[TaskSpec],
+        *,
+        settings: S6Settings,
+        output_dir: Path | None = None,
+        reviewer_client: LLMClient | None = None,
+    ) -> None:
+        if not isinstance(store, SessionStore):
+            raise TypeError(f"store 必须是 SessionStore，实际为 {type(store).__name__}")
+        if not isinstance(settings, S6Settings):
+            raise TypeError(f"settings 必须是 S6Settings，实际为 {type(settings).__name__}")
+        for name, client in (
+            ("action_client", action_client), ("generator_client", generator_client),
+        ):
+            if not hasattr(client, "complete") or not hasattr(client, "description"):
+                raise TypeError(f"{name} 必须实现 LLMClient.complete/description")
+        if not hasattr(environment, "reset") or not hasattr(environment, "step"):
+            raise TypeError("environment 必须实现 reset/step")
+        if settings.gate_mode == "quality_gated" and reviewer_client is None:
+            raise ValueError("quality_gated 需要 reviewer_client")
+        if reviewer_client is not None and (
+            not hasattr(reviewer_client, "complete") or not hasattr(reviewer_client, "description")
+        ):
+            raise TypeError("reviewer_client 必须实现 LLMClient.complete/description")
+        items = tuple(tasks)
+        if not items:
+            raise ValueError("至少需要一个学习任务")
+        if any(not isinstance(task, TaskSpec) for task in items):
+            raise TypeError("tasks 只能包含 TaskSpec")
+        self.store = store
+        self.settings = settings
+        self.tasks = items
+        self.output_dir = Path(output_dir) if output_dir is not None else Path(settings.logs_dir)
+        self.generator = generator_client
+        self.reviewer = reviewer_client
+        self.loop = AgentLoop(
+            environment, action_client, max_steps=settings.max_steps,
+            experiment_id=settings.experiment_id,
+        )
+        self.updater = SkillUpdater(store)
+        self._experiences: dict[str, Experience] = {}
+        self._runs: dict[str, TaskRun] = {}
+
+    def _make_outcome(
+        self,
+        index: int,
+        task: TaskSpec,
+        status: TaskStatus,
+        *,
+        run: TaskRun | None = None,
+        experience: Experience | None = None,
+        proposal_id: str | None = None,
+        decisions: Iterable[GateDecision | None] = (),
+        history_ids: Iterable[str] = (),
+        error: str | None = None,
+    ) -> TaskOutcome:
+        try:
+            active_snapshot_id = self.store.active().snapshot_id
+        except Exception:
+            active_snapshot_id = None
+        return TaskOutcome(
+            task_index=index, task_id=task.task_id, status=status,
+            run_id=str(run.run_id) if run is not None else None,
+            experience_id=experience.experience_id if experience is not None else None,
+            proposal_id=proposal_id, gate_decisions=tuple(decisions),
+            injected_skill_ids=run.execution.injected_skill_ids if run is not None else (),
+            history_task_instance_ids=tuple(history_ids),
+            active_snapshot_id=active_snapshot_id,
+            error=error,
+        )
+
+    def _source_sets(
+        self, current_experience: Experience, current_run: TaskRun, hits: Iterable[HistoryHit],
+    ) -> tuple[tuple[Experience, ...], tuple[TaskRun, ...]]:
+        experiences = {current_experience.experience_id: current_experience}
+        runs = {str(current_run.run_id): current_run}
+        for hit in hits:
+            experience = self._experiences.get(hit.entry.experience_id)
+            run = self._runs.get(hit.entry.run_id)
+            if experience is None or run is None:
+                raise UpdatePausedError("历史来源缺失，需要 T6.7 的恢复/索引")
+            experiences[experience.experience_id] = experience
+            runs[str(run.run_id)] = run
+        return tuple(experiences.values()), tuple(runs.values())
+
+    def _gate(
+        self, proposal: SkillUpdateProposal, context: ProposalContext,
+        experiences: tuple[Experience, ...], runs: tuple[TaskRun, ...],
+    ) -> GateResult:
+        return gate_proposal(
+            proposal, session_id=self.store.session_id,
+            current_experience_id=context.current_experience.experience_id,
+            snapshot=context.snapshot, experiences=experiences, runs=runs,
+            gate_mode=self.settings.gate_mode, l2_client=self.reviewer,
+            l2_prompt_version=self.settings.reviewer.prompt_version,
+        )
+
+    def run(self, *, created_at: datetime | None = None) -> SessionOutcome:
+        if created_at is not None and not isinstance(created_at, datetime):
+            raise TypeError("created_at 必须是 datetime 或 None")
+        outcomes: list[TaskOutcome] = []
+        for index, task in enumerate(self.tasks):
+            now = created_at or datetime.now(timezone.utc)
+            try:
+                frozen_snapshot = self.store.load_active_snapshot()
+            except Exception as error:
+                outcomes.append(self._make_outcome(
+                    index, task, "PAUSED", error=f"无法读取 Active：{error}",
+                ))
+                return SessionOutcome(
+                    outcomes=tuple(outcomes), paused=True, pause_reason=str(error),
+                )
+            dynamic_context = build_dynamic_context(
+                task, frozen_snapshot, session_id=self.store.session_id,
+                config=self.settings.retrieval,
+            )
+            try:
+                run = run_logged_task(self.loop, task, self.output_dir, context=dynamic_context)
+            except Exception as error:
+                outcomes.append(self._make_outcome(
+                    index, task, "RUN_ERROR", error=f"运行失败：{error}",
+                ))
+                continue
+            if run.result.termination_reason in NON_TASK_FAILURES:
+                outcomes.append(self._make_outcome(
+                    index, task, "RUN_ERROR", run=run,
+                    error=f"技术失败，不作为学习证据：{run.result.termination_reason}",
+                ))
+                continue
+            try:
+                experience = build_experience(run, created_at=now)
+                provenance = build_run_provenance(
+                    session_id=self.store.session_id, run=run, experience=experience,
+                    snapshot=frozen_snapshot, context=dynamic_context, created_at=now,
+                )
+                checkpoint = self.store.checkpoint()
+                hits = select_history(
+                    session_id=self.store.session_id, current=experience,
+                    current_task_text=task.task_text,
+                    current_injected_skills=provenance.injected_skills,
+                    entries=self.store.read_history(
+                        max_task_sequence=checkpoint.last_processed_task_sequence,
+                    ),
+                    max_task_sequence=checkpoint.last_processed_task_sequence,
+                    config=self.settings.history,
+                )
+                entry = build_history_entry(
+                    session_id=self.store.session_id,
+                    task_sequence=checkpoint.next_task_sequence,
+                    run=run, experience=experience, provenance=provenance,
+                    committed_at=now,
+                )
+                self.store.write_provenance(provenance)
+                self.store.append_history(entry)
+            except Exception as error:
+                outcomes.append(self._make_outcome(
+                    index, task, "PAUSED", run=run, error=f"记录学习证据失败：{error}",
+                ))
+                return SessionOutcome(
+                    outcomes=tuple(outcomes), paused=True, pause_reason=str(error),
+                )
+            self._experiences[experience.experience_id] = experience
+            self._runs[str(run.run_id)] = run
+            history_ids = tuple(hit.entry.task_instance_id for hit in hits)
+            try:
+                gate_experiences, gate_runs = self._source_sets(experience, run, hits)
+            except UpdatePausedError as error:
+                outcomes.append(self._make_outcome(
+                    index, task, "PAUSED", run=run, experience=experience,
+                    history_ids=history_ids, error=str(error),
+                ))
+                return SessionOutcome(
+                    outcomes=tuple(outcomes), paused=True, pause_reason=str(error),
+                )
+            proposal_context = ProposalContext(
+                session_id=self.store.session_id, current_run=run,
+                current_experience=experience, history=hits, snapshot=frozen_snapshot,
+            )
+            try:
+                proposal = generate_proposal(
+                    self.generator, proposal_context,
+                    budget=ProposalBudget.from_settings(self.settings.budget),
+                    prompt_version=self.settings.generator.prompt_version, created_at=now,
+                )
+            except Exception as error:
+                outcomes.append(self._make_outcome(
+                    index, task, "UPDATE_ERROR", run=run, experience=experience,
+                    history_ids=history_ids, error=f"Proposal 生成失败：{error}",
+                ))
+                continue
+
+            gate0 = self._gate(proposal, proposal_context, gate_experiences, gate_runs)
+            decisions: list[GateDecision | None] = [gate0.decision]
+            final_proposal, final_gate = proposal, gate0
+            if gate0.decision == "REQUEST_REVISION":
+                try:
+                    revised = generate_revision(
+                        self.generator, proposal, gate0, proposal_context,
+                        budget=ProposalBudget.from_settings(self.settings.budget),
+                        prompt_version=self.settings.generator.prompt_version, created_at=now,
+                    )
+                    gate1 = self._gate(revised, proposal_context, gate_experiences, gate_runs)
+                    decisions.append(gate1.decision)
+                    final_proposal, final_gate = revised, gate1
+                except Exception as error:
+                    outcomes.append(self._make_outcome(
+                        index, task, "UPDATE_ERROR", run=run, experience=experience,
+                        proposal_id=proposal.proposal_id, decisions=decisions,
+                        history_ids=history_ids, error=f"修订失败：{error}",
+                    ))
+                    continue
+            if final_gate.decision is None:
+                outcomes.append(self._make_outcome(
+                    index, task, "UPDATE_ERROR", run=run, experience=experience,
+                    proposal_id=final_proposal.proposal_id, decisions=decisions,
+                    history_ids=history_ids,
+                    error=(
+                        final_gate.technical_error.message
+                        if final_gate.technical_error is not None else "Gate 没有决策"
+                    ),
+                ))
+                continue
+            try:
+                record = self.updater.apply(final_proposal, final_gate, created_at=now)
+            except UpdateConflictError as error:
+                outcomes.append(self._make_outcome(
+                    index, task, "CONFLICTED", run=run, experience=experience,
+                    proposal_id=final_proposal.proposal_id, decisions=decisions,
+                    history_ids=history_ids, error=str(error),
+                ))
+                continue
+            except UpdatePausedError as error:
+                outcomes.append(self._make_outcome(
+                    index, task, "PAUSED", run=run, experience=experience,
+                    proposal_id=final_proposal.proposal_id, decisions=decisions,
+                    history_ids=history_ids, error=str(error),
+                ))
+                return SessionOutcome(
+                    outcomes=tuple(outcomes), paused=True, pause_reason=str(error),
+                )
+            except Exception as error:
+                outcomes.append(self._make_outcome(
+                    index, task, "UPDATE_ERROR", run=run, experience=experience,
+                    proposal_id=final_proposal.proposal_id, decisions=decisions,
+                    history_ids=history_ids, error=f"更新失败：{error}",
+                ))
+                continue
+            outcomes.append(self._make_outcome(
+                index, task, record.status, run=run, experience=experience,
+                proposal_id=final_proposal.proposal_id, decisions=decisions,
+                history_ids=history_ids,
+            ))
+        return SessionOutcome(outcomes=tuple(outcomes))
