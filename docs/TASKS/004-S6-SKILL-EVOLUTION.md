@@ -1,6 +1,6 @@
 # TASK 004 — S6 自动 Skill 自进化与证据质量门控
 
-> **状态：In Progress。** 主负责人：**李子坤**；实施分支 `feat/s6-skill-evolution`（2026-11-16 从 `main@39d93ae` 建立）。新版机制与参数已由项目负责人逐项确认，具体以 [`S6 实施规格 v1.1`](../S6_IMPLEMENTATION_SPEC.md) 为准。T6.0 G1 审查已于 2026-11-18 通过，T6.1–T6.6 已实现并通过离线测试（T6.5 核心更新器完成，过期提案重生成编排与持久计数留 T6.7）；T6.7–T6.8 未开始；真实 API 未授权。
+> **状态：In Progress。** 主负责人：**李子坤**；实施分支 `feat/s6-skill-evolution`（2026-11-16 从 `main@39d93ae` 建立）。新版机制与参数已由项目负责人逐项确认，具体以 [`S6 实施规格 v1.1`](../S6_IMPLEMENTATION_SPEC.md) 为准。T6.0 G1 审查已于 2026-11-18 通过，T6.1–T6.7 已实现并通过离线测试；T6.8 未开始；真实 API 未授权。
 >
 > **历史变更：** 2026-11-09 的“LLM 初筛 + 逐候选 ALFWorld 配对实证门控、强制 Probation”旧草案已被 2026-11-12 的“确定性证据校验 + LLM 五维质量评审”机制取代。旧讨论稿保留于 `docs/reviews/S6-PLANNING-2026-11-09.md`，不能作为当前实施依据。
 
@@ -10,7 +10,7 @@
 - 实施分支：`feat/s6-skill-evolution`，2026-11-16 从最新 `main@39d93ae` 建立；文档发布分支不作为 S6 实施分支。
 - 前置依赖：TASK 003（S5）已验收并经 PR #1 合并；S6 实施基线为 `main@39d93ae`（PR #2 合并提交）。S4/S5 公共接口基线静态核对通过，T6.0 正在完成字段映射与运行回归。
 - 唯一正式开发任务：**TASK 004**；下述 T6.0–T6.8 是同一 TASK 内的子任务，不创建会与既有编号冲突的新阶段 TASK。
-- 当前状态：`In Progress`（2026-11-16）。项目负责人已批准按计划开始执行；T6.0 G1 审查于 2026-11-18 通过，T6.1–T6.6 已完成（T6.5 核心），T6.7–T6.8 未开始。PR 和合并按 `TEAM_WORKFLOW.md`。
+- 当前状态：`In Progress`（2026-11-16）。项目负责人已批准按计划开始执行；T6.0 G1 审查于 2026-11-18 通过，T6.1–T6.7 已完成，T6.8 未开始。PR 和合并按 `TEAM_WORKFLOW.md`。
 - 真实 API：**S6 尚未获得付费调用授权**。本阶段优先 0 次真实 API 的离线闭环。
 - T6.0 审计记录：[`reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md`](../reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md)（仅审计，不改变已批准机制）。
 - T6.0 G1 结论：[`reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md`](../reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md)（2026-11-18 通过，接口冻结）。
@@ -94,7 +94,7 @@
 - [x] 实现任务边界的 PREPARE / COMMIT / RECOVER：完整不可变快照及提交意图、Manifest/digest 校验、父快照链和稳定 update_id。
 - [x] 单写者/跨进程互斥，复核 base_snapshot_id/digest 和目标版本后原子切换会话 Active 指针，禁止静默覆盖。
 - [x] 已经提交的 update_id 不重复发布；孤立 Prepared 快照不激活；状态无法核验立即暂停。
-- [ ] 过期提案最多重新生成一次并重审，修订/调用计数不得重置。（冲突检测已在 T6.5 完成；重生成编排与持久计数统一在 T6.7 完成）
+- [x] 过期提案最多重新生成一次并重审，修订/调用计数不得重置。
 - **交付：** 原子合并回滚、并发冲突、崩溃窗口、幂等提交和历史完整性测试。
 
 ### T6.6 — 学习任务编排与闭环
@@ -107,11 +107,11 @@
 
 ### T6.7 — 预算、检查点及熔断恢复
 
-- [ ] 实现技术请求额外 2 次重试、结构格式修复 1 次、质量修订 1 次、冲突重生 1 次及每任务 12 次更新请求尝试硬预算。
-- [ ] 阶段检查点持久化 TaskRun、Experience、Proposal、GateResult、发布结果和累计计数；重启不重置额度。
-- [ ] 独立计数器：连续三次 UPDATE_ERROR / 两次 RUN_ERROR 暂停；任务正常失败、NO_CHANGE、REJECT 不计数。
-- [ ] 对快照一致性不明、确定性配置失败、全局预算耗尽直接暂停；人工核验后恢复。
-- [ ] 不盲重放不确定的环境动作；已最终 UPDATE_ERROR 不自动补做，未完成阶段按可信检查点恢复。
+- [x] 实现技术请求额外 2 次重试、结构格式修复 1 次、质量修订 1 次、冲突重生 1 次及每任务 12 次更新请求尝试硬预算。
+- [x] 阶段检查点持久化 TaskRun、Experience、Proposal、GateResult、发布结果和累计计数；重启不重置额度。
+- [x] 独立计数器：连续三次 UPDATE_ERROR / 两次 RUN_ERROR 暂停；任务正常失败、NO_CHANGE、REJECT 不计数。
+- [x] 对快照一致性不明、确定性配置失败、全局预算耗尽直接暂停；人工核验后恢复。
+- [x] 不盲重放不确定的环境动作；已最终 UPDATE_ERROR 不自动补做，未完成阶段按可信检查点恢复。
 - **交付：** 注入超时、非法 JSON、冲突、进程中断、熔断和恢复的自动化回归。
 
 ### T6.8 — 离线交付与验收归档
@@ -152,9 +152,11 @@
 
 **2026-11-18 T6.4 完成**：实现 L1 五种有限事实核验、L2 五维独立评审、`GateResult`/`GateTechnicalError`、确定性 ACCEPT/REQUEST_REVISION/REJECT/UNCHANGED 决策表、Naive 跳过 L1/L2、一次修订 P1 与证据集不可扩大；新增 [Golden Cases 离线映射](../reviews/S6-T6.4-GOLDEN-CASES-2026-11-18.md)。测试与提交记录见 [PROGRESS](../PROGRESS.md)。
 
-**2026-11-18 T6.5 核心完成**：新增 `SkillUpdater`、`PreparedUpdate`、`RecoverResult`、`EvolutionRecord`、`SnapshotMeta`、`PendingPrepare`；实现 ADD/REVISE/RETIRE/NO_CHANGE/REVISE_RETIRE、不可变会话快照、`s6_meta.json` 父链、稳定 `update_id`、PREPARE/COMMIT/RECOVER、fcntl 单写者锁、幂等提交、冲突检测、崩溃窗口与孤立 Prepared 判定。过期提案重生成编排与持久计数统一留 T6.7。
+**2026-11-18 T6.5 核心完成**：新增 `SkillUpdater`、`PreparedUpdate`、`RecoverResult`、`EvolutionRecord`、`SnapshotMeta`、`PendingPrepare`；实现 ADD/REVISE/RETIRE/NO_CHANGE/REVISE_RETIRE、不可变会话快照、`s6_meta.json` 父链、稳定 `update_id`、PREPARE/COMMIT/RECOVER、fcntl 单写者锁、幂等提交、冲突检测、崩溃窗口与孤立 Prepared 判定。过期提案重生成编排与持久计数已由 T6.7 补齐并验证。
 
 **2026-11-18 T6.6 完成**：新增 `LearningSession`、`TaskOutcome`、`SessionOutcome`；按固定任务顺序冻结 Active、运行、生成 Experience/Provenance/History、Top-5 检索、Proposal、Gate、Updater，并在下一任务使用已提交 Active。技术失败（model_error/environment_error/interrupted）跳过学习；step_limit 等真实失败仍形成经验。Naive/Gated 共用生命周期，Gated 仅多 L1/L2；多任务 Mock 闭环覆盖 ADD/REVISE/RETIRE/NO_CHANGE 与退役后不再注入。
+
+**2026-11-18 T6.7 完成**：新增 `TaskBudgetState`/`PauseState`、`UpdateBudget`/`UpdateBudgetExceeded`、`StageRecord`、`generate_conflict_proposal`；`checkpoint.json` 持久化每任务请求/重试/格式修复/修订/冲突计数与连续错误计数，所有更新请求发起前先写检查点；预算耗尽、连续 3 次 UPDATE_ERROR、连续 2 次 RUN_ERROR、状态不可核验与二次冲突均暂停；`resume` 需人工核验并显式放弃未完成任务。冲突重生成基于最新 Active、保留原运行证据，最多一次并完整重审。`StageRecord` 以 EVIDENCE 阶段先于历史持久化 TaskRun/Experience，并继续记录 Proposal/GateResult/发布结果；`outcomes.jsonl`/`stages.jsonl` 支持重启跳过、证据恢复与阶段审计。
 
 **Done 条件**：T6.0–T6.8 的相关验收完成、真实离线 API 请求 0、原始日志和测试证据归档、非主要开发者审查、PR 合并且项目负责人确认验收。真实冒烟不自动包含在离线交付授权中。
 
@@ -167,9 +169,9 @@
 | T6.2 | Done（2026-11-18） | `HistoryEntry` 会话索引、Top-5 确定性检索、task_instance_id 去重、未来/测试集/当前实例边界；历史索引是 ExperienceStore 的会话级投影，T6.6 编排时按 experience_id 关联校验；Commit `54eec43` |
 | T6.3 | Done（2026-11-18） | `SkillDraft`/`SkillUpdateProposal`/`Observation`/`Inference`；`evolution_loop` 生成器（一次格式修复、两次技术重试、12 次硬上限）与共同 L0；`configs/s6-mock.yaml`；23 项新增测试；Commit `a20954b` |
 | T6.4 | Done（2026-11-18） | L1 五类事实、L2 五维评审、GateResult/技术故障分离、确定性决策表、Naive 跳过 L1/L2、一次修订与证据集不可扩大；32 项新增测试；Golden Cases 离线映射；Commit `0672454` |
-| T6.5 | In Progress（核心完成） | `SkillUpdater`、`PreparedUpdate`、`RecoverResult`、`EvolutionRecord`、`SnapshotMeta`、`PendingPrepare`；五操作、不可变快照、PREPARE/COMMIT/RECOVER、单写者锁、幂等/冲突/崩溃窗口；15 项新增测试；重生成编排与持久计数留 T6.7；Commit `0183642` |
+| T6.5 | Done（2026-11-18） | `SkillUpdater`、`PreparedUpdate`、`RecoverResult`、`EvolutionRecord`、`SnapshotMeta`、`PendingPrepare`；五操作、不可变快照、PREPARE/COMMIT/RECOVER、单写者锁、幂等/冲突/崩溃窗口；15 项新增测试；过期提案重生成编排与持久计数已由 T6.7 补齐并验证；Commit `0183642` |
 | T6.6 | Done（2026-11-18） | `LearningSession`/`TaskOutcome`/`SessionOutcome`；固定顺序、Active 冻结、技术失败跳过、Naive/Gated 共用生命周期、多任务 ADD/REVISE/RETIRE/NO_CHANGE 闭环；4 项新增测试；Commit `89e418e` |
-| T6.7 | 未开始 | — |
+| T6.7 | Done（2026-11-18） | `TaskBudgetState`/`PauseState`/`UpdateBudget`/`StageRecord`/`generate_conflict_proposal`；持久计数、单次冲突重生成、UPDATE_ERROR/RUN_ERROR 熔断、硬预算耗尽/配置失败暂停、暂停/恢复、重启跳过与证据恢复、阶段审计；14 项新增测试；Commit `21908e9` |
 | T6.8 | 未开始 | — |
 
 ## 8. 最终审查与交接
