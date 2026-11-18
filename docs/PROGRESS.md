@@ -47,6 +47,15 @@
 - S4 本次按负责人明确指示直接合并到 main 并标记 Done，个案记录见 D013 与 TASK 002 第 8 节。
 - S0–S3 的原始验证记录与 Commit Hash 保留如下；其完成不因为本次协作规范调整而重新开始。
 
+## 2026-11-18 — S6 T6.3 Proposal 生成与共同 L0
+
+- 新增 `skillevo.evolution_loop` 服务与 `configs/s6-mock.yaml`；配置模型 `S6Settings`/`RoleSettings`/`BudgetSettings`，默认 `gate_mode=naive`、`provider=mock`、`allow_paid_api=false`。
+- 扩展 `skillevo.evolution`：`SkillDraft`、`Observation`、`Inference`、`SkillUpdateProposal`、`L0Issue`、`L0Result`；支持 ADD/REVISE/RETIRE/NO_CHANGE/REVISE_RETIRE 与字段级操作约束。
+- Generator 只接收可信内容载荷；`proposal_id`/`update_id`/基线快照/模型与 Prompt 版本/时间由运行器补齐。首次请求后最多一次格式修复、两次技术重试，所有尝试共享 12 次硬上限；401/403、缺少密钥、付费 API 未启用与 Mock 耗尽立即停止。
+- L0 覆盖基线快照、来源数量/存在性/train 拆分/事实一致性、当前 Experience、目标版本/状态、ADD 重复 ID、退役双实例与具体原因、observation 来源与 inference claim 引用；Naive 与 Quality-Gated 共用。
+- 测试：WSL Ubuntu 22.04 + Python 3.11.18，`PYTHONPATH=src ALFWORLD_DATA="$PWD/data/alfworld" python -m unittest discover -s tests` → **192 项通过、无失败/跳过，109.592s**。新增 T6.3 23 项；S4/S5 与 T6.1/T6.2 保持通过。真实 DeepSeek API 请求 0。
+- 本次未修改 S4/S5 源码、未调用真实模型、未创建 PR。Commit Hash 待提交后回填。
+
 ## 2026-11-18 — S6 T6.0 G1 通过与 T6.1/T6.2 实施
 
 - 使用者确认按 [G1 清单](reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md) 的建议结论继续实施；T6.0 接口冻结，T6.1/T6.2 进入实施。

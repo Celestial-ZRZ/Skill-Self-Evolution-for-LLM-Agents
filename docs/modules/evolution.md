@@ -21,6 +21,12 @@ S6 演化的纯数据契约：会话元数据、独立 Active 指针、会话检
 | `ActivePointer` | `snapshot_id`、`snapshot_digest`、`snapshot_dir`、`update_id`、父快照 ID/digest、`committed_at` | 每会话独立；空库时三个快照字段均为空 |
 | `SessionCheckpoint` | `active_snapshot_id/digest`、`next_task_sequence`、`last_processed_task_sequence`、`processed_task_instance_ids`、`updated_at` | 任务序号单调递增；已处理实例去重后排序 |
 | `HistoryEntry` | `task_sequence`、`task_instance_id`、`run_id`、`experience_id`、`task_text`、`task_type`、`dataset_split`、`success`、`termination_reason`、`step_count`、`base_snapshot_id/digest`、`injected_skills`、`committed_at` | 会话历史索引；保留运行当时的快照与注入版本 |
+| `SkillDraft` | `skill_id`、名称、描述、适用条件、步骤、陷阱、关键词、任务类型、`source_experience_ids` | Generator 草稿；不含正式 `version`/`status` |
+| `Observation` | `claim_id`、`kind`（`task_result`/`action_occurred`/`environment_feedback`/`task_requirement`/`skill_reference`）、`source_ids`、`text` | 可定位的原始事实声明 |
+| `Inference` | `inference_id`、`text`、`based_on_claim_ids` | 因果/泛化判断；只能引用 observation claim |
+| `SkillUpdateProposal` | `proposal_id`、`update_id`、`operation`、`base_snapshot_id/digest`、目标 ID/版本、`skill_draft`、`retire_skill_ids/reason`、来源、observations/inferences、rationale、Generator 元数据 | 每任务最多一份逻辑提案；五操作契约 |
+| `L0Issue` | `code`、`message`、`field`、`source_id` | 一条结构化 L0 问题 |
+| `L0Result` | `passed`、`issues` | Naive/Gated 共用 L0 结果 |
 
 约束：
 
@@ -28,6 +34,8 @@ S6 演化的纯数据契约：会话元数据、独立 Active 指针、会话检
 - `HistoryEntry.success` 必须与 `termination_reason == "success"` 一致。
 - `ActivePointer` 的 `snapshot_id/digest/dir` 必须同时存在或同时为空；父快照不能与当前快照相同。
 - `SessionCheckpoint.next_task_sequence` 必须大于 `last_processed_task_sequence`；`processed_task_instance_ids` 去重后按字典序保存。
+- `SkillUpdateProposal` 的操作约束：ADD 不能带目标/退役字段；REVISE 的 `skill_draft.skill_id` 必须等于目标；RETIRE 的退役目标是 `target_skill_id` 且 `retire_skill_ids` 为空；NO_CHANGE 不带目标、草稿或退役字段；REVISE_RETIRE 必须同时有一个修订目标与至少一个不同的退役目标。非 NO_CHANGE 至少一条 observation。
+- `Observation.source_ids` 与 `Inference.based_on_claim_ids` 必须可解析；`SkillDraft.source_experience_ids` 必须来自提案来源。
 
 ## 3. 接口
 
@@ -40,6 +48,14 @@ S6 演化的纯数据契约：会话元数据、独立 Active 指针、会话检
 | `ActivePointer` | 会话 Active 引用 | 见上表 | `ActivePointer` | `pydantic.ValidationError` |
 | `SessionCheckpoint` | 会话演化检查点 | 见上表 | `SessionCheckpoint` | `pydantic.ValidationError` |
 | `HistoryEntry` | 已提交任务历史条目 | 见上表 | `HistoryEntry` | `pydantic.ValidationError` |
+| `ProposalOperation` | 操作枚举 | — | `ADD`/`REVISE`/`RETIRE`/`NO_CHANGE`/`REVISE_RETIRE` | — |
+| `ObservationKind` | 事实类型枚举 | — | 五种 observation 类型 | — |
+| `SkillDraft` | 待更新的 Skill 内容草稿 | 见上表 | `SkillDraft` | `pydantic.ValidationError` |
+| `Observation` | 事实声明 | 见上表 | `Observation` | `pydantic.ValidationError` |
+| `Inference` | 推断声明 | 见上表 | `Inference` | `pydantic.ValidationError` |
+| `SkillUpdateProposal` | 单份逻辑提案 | 见上表 | `SkillUpdateProposal` | `pydantic.ValidationError` |
+| `L0Issue` | 一条 L0 问题 | 见上表 | `L0Issue` | `pydantic.ValidationError` |
+| `L0Result` | L0 汇总结果 | 见上表 | `L0Result` | `pydantic.ValidationError` |
 
 ## 4. 最小可运行示例
 

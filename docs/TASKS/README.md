@@ -17,7 +17,7 @@
 - TASK 003 于 2026-11-09 完成 R1–R8 修复审查及 139 项离线回归，随后用户确认 S5 已合并；2026-11-16 刷新远端核实 [PR #1](https://github.com/Celestial-ZRZ/Skill-Self-Evolution-for-LLM-Agents/pull/1) 合并提交为 `0d8d50c73eea55c84af01157dc3dcdea90cb8b32`。历史审查见 [S5 记录](../reviews/S5-2026-11-09.md#7-后续修复记录)。
 - S7/S8 **仍保留在 `docs/ROADMAP.md`**，但现阶段不设详细 TASK。原来的 `005-S7-EXPERIMENTS.md`、`006-S8-DELIVERY.md` 若已存在，可在确认没有新增内容后从仓库移除；本替换包不包含这两个文件，**解压覆盖不会自动删除旧文件**。
 - `001` 原文与开发验收记录按规范应保留。当前工作树中原文已缺失，本次未删除或重建；可用 `git show 26f1ab9:docs/TASKS/001-ENVIRONMENT-BOOTSTRAP.md` 查阅原文，验收记录保存在 `PROGRESS.md`。
-- TASK 002 已按负责人明确指示验收、直接合并 main 并标记 Done，交付方式见其第 8 节。TASK 003 已合并；TASK 004 于 2026-11-16 由 Ready 更新为 **In Progress**，分支 `feat/s6-skill-evolution` 从 `main@39d93ae` 建立。T6.0 G1 于 2026-11-18 通过，T6.1/T6.2 已完成；T6.3–T6.8 未开始；S6 先完成 Mock 离线闭环，真实 API 和最终费用预算另行批准。审计与测试基线见 [T6.0 记录](../reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md)，G1 结论见 [G1 清单](../reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md)，设计见 [S6 实施规格](../S6_IMPLEMENTATION_SPEC.md)。
+- TASK 002 已按负责人明确指示验收、直接合并 main 并标记 Done，交付方式见其第 8 节。TASK 003 已合并；TASK 004 于 2026-11-16 由 Ready 更新为 **In Progress**，分支 `feat/s6-skill-evolution` 从 `main@39d93ae` 建立。T6.0 G1 于 2026-11-18 通过，T6.1–T6.3 已完成；T6.4–T6.8 未开始；S6 先完成 Mock 离线闭环，真实 API 和最终费用预算另行批准。审计与测试基线见 [T6.0 记录](../reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md)，G1 结论见 [G1 清单](../reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md)，设计见 [S6 实施规格](../S6_IMPLEMENTATION_SPEC.md)。
 
 ## 状态定义
 

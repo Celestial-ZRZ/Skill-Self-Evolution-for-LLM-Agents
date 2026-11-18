@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -16,16 +16,32 @@ __all__ = [
     "EVOLUTION_SCHEMA_VERSION",
     "ActivePointer",
     "HistoryEntry",
+    "Inference",
     "InjectedSkill",
+    "L0Issue",
+    "L0Result",
+    "Observation",
+    "ObservationKind",
+    "ProposalOperation",
     "RunProvenance",
     "SessionCheckpoint",
     "SessionMetadata",
+    "SkillDraft",
+    "SkillUpdateProposal",
 ]
 
 EVOLUTION_SCHEMA_VERSION = "1.0"
 
 _SESSION_ID = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
 _DIGEST = r"^[0-9a-f]{64}$"
+_SKILL_ID = r"^[a-z0-9][a-z0-9._-]*$"
+
+ExperienceId = Annotated[str, Field(min_length=1, pattern=r"^exp:.+$")]
+SkillId = Annotated[str, Field(min_length=1, max_length=64, pattern=_SKILL_ID)]
+ProposalOperation = Literal["ADD", "REVISE", "RETIRE", "NO_CHANGE", "REVISE_RETIRE"]
+ObservationKind = Literal[
+    "task_result", "action_occurred", "environment_feedback", "task_requirement", "skill_reference",
+]
 
 
 class InjectedSkill(BaseModel):
@@ -35,6 +51,184 @@ class InjectedSkill(BaseModel):
 
     skill_id: str = Field(min_length=1, max_length=64, pattern=r"^[a-z0-9][a-z0-9._-]*$")
     version: int = Field(ge=1, strict=True)
+
+
+class SkillDraft(BaseModel):
+    """Generator 产出的 Skill 内容草稿；正式版本与状态由确定性更新器分配。"""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    skill_id: SkillId
+    skill_name: str = Field(min_length=1)
+    description: str = Field(min_length=1)
+    applicable_conditions: tuple[str, ...] = Field(min_length=1)
+    procedure: tuple[str, ...] = Field(min_length=1)
+    pitfalls: tuple[str, ...] = ()
+    keywords: tuple[str, ...] = ()
+    task_types: tuple[str, ...] = ()
+    source_experience_ids: tuple[ExperienceId, ...] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _unique_sources(self) -> "SkillDraft":
+        if len(self.source_experience_ids) != len(set(self.source_experience_ids)):
+            raise ValueError("skill_draft.source_experience_ids 不能重复")
+        return self
+
+
+class Observation(BaseModel):
+    """可定位到原始 TaskRun/环境反馈的事实声明。"""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    claim_id: str = Field(min_length=1, max_length=64)
+    kind: ObservationKind
+    source_ids: tuple[str, ...] = Field(min_length=1)
+    text: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _unique_sources(self) -> "Observation":
+        if len(self.source_ids) != len(set(self.source_ids)):
+            raise ValueError("observation.source_ids 不能重复")
+        return self
+
+
+class Inference(BaseModel):
+    """因果解释或泛化判断；必须与事实声明分离并引用其 claim_id。"""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    inference_id: str = Field(min_length=1, max_length=64)
+    text: str = Field(min_length=1)
+    based_on_claim_ids: tuple[str, ...] = ()
+
+    @model_validator(mode="after")
+    def _unique_claims(self) -> "Inference":
+        if len(self.based_on_claim_ids) != len(set(self.based_on_claim_ids)):
+            raise ValueError("inference.based_on_claim_ids 不能重复")
+        return self
+
+
+class SkillUpdateProposal(BaseModel):
+    """每任务最多一份逻辑提案；正式 ID/版本与 Generator 元数据由运行器补齐。"""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    schema_version: Literal["1.0"] = EVOLUTION_SCHEMA_VERSION
+    proposal_id: str = Field(min_length=1, pattern=r"^prop:.+$")
+    update_id: str = Field(min_length=1, pattern=r"^upd:.+$")
+    operation: ProposalOperation
+    base_snapshot_id: str = Field(min_length=1)
+    base_snapshot_digest: str = Field(pattern=_DIGEST)
+    target_skill_id: SkillId | None = None
+    target_version: int | None = Field(default=None, ge=1, strict=True)
+    skill_draft: SkillDraft | None = None
+    retire_skill_ids: tuple[SkillId, ...] = ()
+    retire_reason: str | None = None
+    source_experience_ids: tuple[ExperienceId, ...] = Field(min_length=1)
+    source_run_ids: tuple[str, ...] = Field(min_length=1)
+    observations: tuple[Observation, ...] = ()
+    inferences: tuple[Inference, ...] = ()
+    rationale: str = Field(min_length=1)
+    generator_model_id: str = Field(min_length=1)
+    generator_prompt_version: str = Field(min_length=1)
+    created_at: AwareDatetime
+
+    @model_validator(mode="after")
+    def _operation_contract(self) -> "SkillUpdateProposal":
+        target = self.target_skill_id
+        retire = self.retire_skill_ids
+
+        if self.operation == "ADD":
+            if target is not None or self.target_version is not None:
+                raise ValueError("ADD 不能指定 target_skill_id/target_version")
+            if self.skill_draft is None:
+                raise ValueError("ADD 必须提供 skill_draft")
+            if retire or self.retire_reason is not None:
+                raise ValueError("ADD 不能包含退役字段")
+        elif self.operation == "REVISE":
+            if target is None or self.target_version is None:
+                raise ValueError("REVISE 必须指定 target_skill_id/target_version")
+            if self.skill_draft is None or self.skill_draft.skill_id != target:
+                raise ValueError("REVISE 的 skill_draft.skill_id 必须等于 target_skill_id")
+            if retire or self.retire_reason is not None:
+                raise ValueError("REVISE 不能包含退役字段")
+        elif self.operation == "RETIRE":
+            if target is None or self.target_version is None:
+                raise ValueError("RETIRE 必须指定 target_skill_id/target_version")
+            if self.skill_draft is not None:
+                raise ValueError("RETIRE 不能提供 skill_draft")
+            if retire:
+                raise ValueError("RETIRE 的退役目标由 target_skill_id 表示，retire_skill_ids 必须为空")
+            if not self.retire_reason:
+                raise ValueError("RETIRE 必须提供 retire_reason")
+        elif self.operation == "NO_CHANGE":
+            if any(value is not None for value in (target, self.target_version, self.skill_draft, self.retire_reason)):
+                raise ValueError("NO_CHANGE 不能包含目标或草稿字段")
+            if retire:
+                raise ValueError("NO_CHANGE 不能包含退役字段")
+        else:  # REVISE_RETIRE
+            if target is None or self.target_version is None:
+                raise ValueError("REVISE_RETIRE 必须指定修订目标与版本")
+            if self.skill_draft is None or self.skill_draft.skill_id != target:
+                raise ValueError("REVISE_RETIRE 的 skill_draft.skill_id 必须等于 target_skill_id")
+            if not retire:
+                raise ValueError("REVISE_RETIRE 必须提供至少一个 retire_skill_ids")
+            if target in retire:
+                raise ValueError("REVISE_RETIRE 的修订目标不能同时退役")
+            if not self.retire_reason:
+                raise ValueError("REVISE_RETIRE 必须提供 retire_reason")
+
+        if self.operation != "NO_CHANGE" and not self.observations:
+            raise ValueError("非 NO_CHANGE 提案至少需要一条 observation")
+        if len(self.source_experience_ids) != len(set(self.source_experience_ids)):
+            raise ValueError("source_experience_ids 不能重复")
+        if len(self.source_run_ids) != len(set(self.source_run_ids)):
+            raise ValueError("source_run_ids 不能重复")
+        if len(retire) != len(set(retire)):
+            raise ValueError("retire_skill_ids 不能重复")
+
+        claim_ids = [item.claim_id for item in self.observations]
+        if len(claim_ids) != len(set(claim_ids)):
+            raise ValueError("observation.claim_id 不能重复")
+        inference_ids = [item.inference_id for item in self.inferences]
+        if len(inference_ids) != len(set(inference_ids)):
+            raise ValueError("inference.inference_id 不能重复")
+        known_claims = set(claim_ids)
+        for item in self.inferences:
+            unknown = set(item.based_on_claim_ids) - known_claims
+            if unknown:
+                raise ValueError(f"inference 引用了未知 claim_id：{sorted(unknown)}")
+        if self.skill_draft is not None:
+            unknown = set(self.skill_draft.source_experience_ids) - set(self.source_experience_ids)
+            if unknown:
+                raise ValueError(f"skill_draft 引用了提案外来源：{sorted(unknown)}")
+        return self
+
+
+class L0Issue(BaseModel):
+    """L0 的一条结构化校验问题。"""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    code: str = Field(min_length=1)
+    message: str = Field(min_length=1)
+    field: str | None = None
+    source_id: str | None = None
+
+
+class L0Result(BaseModel):
+    """共同 L0 的结果；Naive 与 Gated 使用同一判定。"""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    passed: bool
+    issues: tuple[L0Issue, ...] = ()
+
+    @model_validator(mode="after")
+    def _consistent(self) -> "L0Result":
+        if self.passed != (not self.issues):
+            raise ValueError("passed 必须与 issues 是否为空一致")
+        return self
 
 
 class RunProvenance(BaseModel):

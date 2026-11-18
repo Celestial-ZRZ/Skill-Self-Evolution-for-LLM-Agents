@@ -24,6 +24,9 @@ S6_ALLOWED = {
     "evolution": {"contracts", "skill"},
     "evolution_store": {"contracts", "evolution", "skill", "skill_store"},
     "dynamic_skill": {"contracts", "evolution", "experience", "retrieval", "skill"},
+    "evolution_loop": {
+        "contracts", "dynamic_skill", "evolution", "experience", "llm", "retrieval", "skill",
+    },
 }
 
 # S4 既有实现模块；不在 S5/S6 依赖表中，但必须被显式分类。
@@ -31,6 +34,11 @@ S4_MODULES = {"agent", "alfworld_env", "baseline", "contracts", "environment", "
 
 # S5 之外、S5 不允许触碰的实现模块。
 FORBIDDEN = {"alfworld_env", "baseline", "environment", "llm", "runlog_internal"}
+
+# S6 service 可以合法调用 llm/environment 协议；仍不得在导入期依赖具体环境实现。
+FORBIDDEN_BY_MODULE = {
+    "evolution_loop": {"alfworld_env", "baseline", "runlog_internal"},
+}
 
 ALL_TABLES = {**ALLOWED, **S6_ALLOWED}
 
@@ -95,8 +103,9 @@ class DependencyDirectionTests(unittest.TestCase):
     def test_new_modules_do_not_import_environment_implementations(self):
         for module in ALL_TABLES:
             imported, _, _ = imports_of(SRC / f"{module}.py")
+            forbidden = FORBIDDEN_BY_MODULE.get(module, FORBIDDEN)
             with self.subTest(module=module):
-                self.assertEqual(imported & FORBIDDEN, set())
+                self.assertEqual(imported & forbidden, set())
 
     def test_alfworld_is_only_a_lazy_runtime_dependency(self):
         """任何新模块都不应在导入期依赖 alfworld/ALFWorld 适配器。"""

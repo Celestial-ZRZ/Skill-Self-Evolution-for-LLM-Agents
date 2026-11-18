@@ -11,10 +11,8 @@ core      experience.py, skill.py, evolution.py          纯数据契约，只�
 infra     experience_store.py, skill_store.py, evolution_store.py
                                                          JSON/JSONL 持久化、快照冻结与会话目录
 domains   retrieval.py, dynamic_skill.py                 确定性检索、动态 Active 视图与历史检索
-service   static_skill.py, evidence.py                    静态运行入口与实验证据归档
+service   static_skill.py, evidence.py, evolution_loop.py 静态运行、证据归档与 S6 Proposal/L0 服务
 ```
-
-`evolution_loop.py`（service，Generator/Reviewer/Updater 编排）计划在 T6.3 起按实际实现补齐，目前不在索引中。
 
 依赖只能自下而上：`core ← infra ← domains ← service`。
 禁止 core 导入 infra/domains/service，禁止任何新模块在导入期依赖 `skillevo.alfworld_env`（需要时在函数内延迟导入）。
@@ -33,6 +31,7 @@ service   static_skill.py, evidence.py                    静态运行入口与�
 | `skillevo.evolution` | [evolution.md](evolution.md) | core | S6 会话、Active、检查点、历史与溯源契约 |
 | `skillevo.evolution_store` | [evolution_store.md](evolution_store.md) | infra | 每会话独立目录、Active 指针、检查点、历史与溯源 |
 | `skillevo.dynamic_skill` | [dynamic_skill.md](dynamic_skill.md) | domains | 只注入 Active 的动态上下文、运行溯源与历史检索 |
+| `skillevo.evolution_loop` | [evolution_loop.md](evolution_loop.md) | service | S6 配置、Proposal 生成、格式修复/重试与共同 L0 |
 
 ## 与 S4 的边界
 

@@ -165,6 +165,20 @@
 - **影响**：T6.1/T6.2 已实现并通过离线回归；T6.3–T6.8 继续按 TASK 004 推进。真实 API 仍未授权，`configs/s6-mock.yaml` 随 T6.3 服务层配置模型落地。
 - **验证证据**：见 [PROGRESS](PROGRESS.md) 2026-11-18 记录、[TASK 004](TASKS/004-S6-SKILL-EVOLUTION.md) 第 7 节和 [G1 清单](reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md)；全量回归在 WSL Python 3.11 运行，真实 API 请求 0。
 
+## D022：S6 T6.3 Proposal/L0 实现细节（2026-11-18）
+
+- **背景**：T6.3 需要把已批准的五操作 Proposal 与共同 L0 落成可重试、可审计的代码，同时保持 Naive 与 Quality-Gated 的生成/L0 完全共用。
+- **决策**：
+  - Proposal 操作契约为 `ADD` / `REVISE` / `RETIRE` / `NO_CHANGE` / `REVISE_RETIRE`；`RETIRE` 的退役目标由 `target_skill_id/target_version` 表示，`retire_skill_ids` 为空；`REVISE_RETIRE` 用一个修订目标加一组不同的退役目标。
+  - 模型只返回操作、目标、草稿、来源、observations、inferences 与 rationale；`proposal_id`、`update_id`、基线快照、Generator 模型/Prompt 版本与创建时间由运行器补齐。
+  - Generator 首次请求失败后最多一次格式修复、最多两次技术重试，所有尝试共享 12 次硬上限；401/403、缺少密钥、付费 API 未启用和 Mock 耗尽立即停止。
+  - L0 检查基线快照、来源数量/存在性/train 拆分/事实一致性、当前 Experience、目标版本/状态、ADD 重复 ID、退役双实例与具体原因、observation 来源、inference claim 引用；返回结构化 `L0Result`。
+  - `configs/s6-mock.yaml` 默认离线、相对路径、`extra="forbid"`，`allow_paid_api=false`。
+- **备选**：让模型生成 `proposal_id`/基线快照（否决，不可信且重试不稳定）；把 RETIRE 目标也放进 `retire_skill_ids`（否决，与 `target_version` 重复且易歧义）；在 L0 做语义因果判断（否决，属于 L1/L2）。
+- **理由**：把可信身份与基线交给确定性运行器，把结构/引用检查与语义评审分层，才能在不调用真实 API 的情况下验证重试、预算和拒绝路径。
+- **影响**：T6.3 完成；T6.4 在 `L0Result` 与 `SkillUpdateProposal` 之上实现 `GateResult`、L1/L2 与一次定向修订。
+- **验证证据**：见 [PROGRESS](PROGRESS.md) 2026-11-18 T6.3 记录；T6.3 新增 23 项测试；全量回归通过，真实 API 请求 0。
+
 ## 新决策模板
 
 ```text
