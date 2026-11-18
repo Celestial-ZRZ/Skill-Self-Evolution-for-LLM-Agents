@@ -155,8 +155,8 @@
 | 子任务 | 状态 | 实际实现、测试、Commit |
 |---|---|---|
 | T6.0 | G1 通过（2026-11-18） | 接口/字段审计与回归基线；审计见 [T6.0 审计](../reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md)，结论见 [G1 清单](../reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md) |
-| T6.1 | Done（2026-11-18） | 新增 `evolution` / `evolution_store` / `dynamic_skill`；种子/空库会话、Active 过滤、动态上下文、`RunProvenance`；离线负例覆盖 retired/candidate/probation、伪造注入、重复版本；Commit 见 [PROGRESS](../PROGRESS.md) |
-| T6.2 | Done（2026-11-18） | `HistoryEntry` 会话索引、Top-5 确定性检索、task_instance_id 去重、未来/测试集/当前实例边界；历史索引是 ExperienceStore 的会话级投影，T6.6 编排时按 experience_id 关联校验；Commit 见 [PROGRESS](../PROGRESS.md) |
+| T6.1 | Done（2026-11-18） | 新增 `evolution` / `evolution_store` / `dynamic_skill`；种子/空库会话、Active 过滤、动态上下文、`RunProvenance`；离线负例覆盖 retired/candidate/probation、伪造注入、重复版本；Commit `54eec43` |
+| T6.2 | Done（2026-11-18） | `HistoryEntry` 会话索引、Top-5 确定性检索、task_instance_id 去重、未来/测试集/当前实例边界；历史索引是 ExperienceStore 的会话级投影，T6.6 编排时按 experience_id 关联校验；Commit `54eec43` |
 | T6.3 | 未开始 | — |
 | T6.4 | 未开始 | — |
 | T6.5 | 未开始 | — |

@@ -54,7 +54,7 @@
 - T6.1：seed-v1 五条人工种子与空库初始化、每会话独立 Active 指针、动态执行只注入 active、空库合成视图、运行溯源校验；负例覆盖 retired/candidate/probation、伪造注入与重复版本。
 - T6.2：会话 `HistoryEntry` 索引、按相关 Skill/task_type/问题特征确定性排序、同一 `task_instance_id` 去重、未来任务/测试集/当前实例边界；排序不依赖 `created_at`。
 - 测试：WSL Ubuntu 22.04 + Python 3.11.18，`PYTHONPATH=src ALFWORLD_DATA="$PWD/data/alfworld" python -m unittest discover -s tests` → **169 项通过、无失败/跳过，79.366s**。新增 T6.1 20 项、T6.2 9 项，另有模块分类边界 1 项；S4/S5 原有 139 项保持通过。真实 DeepSeek API 请求 0。
-- 本次未修改 S4/S5 源码或既有快照语义，未创建 PR；`configs/s6-mock.yaml` 随 T6.3 服务层配置模型落地。Commit Hash 在提交后回填。
+- 本次未修改 S4/S5 源码或既有快照语义，未创建 PR；`configs/s6-mock.yaml` 随 T6.3 服务层配置模型落地。Commit Hash：`54eec43`（T6.0 G1 记录与 T6.1/T6.2 同一次提交）。
 
 ## 2026-11-16 — S6 开工与 T6.0 接口审计
 
