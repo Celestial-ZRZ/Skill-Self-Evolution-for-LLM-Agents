@@ -2,13 +2,14 @@
 
 ## 1. 职责
 
-S6 演化服务入口：读取离线配置、生成单份 `SkillUpdateProposal`、执行 Naive 与 Quality-Gated 共用的 L0 校验。
+S6 演化服务入口：读取离线配置、生成单份 `SkillUpdateProposal`、执行共同 L0、Gated L1/L2、确定性决策与一次定向修订。
 
 - 只通过 `LLMClient` 协议调用可替换模型；默认 Mock，离线配置 `allow_paid_api=false`。
 - 不导入 ALFWorld 实现、不构造环境；真实环境动作仍由 S4 调用方负责。
-- Generator 每次使用独立的 system/user 请求上下文；不携带 Reviewer 或上一任务的对话历史。
+- Generator 与 Reviewer 各自使用独立的 system/user 请求上下文；Reviewer 不继承生成阶段对话，也不把 rationale 当作事实。
 - 正式 `proposal_id`、`update_id`、基线快照、Generator 模型/Prompt 版本和创建时间由运行器补齐，不信任模型编造。
-- L0 只校验结构、来源、目标/版本、快照和退役最低实例数；语义因果判断留给 T6.4 的 L1/L2。
+- L0 只校验结构、来源、目标/版本、快照和退役最低实例数；L1 做有限事实核验；L2 做五维语义评审；最终决策由代码计算。
+- 每条逻辑提案最多一次质量修订；P1 不得扩大证据集，需重新执行完整 L0/L1/L2。
 
 ## 2. 数据结构
 
@@ -26,21 +27,44 @@ S6 演化服务入口：读取离线配置、生成单份 `SkillUpdateProposal`�
 
 L0 问题码（节选）：`BASE_SNAPSHOT_MISMATCH`、`SOURCE_LIMIT`、`CURRENT_EXPERIENCE_MISSING`、`SOURCE_EXPERIENCE_MISSING`、`SOURCE_RUN_MISSING`、`SOURCE_RUN_UNLINKED`、`SOURCE_SPLIT`、`SOURCE_FACT_MISMATCH`、`ADD_TARGET_EXISTS`、`TARGET_NOT_IN_SNAPSHOT`、`TARGET_VERSION_MISMATCH`、`TARGET_NOT_ACTIVE`、`RETIRE_SKILL_NOT_IN_SNAPSHOT`、`RETIRE_SKILL_NOT_ACTIVE`、`RETIRE_SOURCE_COUNT`、`RETIRE_REASON_MISSING`、`OBSERVATION_SOURCE_MISSING`、`INFERENCE_SOURCE_MISSING`。
 
+L1 只读取真实 `TaskRun`/`Experience` 与结构化 `Observation.data`：
+- `task_result` 核对 success/termination_reason/step_count；
+- `action_occurred` 核对 step_index/action；
+- `environment_feedback` 核对 step_index/observation_after/done/won；
+- `task_requirement` 只做任务文本直接包含检查；
+- `skill_reference` 核对冻结快照中的 skill_id/version。
+缺失、格式未知或来源 TaskRun 不唯一时返回 `UNVERIFIED`，不猜测。CONTRADICTED 默认标记为可修复，供一次修订纠正。
+
+L2 Reviewer 输入为 proposal、L1、冻结快照、被引用 Experience/TaskRun；输出 D1 证据一致性、D2 可泛化性、D3 可执行性、D4 适用条件、D5 库内一致性。Reviewer 的 Prompt 明确说明 rationale/inferences 只是声明，不是事实。
+
+确定性决策：
+- L0 失败 → `REJECT`；NO_CHANGE 通过 L0 → `UNCHANGED`；Naive 通过 L0 → `ACCEPT`。
+- Gated：存在不可修复 L1 矛盾或不可修复 L2 FAIL → `REJECT`；存在可修复 L1 矛盾或 PARTIAL/可修复 FAIL → 未修订时 `REQUEST_REVISION`，已修订则 `REJECT`；全部 PASS 且无阻断 L1 → `ACCEPT`。
+- 模型/API/解析故障写入 `technical_error`，`decision` 为空，不伪装 Reject/Accept。
+- `UNVERIFIED` 不机械失败；由 L2 判断支持程度。
+
 ## 3. 接口
 
 | 名字 | 作用 | 参数 | 返回 | 异常 |
 |---|---|---|---|---|
 | `PROPOSAL_PROMPT_VERSION` | 默认 Proposal Prompt 版本 | — | `"s6-proposal-json-v1"` | — |
+| `REVIEWER_PROMPT_VERSION` | 默认 Reviewer Prompt 版本 | — | `"s6-review-v1"` | — |
 | `BudgetSettings` | 预算与熔断阈值 | `**fields` | `BudgetSettings` | `pydantic.ValidationError` |
 | `ProposalBudget` | 单次生成尝试上限 | `max_attempts`；`technical_retries`；`format_repairs` | `ProposalBudget` | `pydantic.ValidationError` |
 | `ProposalContext` | Generator 只读上下文 | `session_id`；`current_run`；`current_experience`；`history`；`snapshot` | `ProposalContext` | `pydantic.ValidationError` |
 | `ProposalGenerationError` | 生成失败诊断 | `message`；`code`；`attempts`；`last_error` | 异常实例 | — |
+| `ReviewerError` | Reviewer 失败诊断 | `message`；`code`；`last_error` | 异常实例 | — |
 | `RoleSettings` | Generator/Reviewer 角色配置 | `provider`；`model_id`；`prompt_version` | `RoleSettings` | `pydantic.ValidationError` |
 | `S6Settings` | 离线配置模型 | `**fields` | `S6Settings` | `pydantic.ValidationError` |
 | `build_proposal_messages` | 构造独立 Proposal 请求 | `context`；`prompt_version` | `tuple[Message, Message]` | `TypeError`；`ValueError` |
 | `generate_proposal` | 生成并校验一份逻辑 Proposal | `client`；`context`；`budget`；`prompt_version`；`proposal_id`；`update_id`；`created_at` | `SkillUpdateProposal` | `TypeError`；`ValueError`；`ProposalGenerationError` |
 | `load_settings` | 读取 YAML 配置 | `path: Path` | `S6Settings` | `FileNotFoundError`；`ValueError` |
 | `validate_l0` | 共同 L0 校验 | `proposal`；`session_id`；`current_experience_id`；`snapshot`；`experiences`；`runs` | `L0Result` | `TypeError`；`ValueError` |
+| `run_l1` | 有限事实核验 | `proposal`；`snapshot`；`experiences`；`runs` | `tuple[L1Check, ...]` | `TypeError`；`ValueError` |
+| `run_l2` | 五维独立评审 | `client`；`proposal`；`snapshot`；`experiences`；`runs`；`l1`；`prompt_version`；`created_at` | `L2Review` | `TypeError`；`ValueError`；`ReviewerError` |
+| `decide_gate` | 确定性决策表 | `gate_mode`；`l0`；`proposal`；`l1`；`l2`；`revision_attempt` | `GateDecision` | `TypeError`；`ValueError` |
+| `gate_proposal` | 执行 L0/L1/L2 并记录 GateResult | `proposal`；`session_id`；`current_experience_id`；`snapshot`；`experiences`；`runs`；`gate_mode`；`l2_client`；`l2_prompt_version`；`gate_result_id`；`created_at` | `GateResult` | `TypeError`；`ValueError` |
+| `generate_revision` | 生成 P1 定向修订 | `client`；`original`；`gate_result`；`context`；`budget`；`prompt_version`；`proposal_id`；`created_at` | `SkillUpdateProposal` | `TypeError`；`ValueError`；`ProposalGenerationError` |
 
 生成流程：首次请求 → JSON/Schema 校验 → 失败时最多一次格式修复 → 技术故障最多额外两次重试；所有尝试共享 `max_attempts=12` 硬上限。401/403、缺少密钥或付费 API 未启用立即停止；Mock 响应耗尽立即停止。每次请求只包含当前 system/user 上下文，格式修复在同一请求上追加用户纠正消息，不继承 Reviewer 或历史任务对话。
 

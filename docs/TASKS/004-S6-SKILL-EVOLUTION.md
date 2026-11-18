@@ -1,6 +1,6 @@
 # TASK 004 — S6 自动 Skill 自进化与证据质量门控
 
-> **状态：In Progress。** 主负责人：**李子坤**；实施分支 `feat/s6-skill-evolution`（2026-11-16 从 `main@39d93ae` 建立）。新版机制与参数已由项目负责人逐项确认，具体以 [`S6 实施规格 v1.1`](../S6_IMPLEMENTATION_SPEC.md) 为准。T6.0 G1 审查已于 2026-11-18 通过，T6.1–T6.3 已实现并通过离线测试；T6.4–T6.8 未开始；真实 API 未授权。
+> **状态：In Progress。** 主负责人：**李子坤**；实施分支 `feat/s6-skill-evolution`（2026-11-16 从 `main@39d93ae` 建立）。新版机制与参数已由项目负责人逐项确认，具体以 [`S6 实施规格 v1.1`](../S6_IMPLEMENTATION_SPEC.md) 为准。T6.0 G1 审查已于 2026-11-18 通过，T6.1–T6.4 已实现并通过离线测试；T6.5–T6.8 未开始；真实 API 未授权。
 >
 > **历史变更：** 2026-11-09 的“LLM 初筛 + 逐候选 ALFWorld 配对实证门控、强制 Probation”旧草案已被 2026-11-12 的“确定性证据校验 + LLM 五维质量评审”机制取代。旧讨论稿保留于 `docs/reviews/S6-PLANNING-2026-11-09.md`，不能作为当前实施依据。
 
@@ -10,7 +10,7 @@
 - 实施分支：`feat/s6-skill-evolution`，2026-11-16 从最新 `main@39d93ae` 建立；文档发布分支不作为 S6 实施分支。
 - 前置依赖：TASK 003（S5）已验收并经 PR #1 合并；S6 实施基线为 `main@39d93ae`（PR #2 合并提交）。S4/S5 公共接口基线静态核对通过，T6.0 正在完成字段映射与运行回归。
 - 唯一正式开发任务：**TASK 004**；下述 T6.0–T6.8 是同一 TASK 内的子任务，不创建会与既有编号冲突的新阶段 TASK。
-- 当前状态：`In Progress`（2026-11-16）。项目负责人已批准按计划开始执行；T6.0 G1 审查于 2026-11-18 通过，T6.1–T6.3 已完成，T6.4–T6.8 未开始。PR 和合并按 `TEAM_WORKFLOW.md`。
+- 当前状态：`In Progress`（2026-11-16）。项目负责人已批准按计划开始执行；T6.0 G1 审查于 2026-11-18 通过，T6.1–T6.4 已完成，T6.5–T6.8 未开始。PR 和合并按 `TEAM_WORKFLOW.md`。
 - 真实 API：**S6 尚未获得付费调用授权**。本阶段优先 0 次真实 API 的离线闭环。
 - T6.0 审计记录：[`reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md`](../reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md)（仅审计，不改变已批准机制）。
 - T6.0 G1 结论：[`reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md`](../reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md)（2026-11-18 通过，接口冻结）。
@@ -79,13 +79,13 @@
 
 ### T6.4 — Quality Gate 与一次修订
 
-- [ ] L1 支持有限可验证事实：任务结果、动作是否发生、原始环境反馈、可结构化要求和 Skill 引用；返回 VERIFIED/CONTRADICTED/UNVERIFIED。
-- [ ] L2 使用固定版本 Prompt 检查 D1 证据一致性、D2 可泛化性、D3 可执行性、D4 适用条件、D5 库内一致性。
-- [ ] Reviewer 构建独立上下文并读取真实 TaskRun/Experience、冻结快照 Skill 和 L1 结果；可读 Proposal，但不把生成器 rationale 当作事实来源。测试使用相同底层模型、不同角色配置且互不泄漏历史消息。
-- [ ] `GateResult` 结构化记录五维 PASS/PARTIAL/FAIL、repairable、issues、来源和建议；程序计算三分类最终决策。
-- [ ] 全部 PASS 且无阻断问题才 ACCEPT；可修复问题最多修订一次；无法修复或超额 REJECT；技术故障单独记录。
-- [ ] 定向修订可合法改变操作类型，但不能改原始证据；重新执行完整 L0/L1/L2；保留 P0/P1 及两次评审。
-- [ ] Naive 不调用 L1/L2；人工定义 Golden Cases，并区分 Mock 可验证的流程与真实 LLM 语义能力。
+- [x] L1 支持有限可验证事实：任务结果、动作是否发生、原始环境反馈、可结构化要求和 Skill 引用；返回 VERIFIED/CONTRADICTED/UNVERIFIED。
+- [x] L2 使用固定版本 Prompt 检查 D1 证据一致性、D2 可泛化性、D3 可执行性、D4 适用条件、D5 库内一致性。
+- [x] Reviewer 构建独立上下文并读取真实 TaskRun/Experience、冻结快照 Skill 和 L1 结果；可读 Proposal，但不把生成器 rationale 当作事实来源。测试使用相同底层模型、不同角色配置且互不泄漏历史消息。
+- [x] `GateResult` 结构化记录五维 PASS/PARTIAL/FAIL、repairable、issues、来源和建议；程序计算三分类最终决策。
+- [x] 全部 PASS 且无阻断问题才 ACCEPT；可修复问题最多修订一次；无法修复或超额 REJECT；技术故障单独记录。
+- [x] 定向修订可合法改变操作类型，但不能改原始证据；重新执行完整 L0/L1/L2；保留 P0/P1 及两次评审。
+- [x] Naive 不调用 L1/L2；人工定义 Golden Cases，并区分 Mock 可验证的流程与真实 LLM 语义能力。
 - **交付：** 门控决策表、修订次数、伪造事实、UNVERIFIED 和修订后再次拒绝测试。
 
 ### T6.5 — Skill Updater 与原子快照提交
@@ -150,6 +150,8 @@
 
 **2026-11-18 T6.3 完成**：新增 `evolution_loop` 服务与 `configs/s6-mock.yaml`；实现 `SkillDraft`/`SkillUpdateProposal`/`Observation`/`Inference`、五操作契约、单次格式修复、两次技术重试与 12 次硬上限，以及 Naive/Gated 共用 L0。L0 覆盖来源存在性、train 拆分、事实一致性、目标版本/状态、退役双实例、observation 来源与 base snapshot。测试与提交记录见 [PROGRESS](../PROGRESS.md)。
 
+**2026-11-18 T6.4 完成**：实现 L1 五种有限事实核验、L2 五维独立评审、`GateResult`/`GateTechnicalError`、确定性 ACCEPT/REQUEST_REVISION/REJECT/UNCHANGED 决策表、Naive 跳过 L1/L2、一次修订 P1 与证据集不可扩大；新增 [Golden Cases 离线映射](../reviews/S6-T6.4-GOLDEN-CASES-2026-11-18.md)。测试与提交记录见 [PROGRESS](../PROGRESS.md)。
+
 **Done 条件**：T6.0–T6.8 的相关验收完成、真实离线 API 请求 0、原始日志和测试证据归档、非主要开发者审查、PR 合并且项目负责人确认验收。真实冒烟不自动包含在离线交付授权中。
 
 ## 7. 实施记录（由阶段负责人 / Coding Agent 填写）
@@ -160,7 +162,7 @@
 | T6.1 | Done（2026-11-18） | 新增 `evolution` / `evolution_store` / `dynamic_skill`；种子/空库会话、Active 过滤、动态上下文、`RunProvenance`；离线负例覆盖 retired/candidate/probation、伪造注入、重复版本；Commit `54eec43` |
 | T6.2 | Done（2026-11-18） | `HistoryEntry` 会话索引、Top-5 确定性检索、task_instance_id 去重、未来/测试集/当前实例边界；历史索引是 ExperienceStore 的会话级投影，T6.6 编排时按 experience_id 关联校验；Commit `54eec43` |
 | T6.3 | Done（2026-11-18） | `SkillDraft`/`SkillUpdateProposal`/`Observation`/`Inference`；`evolution_loop` 生成器（一次格式修复、两次技术重试、12 次硬上限）与共同 L0；`configs/s6-mock.yaml`；23 项新增测试；Commit `a20954b` |
-| T6.4 | 未开始 | — |
+| T6.4 | Done（2026-11-18） | L1 五类事实、L2 五维评审、GateResult/技术故障分离、确定性决策表、Naive 跳过 L1/L2、一次修订与证据集不可扩大；32 项新增测试；Golden Cases 离线映射；Commit 待回填 |
 | T6.5 | 未开始 | — |
 | T6.6 | 未开始 | — |
 | T6.7 | 未开始 | — |

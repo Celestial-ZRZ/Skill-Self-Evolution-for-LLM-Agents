@@ -15,11 +15,17 @@ from skillevo.contracts import TerminationReason
 __all__ = [
     "EVOLUTION_SCHEMA_VERSION",
     "ActivePointer",
+    "GateDecision",
+    "GateResult",
+    "GateTechnicalError",
     "HistoryEntry",
     "Inference",
     "InjectedSkill",
     "L0Issue",
     "L0Result",
+    "L1Check",
+    "L2Dimension",
+    "L2Review",
     "Observation",
     "ObservationKind",
     "ProposalOperation",
@@ -42,6 +48,9 @@ ProposalOperation = Literal["ADD", "REVISE", "RETIRE", "NO_CHANGE", "REVISE_RETI
 ObservationKind = Literal[
     "task_result", "action_occurred", "environment_feedback", "task_requirement", "skill_reference",
 ]
+L1Status = Literal["VERIFIED", "CONTRADICTED", "UNVERIFIED"]
+L2Status = Literal["PASS", "PARTIAL", "FAIL"]
+GateDecision = Literal["ACCEPT", "REQUEST_REVISION", "REJECT", "UNCHANGED"]
 
 
 class InjectedSkill(BaseModel):
@@ -84,6 +93,7 @@ class Observation(BaseModel):
     kind: ObservationKind
     source_ids: tuple[str, ...] = Field(min_length=1)
     text: str = Field(min_length=1)
+    data: dict[str, object] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _unique_sources(self) -> "Observation":
@@ -116,6 +126,8 @@ class SkillUpdateProposal(BaseModel):
     schema_version: Literal["1.0"] = EVOLUTION_SCHEMA_VERSION
     proposal_id: str = Field(min_length=1, pattern=r"^prop:.+$")
     update_id: str = Field(min_length=1, pattern=r"^upd:.+$")
+    revision_attempt: Literal[0, 1] = 0
+    revision_of: str | None = None
     operation: ProposalOperation
     base_snapshot_id: str = Field(min_length=1)
     base_snapshot_digest: str = Field(pattern=_DIGEST)
@@ -178,6 +190,12 @@ class SkillUpdateProposal(BaseModel):
             if not self.retire_reason:
                 raise ValueError("REVISE_RETIRE 必须提供 retire_reason")
 
+        if self.revision_attempt == 0 and self.revision_of is not None:
+            raise ValueError("revision_attempt=0 时 revision_of 必须为空")
+        if self.revision_attempt == 1 and not self.revision_of:
+            raise ValueError("revision_attempt=1 时必须记录 revision_of")
+        if self.revision_of == self.proposal_id:
+            raise ValueError("revision_of 不能等于 proposal_id")
         if self.operation != "NO_CHANGE" and not self.observations:
             raise ValueError("非 NO_CHANGE 提案至少需要一条 observation")
         if len(self.source_experience_ids) != len(set(self.source_experience_ids)):
@@ -228,6 +246,117 @@ class L0Result(BaseModel):
     def _consistent(self) -> "L0Result":
         if self.passed != (not self.issues):
             raise ValueError("passed 必须与 issues 是否为空一致")
+        return self
+
+
+class L1Check(BaseModel):
+    """一条有限事实核验；UNVERIFIED 不机械等同 PASS/FAIL。"""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    claim_id: str = Field(min_length=1)
+    kind: ObservationKind
+    status: L1Status
+    message: str = Field(min_length=1)
+    source_ids: tuple[str, ...] = ()
+    repairable: bool = False
+    blocking: bool = False
+
+    @model_validator(mode="after")
+    def _consistent(self) -> "L1Check":
+        if self.status != "CONTRADICTED" and (self.repairable or self.blocking):
+            raise ValueError("只有 CONTRADICTED 可以标记 repairable/blocking")
+        if self.status == "CONTRADICTED" and self.repairable and self.blocking:
+            raise ValueError("CONTRADICTED 不能同时是 repairable 与 blocking")
+        return self
+
+
+class L2Dimension(BaseModel):
+    """L2 单个维度的结构化评审结果。"""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    status: L2Status
+    issues: tuple[str, ...] = ()
+    sources: tuple[str, ...] = ()
+    repairable: bool = False
+    suggestion: str | None = None
+
+    @model_validator(mode="after")
+    def _consistent(self) -> "L2Dimension":
+        if self.status == "PASS" and self.issues:
+            raise ValueError("PASS 不能带 issues")
+        if self.status != "PASS" and not self.issues:
+            raise ValueError("PARTIAL/FAIL 必须至少列出一条 issue")
+        if self.status == "PASS" and self.repairable:
+            raise ValueError("PASS 不能标记 repairable")
+        return self
+
+
+class L2Review(BaseModel):
+    """Reviewer 的五维结构化评审；PASS 不等于真实成功率。"""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    d1: L2Dimension
+    d2: L2Dimension
+    d3: L2Dimension
+    d4: L2Dimension
+    d5: L2Dimension
+    reviewer_model_id: str = Field(min_length=1)
+    reviewer_prompt_version: str = Field(min_length=1)
+    created_at: AwareDatetime
+
+    @property
+    def dimensions(self) -> tuple[L2Dimension, ...]:
+        return (self.d1, self.d2, self.d3, self.d4, self.d5)
+
+
+class GateTechnicalError(BaseModel):
+    """模型/API/解析/执行故障；不得伪装为质量 REJECT/ACCEPT。"""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    code: str = Field(min_length=1)
+    message: str = Field(min_length=1)
+
+
+class GateResult(BaseModel):
+    """一次 Gate 的完整记录；P0/P1 各自保留自己的 GateResult。"""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    schema_version: Literal["1.0"] = EVOLUTION_SCHEMA_VERSION
+    gate_result_id: str = Field(min_length=1, pattern=r"^gate:.+$")
+    proposal_id: str = Field(min_length=1, pattern=r"^prop:.+$")
+    update_id: str = Field(min_length=1, pattern=r"^upd:.+$")
+    gate_mode: Literal["naive", "quality_gated"]
+    l0: L0Result
+    l1: tuple[L1Check, ...] | None = None
+    l2: L2Review | None = None
+    decision: GateDecision | None = None
+    technical_error: GateTechnicalError | None = None
+    revision_attempt: Literal[0, 1] = 0
+    revision_of: str | None = None
+    created_at: AwareDatetime
+
+    @model_validator(mode="after")
+    def _consistent(self) -> "GateResult":
+        if (self.decision is None) == (self.technical_error is None):
+            raise ValueError("decision 与 technical_error 必须恰好有一个")
+        if self.revision_attempt == 0 and self.revision_of is not None:
+            raise ValueError("revision_attempt=0 时 revision_of 必须为空")
+        if self.revision_attempt == 1 and not self.revision_of:
+            raise ValueError("revision_attempt=1 时必须记录 revision_of")
+        if self.revision_of == self.proposal_id:
+            raise ValueError("revision_of 不能等于 proposal_id")
+        if self.gate_mode == "naive":
+            if self.l1 is not None or self.l2 is not None:
+                raise ValueError("Naive 不运行 L1/L2")
+            if self.decision == "REQUEST_REVISION":
+                raise ValueError("Naive 没有质量修订")
+        elif self.decision in ("ACCEPT", "REQUEST_REVISION") and (self.l1 is None or self.l2 is None):
+            raise ValueError("Gated 的 ACCEPT/REQUEST_REVISION 必须记录 L1 与 L2")
         return self
 
 

@@ -22,11 +22,16 @@ S6 演化的纯数据契约：会话元数据、独立 Active 指针、会话检
 | `SessionCheckpoint` | `active_snapshot_id/digest`、`next_task_sequence`、`last_processed_task_sequence`、`processed_task_instance_ids`、`updated_at` | 任务序号单调递增；已处理实例去重后排序 |
 | `HistoryEntry` | `task_sequence`、`task_instance_id`、`run_id`、`experience_id`、`task_text`、`task_type`、`dataset_split`、`success`、`termination_reason`、`step_count`、`base_snapshot_id/digest`、`injected_skills`、`committed_at` | 会话历史索引；保留运行当时的快照与注入版本 |
 | `SkillDraft` | `skill_id`、名称、描述、适用条件、步骤、陷阱、关键词、任务类型、`source_experience_ids` | Generator 草稿；不含正式 `version`/`status` |
-| `Observation` | `claim_id`、`kind`（`task_result`/`action_occurred`/`environment_feedback`/`task_requirement`/`skill_reference`）、`source_ids`、`text` | 可定位的原始事实声明 |
+| `Observation` | `claim_id`、`kind`（`task_result`/`action_occurred`/`environment_feedback`/`task_requirement`/`skill_reference`）、`source_ids`、`text`、`data` | 可定位的原始事实声明；`data` 存放 L1 可核验的结构化字段 |
 | `Inference` | `inference_id`、`text`、`based_on_claim_ids` | 因果/泛化判断；只能引用 observation claim |
-| `SkillUpdateProposal` | `proposal_id`、`update_id`、`operation`、`base_snapshot_id/digest`、目标 ID/版本、`skill_draft`、`retire_skill_ids/reason`、来源、observations/inferences、rationale、Generator 元数据 | 每任务最多一份逻辑提案；五操作契约 |
+| `SkillUpdateProposal` | `proposal_id`、`update_id`、`revision_attempt/revision_of`、`operation`、`base_snapshot_id/digest`、目标 ID/版本、`skill_draft`、`retire_skill_ids/reason`、来源、observations/inferences、rationale、Generator 元数据 | 每任务最多一份逻辑提案；五操作契约；P1 通过 revision 字段追溯 P0 |
 | `L0Issue` | `code`、`message`、`field`、`source_id` | 一条结构化 L0 问题 |
 | `L0Result` | `passed`、`issues` | Naive/Gated 共用 L0 结果 |
+| `L1Check` | `claim_id`、`kind`、`status`（`VERIFIED`/`CONTRADICTED`/`UNVERIFIED`）、`message`、`source_ids`、`repairable`、`blocking` | 有限事实核验；UNVERIFIED 不机械等同 PASS/FAIL |
+| `L2Dimension` | `status`（`PASS`/`PARTIAL`/`FAIL`）、`issues`、`sources`、`repairable`、`suggestion` | 单个质量维度 |
+| `L2Review` | `d1`–`d5`、Reviewer 模型/Prompt 版本、`created_at` | 五维独立评审；PASS 不等于成功率 |
+| `GateTechnicalError` | `code`、`message` | 模型/API/解析故障；不得伪装质量结论 |
+| `GateResult` | `gate_result_id`、`proposal_id`、`update_id`、`gate_mode`、`l0`、`l1`、`l2`、`decision`、`technical_error`、`revision_attempt/revision_of`、`created_at` | 一次 Gate 的完整证据；P0/P1 各自保留 |
 
 约束：
 
@@ -36,6 +41,10 @@ S6 演化的纯数据契约：会话元数据、独立 Active 指针、会话检
 - `SessionCheckpoint.next_task_sequence` 必须大于 `last_processed_task_sequence`；`processed_task_instance_ids` 去重后按字典序保存。
 - `SkillUpdateProposal` 的操作约束：ADD 不能带目标/退役字段；REVISE 的 `skill_draft.skill_id` 必须等于目标；RETIRE 的退役目标是 `target_skill_id` 且 `retire_skill_ids` 为空；NO_CHANGE 不带目标、草稿或退役字段；REVISE_RETIRE 必须同时有一个修订目标与至少一个不同的退役目标。非 NO_CHANGE 至少一条 observation。
 - `Observation.source_ids` 与 `Inference.based_on_claim_ids` 必须可解析；`SkillDraft.source_experience_ids` 必须来自提案来源。
+- `Observation.data` 按 kind 存放 L1 字段：`task_result` 用 `success/termination_reason/step_count`，`action_occurred` 用 `step_index/action`，`environment_feedback` 用 `step_index/observation_after/done/won`，`task_requirement` 用 `requirement`，`skill_reference` 用 `skill_id/version`。字段缺失或未知时 L1 返回 `UNVERIFIED`，不做猜测。
+- `L1Check` 只有 `CONTRADICTED` 可以标记 `repairable` 或 `blocking`；`UNVERIFIED` 不机械视为 PASS/FAIL。
+- `L2Dimension` 的 `PASS` 不得带 issues，`PARTIAL`/`FAIL` 至少一条 issue；`PASS` 只表示质量评审通过，不证明未来成功率。
+- `GateResult` 的 `decision` 与 `technical_error` 恰好一个存在；Naive 不运行 L1/L2 且没有质量修订；Gated 的 `ACCEPT`/`REQUEST_REVISION` 必须记录 L1 与 L2；P1 的 `revision_attempt=1` 且 `revision_of` 指向 P0。
 
 ## 3. 接口
 
@@ -56,6 +65,12 @@ S6 演化的纯数据契约：会话元数据、独立 Active 指针、会话检
 | `SkillUpdateProposal` | 单份逻辑提案 | 见上表 | `SkillUpdateProposal` | `pydantic.ValidationError` |
 | `L0Issue` | 一条 L0 问题 | 见上表 | `L0Issue` | `pydantic.ValidationError` |
 | `L0Result` | L0 汇总结果 | 见上表 | `L0Result` | `pydantic.ValidationError` |
+| `L1Check` | 有限事实核验结果 | 见上表 | `L1Check` | `pydantic.ValidationError` |
+| `L2Dimension` | 单个质量维度 | 见上表 | `L2Dimension` | `pydantic.ValidationError` |
+| `L2Review` | 五维评审结果 | 见上表 | `L2Review` | `pydantic.ValidationError` |
+| `GateTechnicalError` | 技术故障 | 见上表 | `GateTechnicalError` | `pydantic.ValidationError` |
+| `GateDecision` | 确定性决策枚举 | — | `ACCEPT`/`REQUEST_REVISION`/`REJECT`/`UNCHANGED` | — |
+| `GateResult` | 一次 Gate 记录 | 见上表 | `GateResult` | `pydantic.ValidationError` |
 
 ## 4. 最小可运行示例
 

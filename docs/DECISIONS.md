@@ -164,6 +164,7 @@
 - **理由**：保持 S4/S5 公共契约稳定，把 S6 新增信息放在侧车与会话索引；确定性排序、可审计来源和按任务实例去重满足 S6 的质量门控前提。
 - **影响**：T6.1/T6.2 已实现并通过离线回归；T6.3–T6.8 继续按 TASK 004 推进。真实 API 仍未授权，`configs/s6-mock.yaml` 随 T6.3 服务层配置模型落地。
 - **验证证据**：见 [PROGRESS](PROGRESS.md) 2026-11-18 记录、[TASK 004](TASKS/004-S6-SKILL-EVOLUTION.md) 第 7 节和 [G1 清单](reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md)；全量回归在 WSL Python 3.11 运行，真实 API 请求 0。
+- **后续状态（2026-11-18）**：T6.3（D022）与 T6.4（D023）已按本决策完成；T6.5–T6.8 继续实施。
 
 ## D022：S6 T6.3 Proposal/L0 实现细节（2026-11-18）
 
@@ -178,6 +179,21 @@
 - **理由**：把可信身份与基线交给确定性运行器，把结构/引用检查与语义评审分层，才能在不调用真实 API 的情况下验证重试、预算和拒绝路径。
 - **影响**：T6.3 完成；T6.4 在 `L0Result` 与 `SkillUpdateProposal` 之上实现 `GateResult`、L1/L2 与一次定向修订。
 - **验证证据**：见 [PROGRESS](PROGRESS.md) 2026-11-18 T6.3 记录；T6.3 新增 23 项测试；全量回归通过，真实 API 请求 0。
+
+## D023：S6 T6.4 Quality Gate、一次修订与 Golden Cases 边界（2026-11-18）
+
+- **背景**：T6.4 需要在 L0 之外加入有限事实核验 L1、LLM 五维评审 L2、确定性决策和一次定向修订，同时保持 Mock 可验证与真实语义能力分离。
+- **决策**：
+  - `Observation` 增加可选 `data`，存放五类 L1 可核验字段；缺失、未知或来源 TaskRun 不唯一时 L1 返回 `UNVERIFIED`，不解析自由文本猜测。
+  - L2 Reviewer 使用独立请求上下文，读取真实 TaskRun/Experience、冻结快照与 L1；Proposal 的 observations/inferences/rationale 只是声明，不是事实。
+  - `GateResult` 记录 L0、L1、L2、`decision` 或 `technical_error`；技术故障不映射为 REJECT/ACCEPT。Naive 不运行 L1/L2。
+  - 决策表：L0 失败 REJECT；NO_CHANGE UNCHANGED；Naive L0 通过 ACCEPT；Gated 不可修复 L1 矛盾/FAIL REJECT；可修复问题在未修订时 REQUEST_REVISION、已修订则 REJECT；全 PASS ACCEPT。
+  - P1 只能修订一次，`revision_attempt=1`、`revision_of=P0`；可改变操作类型或转 NO_CHANGE，但不得扩大 `source_experience_ids/source_run_ids`，并重新执行完整 L0/L1/L2。
+  - Golden Cases G01–G08 做离线 Mock/决策表映射；真实 Reviewer 的语义识别评估需单独授权。
+- **备选**：让 L1 用正则/关键词解析自由文本（否决，不可靠）；让 LLM 直接输出 ACCEPT/REJECT（否决，不可审计）；允许修订引入新证据（否决，破坏受控学习事件与证据边界）。
+- **理由**：把可机械核验的事实、语义评审和最终决策分层，使 Mock 能验证控制流与拒绝路径，同时不把 Mock PASS 冒充真实模型能力或任务成功率。
+- **影响**：T6.4 完成；T6.5 在其上实现确定性 Updater、不可变快照与 PREPARE/COMMIT/RECOVER。
+- **验证证据**：见 [PROGRESS](PROGRESS.md) 2026-11-18 T6.4 记录；T6.4 新增 32 项测试；[Golden Cases 离线映射](reviews/S6-T6.4-GOLDEN-CASES-2026-11-18.md)；真实 API 请求 0。
 
 ## 新决策模板
 
