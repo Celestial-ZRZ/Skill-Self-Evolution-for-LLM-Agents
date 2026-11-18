@@ -54,7 +54,7 @@
 - Generator 只接收可信内容载荷；`proposal_id`/`update_id`/基线快照/模型与 Prompt 版本/时间由运行器补齐。首次请求后最多一次格式修复、两次技术重试，所有尝试共享 12 次硬上限；401/403、缺少密钥、付费 API 未启用与 Mock 耗尽立即停止。
 - L0 覆盖基线快照、来源数量/存在性/train 拆分/事实一致性、当前 Experience、目标版本/状态、ADD 重复 ID、退役双实例与具体原因、observation 来源与 inference claim 引用；Naive 与 Quality-Gated 共用。
 - 测试：WSL Ubuntu 22.04 + Python 3.11.18，`PYTHONPATH=src ALFWORLD_DATA="$PWD/data/alfworld" python -m unittest discover -s tests` → **192 项通过、无失败/跳过，109.592s**。新增 T6.3 23 项；S4/S5 与 T6.1/T6.2 保持通过。真实 DeepSeek API 请求 0。
-- 本次未修改 S4/S5 源码、未调用真实模型、未创建 PR。Commit Hash 待提交后回填。
+- 本次未修改 S4/S5 源码、未调用真实模型、未创建 PR。Commit Hash：`a20954b`。
 
 ## 2026-11-18 — S6 T6.0 G1 通过与 T6.1/T6.2 实施
 
