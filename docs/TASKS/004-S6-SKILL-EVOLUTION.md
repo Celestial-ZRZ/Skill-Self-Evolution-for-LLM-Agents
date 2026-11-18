@@ -168,7 +168,7 @@
 | T6.3 | Done（2026-11-18） | `SkillDraft`/`SkillUpdateProposal`/`Observation`/`Inference`；`evolution_loop` 生成器（一次格式修复、两次技术重试、12 次硬上限）与共同 L0；`configs/s6-mock.yaml`；23 项新增测试；Commit `a20954b` |
 | T6.4 | Done（2026-11-18） | L1 五类事实、L2 五维评审、GateResult/技术故障分离、确定性决策表、Naive 跳过 L1/L2、一次修订与证据集不可扩大；32 项新增测试；Golden Cases 离线映射；Commit `0672454` |
 | T6.5 | In Progress（核心完成） | `SkillUpdater`、`PreparedUpdate`、`RecoverResult`、`EvolutionRecord`、`SnapshotMeta`、`PendingPrepare`；五操作、不可变快照、PREPARE/COMMIT/RECOVER、单写者锁、幂等/冲突/崩溃窗口；15 项新增测试；重生成编排与持久计数留 T6.7；Commit `0183642` |
-| T6.6 | Done（2026-11-18） | `LearningSession`/`TaskOutcome`/`SessionOutcome`；固定顺序、Active 冻结、技术失败跳过、Naive/Gated 共用生命周期、多任务 ADD/REVISE/RETIRE/NO_CHANGE 闭环；4 项新增测试；Commit 待回填 |
+| T6.6 | Done（2026-11-18） | `LearningSession`/`TaskOutcome`/`SessionOutcome`；固定顺序、Active 冻结、技术失败跳过、Naive/Gated 共用生命周期、多任务 ADD/REVISE/RETIRE/NO_CHANGE 闭环；4 项新增测试；Commit `89e418e` |
 | T6.7 | 未开始 | — |
 | T6.8 | 未开始 | — |
 

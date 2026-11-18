@@ -55,7 +55,7 @@
 - Naive 与 Gated 共用运行、检索、生成、L0、更新和发布生命周期；Gated 仅额外调用 L1/L2。
 - 多任务 Mock 闭环覆盖 ADD → REVISE → RETIRE → NO_CHANGE，验证新 Skill 在后续任务注入、退役后不再注入、历史 Top-5 使用已提交序号。
 - 测试：WSL Ubuntu 22.04 + Python 3.11.18，`PYTHONPATH=src ALFWORLD_DATA="$PWD/data/alfworld" python -m unittest discover -s tests` → **243 项通过、无失败/跳过，133.927s**。新增 T6.6 4 项；S4/S5 与 T6.1–T6.5 保持通过。真实 DeepSeek API 请求 0。
-- 冲突重生成编排、持久预算/检查点与熔断留 T6.7；本次未修改 S4/S5 源码、未调用真实模型、未创建 PR。Commit Hash 待提交后回填。
+- 冲突重生成编排、持久预算/检查点与熔断留 T6.7；本次未修改 S4/S5 源码、未调用真实模型、未创建 PR。Commit Hash：`89e418e`。
 
 ## 2026-11-18 — S6 T6.5 核心更新器与原子快照提交
 
