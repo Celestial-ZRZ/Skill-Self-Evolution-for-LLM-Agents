@@ -156,6 +156,15 @@
 - **后续状态（2026-11-16）**：项目负责人指示开始执行后，TASK 004 已更新为 In Progress，分支 `feat/s6-skill-evolution` 从 `main@39d93ae` 建立，T6.0 审计记录已提交、待 G1 审查；本条 Ready 批准记录保留为历史。
 - **核对证据与文件清单**：见 [S6 文档发布记录](reviews/S6-DOCS-PUBLISH-2026-11-16.md)。
 
+## D021：T6.0 G1 审查结论与 S6 迭代 1 实现（2026-11-18）
+
+- **背景**：T6.0 接口审计完成并提交，G1 需确认字段映射、侧车、历史检索文本来源、Active 视图、SkillDraft、复合操作、模块切分、目录布局与测试基线。
+- **决策**：按 [G1 清单](reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md) 通过 9 项结论：`task_instance_id = TaskSpec.task_id`；`RunProvenance` 侧车补 digest/注入版本；历史检索采用会话索引 + 单调 `task_sequence`（不依赖墙钟）；Active 视图全量检索后过滤 + fallback，不构造空 `SkillSnapshot`；`SkillDraft` 与正式 `Skill` 分离；`REVISE_RETIRE` 用单一 operation discriminator；新增 `evolution`/`evolution_store`/`dynamic_skill`（`evolution_loop` 待 T6.3+）；会话/快照/日志目录定为 `data/s6/sessions`、`data/s6/snapshots`、`logs/s6`；139 项基线可作为起点。
+- **备选**：修改 S4/S5 Schema 直接补字段（否决，破坏兼容）；用 `created_at` 排序历史（否决，墙钟不保证因果顺序）；构造空 `SkillSnapshot`（否决，违反 S5 最小长度）；用多 operation 列表表示复合更新（否决，增加部分成功风险）。
+- **理由**：保持 S4/S5 公共契约稳定，把 S6 新增信息放在侧车与会话索引；确定性排序、可审计来源和按任务实例去重满足 S6 的质量门控前提。
+- **影响**：T6.1/T6.2 已实现并通过离线回归；T6.3–T6.8 继续按 TASK 004 推进。真实 API 仍未授权，`configs/s6-mock.yaml` 随 T6.3 服务层配置模型落地。
+- **验证证据**：见 [PROGRESS](PROGRESS.md) 2026-11-18 记录、[TASK 004](TASKS/004-S6-SKILL-EVOLUTION.md) 第 7 节和 [G1 清单](reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md)；全量回归在 WSL Python 3.11 运行，真实 API 请求 0。
+
 ## 新决策模板
 
 ```text

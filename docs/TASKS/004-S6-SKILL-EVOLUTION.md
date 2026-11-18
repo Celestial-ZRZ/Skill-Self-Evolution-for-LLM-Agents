@@ -1,6 +1,6 @@
 # TASK 004 — S6 自动 Skill 自进化与证据质量门控
 
-> **状态：In Progress（2026-11-16 由 Ready 更新，已开始 T6.0）。** 主负责人：**李子坤**；实施分支 `feat/s6-skill-evolution`（2026-11-16 从 `main@39d93ae` 建立）。新版机制与参数已由项目负责人逐项确认，具体以 [`S6 实施规格 v1.1`](../S6_IMPLEMENTATION_SPEC.md) 为准。当前仅有分支、状态与 T6.0 接口审计工作，尚无 S6 业务代码、测试通过记录或付费 API 授权。
+> **状态：In Progress。** 主负责人：**李子坤**；实施分支 `feat/s6-skill-evolution`（2026-11-16 从 `main@39d93ae` 建立）。新版机制与参数已由项目负责人逐项确认，具体以 [`S6 实施规格 v1.1`](../S6_IMPLEMENTATION_SPEC.md) 为准。T6.0 G1 审查已于 2026-11-18 通过，T6.1/T6.2 已实现并通过离线测试；T6.3–T6.8 未开始；真实 API 未授权。
 >
 > **历史变更：** 2026-11-09 的“LLM 初筛 + 逐候选 ALFWorld 配对实证门控、强制 Probation”旧草案已被 2026-11-12 的“确定性证据校验 + LLM 五维质量评审”机制取代。旧讨论稿保留于 `docs/reviews/S6-PLANNING-2026-11-09.md`，不能作为当前实施依据。
 
@@ -10,9 +10,10 @@
 - 实施分支：`feat/s6-skill-evolution`，2026-11-16 从最新 `main@39d93ae` 建立；文档发布分支不作为 S6 实施分支。
 - 前置依赖：TASK 003（S5）已验收并经 PR #1 合并；S6 实施基线为 `main@39d93ae`（PR #2 合并提交）。S4/S5 公共接口基线静态核对通过，T6.0 正在完成字段映射与运行回归。
 - 唯一正式开发任务：**TASK 004**；下述 T6.0–T6.8 是同一 TASK 内的子任务，不创建会与既有编号冲突的新阶段 TASK。
-- 当前状态：`In Progress`（2026-11-16）。项目负责人已批准按计划开始执行；T6.0 审计记录已提交，待 G1 审查；T6.1–T6.8 未开始。PR 和合并按 `TEAM_WORKFLOW.md`。
+- 当前状态：`In Progress`（2026-11-16）。项目负责人已批准按计划开始执行；T6.0 G1 审查于 2026-11-18 通过，T6.1/T6.2 已完成，T6.3–T6.8 未开始。PR 和合并按 `TEAM_WORKFLOW.md`。
 - 真实 API：**S6 尚未获得付费调用授权**。本阶段优先 0 次真实 API 的离线闭环。
 - T6.0 审计记录：[`reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md`](../reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md)（仅审计，不改变已批准机制）。
+- T6.0 G1 结论：[`reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md`](../reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md)（2026-11-18 通过，接口冻结）。
 
 ## 2. 本阶段目标
 
@@ -42,29 +43,29 @@
 
 ### T6.0 — 接口基线审计与冻结
 
-- [ ] 阅读 `AGENTS.md`、S4/S5 模块文档、TaskRun/Experience/Skill/SkillSnapshot 及实际实现。
-- [ ] 明确 task_instance_id、完整执行状态、Experience 来源、注入 Skill 版本等最小溯源契约与原字段的映射，不静默篡改旧数据语义。
-- [ ] 明确 Proposal/GateResult、更新事件、会话检查点、Active 指针等数据结构及 Schema 版本；决定是否需要在 `docs/modules/` 增补新模块公开面文档，并同步模块 API 测试。
-- [ ] 预留可独立配置 Generator/Reviewer 模型与 Prompt 版本的接口；默认允许同一模型，不强制使用更强或不同模型，明确各自的独立请求上下文。
-- [ ] 固定历史 Top-5 检索排序、平局规则、来源过滤和更新状态枚举；明确配置入口与离线默认。
-- [ ] 核对并保留 S5 已实现的 139 项历史回归基线；本阶段重新运行后据实填写结果。
+- [x] 阅读 `AGENTS.md`、S4/S5 模块文档、TaskRun/Experience/Skill/SkillSnapshot 及实际实现。
+- [x] 明确 task_instance_id、完整执行状态、Experience 来源、注入 Skill 版本等最小溯源契约与原字段的映射，不静默篡改旧数据语义。
+- [x] 明确 Proposal/GateResult、更新事件、会话检查点、Active 指针等数据结构及 Schema 版本；决定是否需要在 `docs/modules/` 增补新模块公开面文档，并同步模块 API 测试。
+- [x] 预留可独立配置 Generator/Reviewer 模型与 Prompt 版本的接口；默认允许同一模型，不强制使用更强或不同模型，明确各自的独立请求上下文。
+- [x] 固定历史 Top-5 检索排序、平局规则、来源过滤和更新状态枚举；明确配置入口与离线默认。
+- [x] 核对并保留 S5 已实现的 139 项历史回归基线；本阶段重新运行后据实填写结果。
 - **交付：** 字段映射、模块职责清单、最小兼容方案、测试计划；如实际代码与规格冲突，先提交差异审查，不擅自修改核心决策。
 
 ### T6.1 — 会话初始化与 Active Skill 视图
 
-- [ ] 支持从 `skills/seed-v1` 初始化五条人工 Skill，并标明 `human_seed`；保留 S5 种子原文、原快照及摘要。
-- [ ] 支持空库初始化。
-- [ ] 每个会话建立独立 Active 指针、快照链和演化日志，不污染其他会话。
-- [ ] 动态执行只注入当前冻结快照中的 `status=active` Skill，显式写入 `InjectedContext(mode="dynamic_skill")`。
-- [ ] 对 retired/candidate/probation 和重复版本、伪造检索命中做负例测试。
+- [x] 支持从 `skills/seed-v1` 初始化五条人工 Skill，并标明 `human_seed`；保留 S5 种子原文、原快照及摘要。
+- [x] 支持空库初始化。
+- [x] 每个会话建立独立 Active 指针、快照链和演化日志，不污染其他会话。
+- [x] 动态执行只注入当前冻结快照中的 `status=active` Skill，显式写入 `InjectedContext(mode="dynamic_skill")`。
+- [x] 对 retired/candidate/probation 和重复版本、伪造检索命中做负例测试。
 - **交付：** 无付费调用的空库/种子库初始化与动态 Active 检索测试。
 
 ### T6.2 — 历史 Experience 检索
 
-- [ ] 复用 `ExperienceStore`，当前 Experience + 最多 5 条真实历史经验，按相关 Skill、任务类型和问题特征确定性排序。
-- [ ] 使用稳定 task_instance_id 去重；不得把同一任务不同 Run 计为两个退役证据。
-- [ ] 限制可见的任务拆分、任务顺序和历史时间，禁止未来经验泄漏。
-- [ ] 保留执行当时实际注入的 Skill 版本和快照，不将注入等同于正确执行。
+- [x] 复用 `ExperienceStore`，当前 Experience + 最多 5 条真实历史经验，按相关 Skill、任务类型和问题特征确定性排序。
+- [x] 使用稳定 task_instance_id 去重；不得把同一任务不同 Run 计为两个退役证据。
+- [x] 限制可见的任务拆分、任务顺序和历史时间，禁止未来经验泄漏。
+- [x] 保留执行当时实际注入的 Skill 版本和快照，不将注入等同于正确执行。
 - **交付：** 排序、去重、时间边界、缺少实例 ID 和低相关历史的离线测试。
 
 ### T6.3 — Proposal 生成与共同 L0
@@ -145,15 +146,17 @@
 
 **2026-11-16 开工记录**：项目负责人指示按既定计划开始执行；从 `main@39d93ae` 建立 `feat/s6-skill-evolution`，TASK 004 由 Ready 更新为 In Progress。T6.0 仅做接口/字段审计与 S4/S5 回归基线，不实现 S6 业务代码；审计记录已提交，待 G1 审查，见 [T6.0 记录](../reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md)。
 
+**2026-11-18 G1 通过**：使用者确认按 [G1 清单](../reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md) 的建议结论继续实施，T6.0 接口冻结。随后完成迭代 1：T6.1 会话初始化、Active 视图与运行溯源；T6.2 历史 Experience 确定性检索。离线全量回归由 WSL Python 3.11 运行，真实 API 调用 0；结果与 Commit 见 [PROGRESS](../PROGRESS.md)。
+
 **Done 条件**：T6.0–T6.8 的相关验收完成、真实离线 API 请求 0、原始日志和测试证据归档、非主要开发者审查、PR 合并且项目负责人确认验收。真实冒烟不自动包含在离线交付授权中。
 
 ## 7. 实施记录（由阶段负责人 / Coding Agent 填写）
 
 | 子任务 | 状态 | 实际实现、测试、Commit |
 |---|---|---|
-| T6.0 | 审计记录待 G1 | 接口/字段审计与回归基线；记录见 [T6.0 审计](../reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md) |
-| T6.1 | 未开始 | — |
-| T6.2 | 未开始 | — |
+| T6.0 | G1 通过（2026-11-18） | 接口/字段审计与回归基线；审计见 [T6.0 审计](../reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md)，结论见 [G1 清单](../reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md) |
+| T6.1 | Done（2026-11-18） | 新增 `evolution` / `evolution_store` / `dynamic_skill`；种子/空库会话、Active 过滤、动态上下文、`RunProvenance`；离线负例覆盖 retired/candidate/probation、伪造注入、重复版本；Commit 见 [PROGRESS](../PROGRESS.md) |
+| T6.2 | Done（2026-11-18） | `HistoryEntry` 会话索引、Top-5 确定性检索、task_instance_id 去重、未来/测试集/当前实例边界；历史索引是 ExperienceStore 的会话级投影，T6.6 编排时按 experience_id 关联校验；Commit 见 [PROGRESS](../PROGRESS.md) |
 | T6.3 | 未开始 | — |
 | T6.4 | 未开始 | — |
 | T6.5 | 未开始 | — |

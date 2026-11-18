@@ -1,0 +1,351 @@
+"""S6 会话存储：独立 Active 指针、检查点、历史索引与溯源侧车。
+
+公开面见 ``docs/modules/evolution_store.md``。运行期假定单写者；跨进程互斥与
+PREPARE/COMMIT/RECOVER 由 T6.5/T6.7 继续实现。
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Iterable, Literal, TypeVar
+
+from pydantic import BaseModel, ValidationError
+
+from skillevo.evolution import (
+    ActivePointer,
+    HistoryEntry,
+    RunProvenance,
+    SessionCheckpoint,
+    SessionMetadata,
+)
+from skillevo.skill import SkillSnapshot
+from skillevo.skill_store import load_snapshot
+
+__all__ = ["SessionStore", "SessionStoreError"]
+
+_SESSION_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+_SESSION_FILE = "session.json"
+_ACTIVE_FILE = "active.json"
+_CHECKPOINT_FILE = "checkpoint.json"
+_HISTORY_FILE = "history.jsonl"
+_PROVENANCE_FILE = "provenance.jsonl"
+_SNAPSHOTS_DIR = "snapshots"
+
+Model = TypeVar("Model", bound=BaseModel)
+
+
+class SessionStoreError(RuntimeError):
+    """会话目录缺失、文件损坏或与检查点不一致。"""
+
+
+def _validated_session_id(session_id: str) -> str:
+    if not isinstance(session_id, str) or not _SESSION_ID.fullmatch(session_id):
+        raise ValueError("session_id 必须匹配 [A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+    return session_id
+
+
+def _write_text(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            "w", encoding="utf-8", newline="\n", dir=path.parent,
+            prefix=f".{path.name}.", delete=False,
+        ) as handle:
+            temporary = Path(handle.name)
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+    except OSError as error:
+        raise SessionStoreError(f"写入失败：{path}") from error
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
+def _write_json(path: Path, model: BaseModel) -> None:
+    payload = json.dumps(model.model_dump(mode="json"), ensure_ascii=False, indent=2, sort_keys=True)
+    _write_text(path, payload + "\n")
+
+
+def _write_jsonl(path: Path, records: Iterable[BaseModel]) -> None:
+    _write_text(path, "".join(record.model_dump_json() + "\n" for record in records))
+
+
+def _read_json(path: Path, model: type[Model]) -> Model:
+    if not path.is_file():
+        raise SessionStoreError(f"缺少会话文件：{path}")
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise SessionStoreError(f"无法读取会话文件：{path}") from error
+    if not isinstance(payload, dict):
+        raise SessionStoreError(f"会话文件必须是 JSON 对象：{path}")
+    try:
+        return model.model_validate(payload)
+    except ValidationError as error:
+        raise SessionStoreError(f"会话文件字段非法：{path}（{error.error_count()} 处）") from error
+
+
+def _read_jsonl(path: Path, model: type[Model]) -> tuple[Model, ...]:
+    if not path.is_file():
+        raise SessionStoreError(f"缺少会话文件：{path}")
+    records: list[Model] = []
+    try:
+        with path.open("r", encoding="utf-8") as handle:
+            for number, raw in enumerate(handle, start=1):
+                if not raw.strip():
+                    continue
+                try:
+                    payload = json.loads(raw)
+                    if not isinstance(payload, dict):
+                        raise ValueError("record is not an object")
+                    records.append(model.model_validate(payload))
+                except (json.JSONDecodeError, ValidationError, ValueError) as error:
+                    raise SessionStoreError(f"会话记录损坏：{path}:{number}") from error
+    except OSError as error:
+        raise SessionStoreError(f"无法读取会话文件：{path}") from error
+    return tuple(records)
+
+
+class SessionStore:
+    """绑定一个会话目录；创建时固定库来源，之后只读写本会话文件。"""
+
+    def __init__(self, root: Path, session_id: str, *, snapshot_base: Path | None = None) -> None:
+        self.root = Path(root)
+        self.session_id = _validated_session_id(session_id)
+        self.snapshot_base = Path(snapshot_base) if snapshot_base is not None else Path.cwd()
+        self.session_dir = self.root / self.session_id
+
+    @classmethod
+    def create(
+        cls,
+        root: Path,
+        session_id: str,
+        *,
+        library_mode: Literal["seed", "empty"],
+        seed_snapshot_dir: Path | None = None,
+        snapshot_base: Path | None = None,
+    ) -> "SessionStore":
+        """创建独立会话；种子内容只读共享，空库不构造假 SkillSnapshot。"""
+        store = cls(root, session_id, snapshot_base=snapshot_base)
+        if store.session_dir.exists():
+            unexpected = [
+                item for item in store.session_dir.iterdir()
+                if item.name != _SNAPSHOTS_DIR or (item.is_dir() and any(item.iterdir()))
+            ]
+            if unexpected:
+                raise SessionStoreError(f"会话目录已存在且非空：{store.session_dir}")
+        store.session_dir.mkdir(parents=True, exist_ok=True)
+        snapshots_dir = store.session_dir / _SNAPSHOTS_DIR
+        snapshots_dir.mkdir(exist_ok=True)
+
+        now = datetime.now(timezone.utc)
+        if library_mode == "seed":
+            if seed_snapshot_dir is None:
+                raise ValueError("种子会话必须提供 seed_snapshot_dir")
+            seed_path = Path(seed_snapshot_dir)
+            resolved_seed = seed_path if seed_path.is_absolute() else store.snapshot_base / seed_path
+            snapshot = load_snapshot(resolved_seed)
+            seed_dir = seed_path.as_posix()
+            metadata = SessionMetadata(
+                session_id=store.session_id, library_mode="seed", origin="human_seed",
+                seed_snapshot_id=snapshot.snapshot_id, seed_snapshot_digest=snapshot.digest,
+                seed_snapshot_dir=seed_dir, created_at=now,
+            )
+            active = ActivePointer(
+                session_id=store.session_id, snapshot_id=snapshot.snapshot_id,
+                snapshot_digest=snapshot.digest, snapshot_dir=seed_dir, committed_at=now,
+            )
+            checkpoint = SessionCheckpoint(
+                session_id=store.session_id, active_snapshot_id=snapshot.snapshot_id,
+                active_snapshot_digest=snapshot.digest, updated_at=now,
+            )
+        elif library_mode == "empty":
+            if seed_snapshot_dir is not None:
+                raise ValueError("空库会话不能提供 seed_snapshot_dir")
+            metadata = SessionMetadata(
+                session_id=store.session_id, library_mode="empty", origin="empty", created_at=now,
+            )
+            active = ActivePointer(session_id=store.session_id, committed_at=now)
+            checkpoint = SessionCheckpoint(session_id=store.session_id, updated_at=now)
+        else:
+            raise ValueError("library_mode 必须是 seed 或 empty")
+
+        _write_text(store._history_path, "")
+        _write_text(store._provenance_path, "")
+        _write_json(store._session_path, metadata)
+        _write_json(store._active_path, active)
+        _write_json(store._checkpoint_path, checkpoint)
+        return store
+
+    @classmethod
+    def open(cls, root: Path, session_id: str, *, snapshot_base: Path | None = None) -> "SessionStore":
+        """打开并交叉校验会话文件、Active 快照和检查点。"""
+        store = cls(root, session_id, snapshot_base=snapshot_base)
+        if not store.session_dir.is_dir():
+            raise FileNotFoundError(f"会话目录不存在：{store.session_dir}")
+        metadata = store.metadata()
+        active = store.active()
+        checkpoint = store.checkpoint()
+        if metadata.session_id != store.session_id:
+            raise SessionStoreError("session.json 的 session_id 与目录不一致")
+        if (active.snapshot_id, active.snapshot_digest, active.update_id) != (
+            checkpoint.active_snapshot_id, checkpoint.active_snapshot_digest, checkpoint.active_update_id,
+        ):
+            raise SessionStoreError("active.json 与 checkpoint.json 不一致")
+        if active.snapshot_id is not None:
+            store._verify_active(active)
+        store._validate_history(checkpoint, store.read_history())
+        store.read_provenance()
+        return store
+
+    @property
+    def _session_path(self) -> Path:
+        return self.session_dir / _SESSION_FILE
+
+    @property
+    def _active_path(self) -> Path:
+        return self.session_dir / _ACTIVE_FILE
+
+    @property
+    def _checkpoint_path(self) -> Path:
+        return self.session_dir / _CHECKPOINT_FILE
+
+    @property
+    def _history_path(self) -> Path:
+        return self.session_dir / _HISTORY_FILE
+
+    @property
+    def _provenance_path(self) -> Path:
+        return self.session_dir / _PROVENANCE_FILE
+
+    @property
+    def snapshots_dir(self) -> Path:
+        return self.session_dir / _SNAPSHOTS_DIR
+
+    def _require_session(self, session_id: str) -> None:
+        if session_id != self.session_id:
+            raise SessionStoreError(f"记录属于会话 {session_id}，不是 {self.session_id}")
+
+    def _snapshot_path(self, value: str) -> Path:
+        path = Path(value)
+        return path if path.is_absolute() else self.snapshot_base / path
+
+    def _verify_active(self, active: ActivePointer) -> None:
+        try:
+            snapshot = load_snapshot(self._snapshot_path(active.snapshot_dir))
+        except (OSError, RuntimeError) as error:
+            raise SessionStoreError(f"无法校验 Active 快照：{active.snapshot_dir}") from error
+        if snapshot.snapshot_id != active.snapshot_id or snapshot.digest != active.snapshot_digest:
+            raise SessionStoreError("Active 快照内容与指针不一致")
+
+    def metadata(self) -> SessionMetadata:
+        value = _read_json(self._session_path, SessionMetadata)
+        self._require_session(value.session_id)
+        return value
+
+    def active(self) -> ActivePointer:
+        value = _read_json(self._active_path, ActivePointer)
+        self._require_session(value.session_id)
+        return value
+
+    def checkpoint(self) -> SessionCheckpoint:
+        value = _read_json(self._checkpoint_path, SessionCheckpoint)
+        self._require_session(value.session_id)
+        return value
+
+    def load_active_snapshot(self) -> SkillSnapshot | None:
+        """加载并校验当前 Active 快照；空库返回 ``None``。"""
+        active = self.active()
+        if active.snapshot_id is None:
+            return None
+        self._verify_active(active)
+        return load_snapshot(self._snapshot_path(active.snapshot_dir))
+
+    def read_history(self, *, max_task_sequence: int | None = None) -> tuple[HistoryEntry, ...]:
+        """读取严格递增的历史索引；可截断到已提交的最大任务序号。"""
+        entries = _read_jsonl(self._history_path, HistoryEntry)
+        previous = -1
+        for entry in entries:
+            self._require_session(entry.session_id)
+            if entry.task_sequence <= previous:
+                raise SessionStoreError("history 的 task_sequence 必须严格递增")
+            previous = entry.task_sequence
+        if max_task_sequence is not None:
+            if type(max_task_sequence) is not int or max_task_sequence < -1:
+                raise ValueError("max_task_sequence 必须是 >= -1 的整数")
+            entries = tuple(item for item in entries if item.task_sequence <= max_task_sequence)
+        return entries
+
+    def read_provenance(self) -> tuple[RunProvenance, ...]:
+        records = _read_jsonl(self._provenance_path, RunProvenance)
+        experiences: set[str] = set()
+        runs: set[str] = set()
+        for record in records:
+            self._require_session(record.session_id)
+            if record.experience_id in experiences:
+                raise SessionStoreError(f"provenance 的 experience_id 重复：{record.experience_id}")
+            if record.run_id in runs:
+                raise SessionStoreError(f"provenance 的 run_id 重复：{record.run_id}")
+            experiences.add(record.experience_id)
+            runs.add(record.run_id)
+        return records
+
+    def append_history(self, entry: HistoryEntry) -> SessionCheckpoint:
+        """追加一条已提交历史并推进检查点；序号必须恰好接续。"""
+        if not isinstance(entry, HistoryEntry):
+            raise TypeError(f"entry 必须是 HistoryEntry，实际为 {type(entry).__name__}")
+        self._require_session(entry.session_id)
+        checkpoint = self.checkpoint()
+        if entry.task_sequence != checkpoint.next_task_sequence:
+            raise SessionStoreError(
+                f"task_sequence 必须为 {checkpoint.next_task_sequence}，实际为 {entry.task_sequence}"
+            )
+        entries = self.read_history()
+        if any(item.experience_id == entry.experience_id for item in entries):
+            raise SessionStoreError(f"experience_id 已存在：{entry.experience_id}")
+        if any(item.run_id == entry.run_id for item in entries):
+            raise SessionStoreError(f"run_id 已存在：{entry.run_id}")
+        updated = SessionCheckpoint.model_validate({
+            **checkpoint.model_dump(),
+            "last_processed_task_sequence": entry.task_sequence,
+            "next_task_sequence": entry.task_sequence + 1,
+            "processed_task_instance_ids": tuple(sorted(
+                set(checkpoint.processed_task_instance_ids) | {entry.task_instance_id}
+            )),
+            "updated_at": datetime.now(timezone.utc),
+        })
+        _write_jsonl(self._history_path, (*entries, entry))
+        _write_json(self._checkpoint_path, updated)
+        return updated
+
+    def write_provenance(self, provenance: RunProvenance) -> Path:
+        """追加一条运行溯源记录；同一 experience/run 不得重复。"""
+        if not isinstance(provenance, RunProvenance):
+            raise TypeError(f"provenance 必须是 RunProvenance，实际为 {type(provenance).__name__}")
+        self._require_session(provenance.session_id)
+        records = self.read_provenance()
+        if any(item.experience_id == provenance.experience_id for item in records):
+            raise SessionStoreError(f"experience_id 已存在：{provenance.experience_id}")
+        if any(item.run_id == provenance.run_id for item in records):
+            raise SessionStoreError(f"run_id 已存在：{provenance.run_id}")
+        _write_jsonl(self._provenance_path, (*records, provenance))
+        return self._provenance_path
+
+    @staticmethod
+    def _validate_history(checkpoint: SessionCheckpoint, entries: tuple[HistoryEntry, ...]) -> None:
+        maximum = entries[-1].task_sequence if entries else -1
+        if checkpoint.last_processed_task_sequence != maximum:
+            raise SessionStoreError("checkpoint 与 history 的最大任务序号不一致")
+        if checkpoint.next_task_sequence != maximum + 1:
+            raise SessionStoreError("checkpoint 的 next_task_sequence 与 history 不一致")
+        instances = tuple(sorted({entry.task_instance_id for entry in entries}))
+        if checkpoint.processed_task_instance_ids != instances:
+            raise SessionStoreError("checkpoint 的任务实例集合与 history 不一致")

@@ -1,6 +1,6 @@
 # 系统架构与执行接口
 
-> TASK 001/S4 的历史验收见原记录；S5 修复与接口见 [S5 审查记录](reviews/S5-2026-11-09.md)。2026-11-16 已核实 S5 PR #1 合并 main（`0d8d50c`）。**新版 S6 TASK 004 已更新为 In Progress，T6.0 审计记录待 G1 审查，尚未实现**，详见 [S6 实施规格](S6_IMPLEMENTATION_SPEC.md) 和 [T6.0 审计记录](reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md)。
+> TASK 001/S4 的历史验收见原记录；S5 修复与接口见 [S5 审查记录](reviews/S5-2026-11-09.md)。2026-11-16 已核实 S5 PR #1 合并 main（`0d8d50c`）。**S6 TASK 004 In Progress；T6.0 G1 审查于 2026-11-18 通过，T6.1/T6.2 已实现，T6.3–T6.8 未开始**，详见 [S6 实施规格](S6_IMPLEMENTATION_SPEC.md)、[T6.0 审计记录](reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md) 与 [G1 清单](reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md)。
 
 ## 1. 目标
 
@@ -166,7 +166,7 @@ S5 CLI 的 `max_steps` / `experiment_id` 按 CLI > S5 配置生效，S4 任务�
 
 S6 接入时还需在调用层筛出 Active Skill、显式创建 `dynamic_skill` 上下文，并保留新旧快照/版本历史。当前检索器不按状态过滤，`render_context` / `run_static_task` 固定为静态模式，不能直接将其输出当作动态运行记录。
 
-### 5.6 新版 S6：证据约束的 Skill 自进化（设计已确认，待实现）
+### 5.6 新版 S6：证据约束的 Skill 自进化（T6.1/T6.2 已实现，T6.3–T6.8 待实现）
 
 原 2026-11-09 逐候选 ALFWorld 配对验证、强制 Probation 晋升方案**已被 2026-11-12 的新机制替代**，旧稿仅保留作历史记录。唯一详细规格见 [`S6_IMPLEMENTATION_SPEC.md`](S6_IMPLEMENTATION_SPEC.md)，正式开发任务见 [`TASKS/004`](TASKS/004-S6-SKILL-EVOLUTION.md)。
 
@@ -178,6 +178,16 @@ TaskRun → Experience → 当前及历史相关 Experience（Top-5）
   → 确定性更新器 → PREPARE → COMMIT（原子切换会话 Active 引用）
   → 下一 Episode 注入新发布的 Active Skill
 ```
+
+**已实现模块（2026-11-18）**：
+
+| 模块 | 职责 |
+|---|---|
+| `skillevo.evolution` | `RunProvenance`、`HistoryEntry`、`SessionMetadata`、`ActivePointer`、`SessionCheckpoint` 纯数据契约 |
+| `skillevo.evolution_store` | 每会话独立目录、Active 指针、检查点、历史索引与溯源侧车的原子读写 |
+| `skillevo.dynamic_skill` | 只注入 active 的动态上下文、空库合成视图、`RunProvenance` 构造与 Top-5 历史检索 |
+
+`evolution_loop`（Generator/Reviewer/Updater 编排）与 `s6_meta.json`、PREPARE/COMMIT/RECOVER 留待 T6.3–T6.7。
 
 - 生成器复用 S5 ExperienceStore，使用当前 Experience + 最多五条历史经验；按 task_instance_id 去重，不读取未来任务。
 - LLM 负责提出 Proposal 和质量维度判断，确定性代码负责操作合法性、版本分配、三分类决策和最终发布。每任务最多一份逻辑 Proposal。
@@ -191,7 +201,7 @@ TaskRun → Experience → 当前及历史相关 Experience（Top-5）
 ## 6. 实施前核对事项
 
 - S4/S5 公共契约以实际 main 源码和 `docs/modules/` 为准；2026-11-16 已静态核对公开入口及七个模块的接口表与 `__all__`，并完成 T6.0 字段映射审计（见 [T6.0 记录](reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md)）。T6.0 同时在 WSL Linux 环境运行 S4/S5 回归；不把静态检查当作运行验证。
-- S6：T6.0 已形成字段映射、历史排序稳定规则、提案和 GateResult Schema 草案、文件原子性/跨进程互斥方案；待 G1 审查确认后冻结并进入 T6.1/T6.2。上述属于实现细化，**不允许复活已取消的逐候选实证门控**。
+- S6：T6.0 G1 已于 2026-11-18 通过，字段映射、历史排序稳定规则与侧车 Schema 已冻结；T6.1/T6.2 已实现会话、Active 视图、运行溯源、历史检索与对应离线测试。T6.3 起的 Proposal/Gate/Updater/编排仍待实现，**不允许复活已取消的逐候选实证门控**。
 - TASK 004 已进入 In Progress；S6 的真实 API 权限与全局费用预算仍需单独确认，不沿用 S4 的付费授权。
 
 如需修改已批准公共契约或演化规则，先更新 `DECISIONS.md` 并审查兼容性；无实测不能描述为已实现。

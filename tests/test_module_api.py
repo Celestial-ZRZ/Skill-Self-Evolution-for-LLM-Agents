@@ -36,6 +36,9 @@ class ModuleContractTests(unittest.TestCase):
                 "skillevo.retrieval",
                 "skillevo.static_skill",
                 "skillevo.evidence",
+                "skillevo.evolution",
+                "skillevo.evolution_store",
+                "skillevo.dynamic_skill",
             },
         )
 
