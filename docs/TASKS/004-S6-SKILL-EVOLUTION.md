@@ -162,7 +162,7 @@
 | T6.1 | Done（2026-11-18） | 新增 `evolution` / `evolution_store` / `dynamic_skill`；种子/空库会话、Active 过滤、动态上下文、`RunProvenance`；离线负例覆盖 retired/candidate/probation、伪造注入、重复版本；Commit `54eec43` |
 | T6.2 | Done（2026-11-18） | `HistoryEntry` 会话索引、Top-5 确定性检索、task_instance_id 去重、未来/测试集/当前实例边界；历史索引是 ExperienceStore 的会话级投影，T6.6 编排时按 experience_id 关联校验；Commit `54eec43` |
 | T6.3 | Done（2026-11-18） | `SkillDraft`/`SkillUpdateProposal`/`Observation`/`Inference`；`evolution_loop` 生成器（一次格式修复、两次技术重试、12 次硬上限）与共同 L0；`configs/s6-mock.yaml`；23 项新增测试；Commit `a20954b` |
-| T6.4 | Done（2026-11-18） | L1 五类事实、L2 五维评审、GateResult/技术故障分离、确定性决策表、Naive 跳过 L1/L2、一次修订与证据集不可扩大；32 项新增测试；Golden Cases 离线映射；Commit 待回填 |
+| T6.4 | Done（2026-11-18） | L1 五类事实、L2 五维评审、GateResult/技术故障分离、确定性决策表、Naive 跳过 L1/L2、一次修订与证据集不可扩大；32 项新增测试；Golden Cases 离线映射；Commit `0672454` |
 | T6.5 | 未开始 | — |
 | T6.6 | 未开始 | — |
 | T6.7 | 未开始 | — |

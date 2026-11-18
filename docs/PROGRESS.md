@@ -55,7 +55,7 @@
 - P1 定向修订：`revision_attempt=1`、`revision_of=P0`、复用 `update_id`，可改变操作类型或转 NO_CHANGE，但不得扩大来源证据集；P0/P1 的 GateResult 分开保留。
 - 新增 [Golden Cases 离线映射](reviews/S6-T6.4-GOLDEN-CASES-2026-11-18.md)，区分 Mock 可验证的决策流程与需单独授权的真实 Reviewer 语义能力。
 - 测试：WSL Ubuntu 22.04 + Python 3.11.18，`PYTHONPATH=src ALFWORLD_DATA="$PWD/data/alfworld" python -m unittest discover -s tests` → **224 项通过、无失败/跳过，91.474s**。新增 T6.4 32 项；S4/S5 与 T6.1–T6.3 保持通过。真实 DeepSeek API 请求 0。
-- 本次未修改 S4/S5 源码、未调用真实模型、未创建 PR。Commit Hash 待提交后回填。
+- 本次未修改 S4/S5 源码、未调用真实模型、未创建 PR。Commit Hash：`0672454`。
 
 ## 2026-11-18 — S6 T6.3 Proposal 生成与共同 L0
 
