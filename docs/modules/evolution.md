@@ -32,6 +32,9 @@ S6 演化的纯数据契约：会话元数据、独立 Active 指针、会话检
 | `L2Review` | `d1`–`d5`、Reviewer 模型/Prompt 版本、`created_at` | 五维独立评审；PASS 不等于成功率 |
 | `GateTechnicalError` | `code`、`message` | 模型/API/解析故障；不得伪装质量结论 |
 | `GateResult` | `gate_result_id`、`proposal_id`、`update_id`、`gate_mode`、`l0`、`l1`、`l2`、`decision`、`technical_error`、`revision_attempt/revision_of`、`created_at` | 一次 Gate 的完整证据；P0/P1 各自保留 |
+| `PendingPrepare` | `update_id`、`proposal_id`、`snapshot_id`、`snapshot_digest`、`prepared_at` | PREPARE 后的提交意图；Prepared 不等于 Active |
+| `SnapshotMeta` | `snapshot_id`、父快照 ID/digest、`update_id`、`proposal_id`、`gate_result_id`、`operation`、`prepared_at` | S6 快照目录的侧车；S5 `load_snapshot` 忽略该文件 |
+| `EvolutionRecord` | `event_id`、`update_id`、`proposal_id`、`gate_result_id`、`decision`、`operation`、from/to 快照、`status`、`error`、`created_at` | 每次更新事件；UPDATED 必须有 to，错误状态必须有 error |
 
 约束：
 
@@ -45,6 +48,9 @@ S6 演化的纯数据契约：会话元数据、独立 Active 指针、会话检
 - `L1Check` 只有 `CONTRADICTED` 可以标记 `repairable` 或 `blocking`；`UNVERIFIED` 不机械视为 PASS/FAIL。
 - `L2Dimension` 的 `PASS` 不得带 issues，`PARTIAL`/`FAIL` 至少一条 issue；`PASS` 只表示质量评审通过，不证明未来成功率。
 - `GateResult` 的 `decision` 与 `technical_error` 恰好一个存在；Naive 不运行 L1/L2 且没有质量修订；Gated 的 `ACCEPT`/`REQUEST_REVISION` 必须记录 L1 与 L2；P1 的 `revision_attempt=1` 且 `revision_of` 指向 P0。
+- `SessionCheckpoint.pending_prepare` 表示已 PREPARE、未 COMMIT 的更新；RECOVER 前不得把它当作 Active。
+- `SnapshotMeta` 记录父快照链和稳定 `update_id`；快照目录不可变，COMMIT 只切换 Active 指针。
+- `EvolutionRecord` 的 `UPDATED` 必须记录 to 快照；非 `UPDATED` 不带 to；`UPDATE_ERROR`/`CONFLICTED`/`RUN_ERROR` 必须记录 `error`；同一 `update_id` 可有多个事件，但 `event_id` 唯一。
 
 ## 3. 接口
 
@@ -71,6 +77,10 @@ S6 演化的纯数据契约：会话元数据、独立 Active 指针、会话检
 | `GateTechnicalError` | 技术故障 | 见上表 | `GateTechnicalError` | `pydantic.ValidationError` |
 | `GateDecision` | 确定性决策枚举 | — | `ACCEPT`/`REQUEST_REVISION`/`REJECT`/`UNCHANGED` | — |
 | `GateResult` | 一次 Gate 记录 | 见上表 | `GateResult` | `pydantic.ValidationError` |
+| `PendingPrepare` | 提交意图 | 见上表 | `PendingPrepare` | `pydantic.ValidationError` |
+| `SnapshotMeta` | 快照侧车 | 见上表 | `SnapshotMeta` | `pydantic.ValidationError` |
+| `EvolutionStatus` | 演化事件状态枚举 | — | `UPDATED`/`UNCHANGED`/`REJECTED`/`UPDATE_ERROR`/`CONFLICTED`/`RUN_ERROR` | — |
+| `EvolutionRecord` | 演化事件记录 | 见上表 | `EvolutionRecord` | `pydantic.ValidationError` |
 
 ## 4. 最小可运行示例
 

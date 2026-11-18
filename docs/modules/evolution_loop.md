@@ -2,7 +2,7 @@
 
 ## 1. 职责
 
-S6 演化服务入口：读取离线配置、生成单份 `SkillUpdateProposal`、执行共同 L0、Gated L1/L2、确定性决策与一次定向修订。
+S6 演化服务入口：读取离线配置、生成单份 `SkillUpdateProposal`、执行共同 L0、Gated L1/L2、确定性决策、一次定向修订，以及确定性 Skill 更新与原子快照提交。
 
 - 只通过 `LLMClient` 协议调用可替换模型；默认 Mock，离线配置 `allow_paid_api=false`。
 - 不导入 ALFWorld 实现、不构造环境；真实环境动作仍由 S4 调用方负责。
@@ -10,6 +10,7 @@ S6 演化服务入口：读取离线配置、生成单份 `SkillUpdateProposal`�
 - 正式 `proposal_id`、`update_id`、基线快照、Generator 模型/Prompt 版本和创建时间由运行器补齐，不信任模型编造。
 - L0 只校验结构、来源、目标/版本、快照和退役最低实例数；L1 做有限事实核验；L2 做五维语义评审；最终决策由代码计算。
 - 每条逻辑提案最多一次质量修订；P1 不得扩大证据集，需重新执行完整 L0/L1/L2。
+- `SkillUpdater` 确定性执行 ADD/REVISE/RETIRE/NO_CHANGE/REVISE+RETIRE；PREPARE 写入不可变快照与 `PendingPrepare`，COMMIT 在单写者锁内复核基线后原子切换 Active；RECOVER 不自动激活孤立 Prepared。
 
 ## 2. 数据结构
 
@@ -43,6 +44,15 @@ L2 Reviewer 输入为 proposal、L1、冻结快照、被引用 Experience/TaskRu
 - 模型/API/解析故障写入 `technical_error`，`decision` 为空，不伪装 Reject/Accept。
 - `UNVERIFIED` 不机械失败；由 L2 判断支持程度。
 
+SkillUpdater：
+- `PreparedUpdate` 记录 update/proposal/gate、父快照、新快照 ID/digest/目录；PREPARE 后 Active 不变。
+- 新快照 ID 稳定映射自 `update_id`；ADD 生成 v1 active，REVISE 同 ID 版本+1，RETIRE 版本+1/retired，REVISE_RETIRE 在同一快照原子完成。
+- 每个新快照带 `s6_meta.json` 父链；S5 `load_snapshot` 仍可读取（忽略侧车）。
+- COMMIT 前复核 Active 仍等于提案基线；不一致抛 `UpdateConflictError`，不静默覆盖。
+- 已提交的 `update_id` 重复 commit 幂等；同一 `update_id` 重复 prepare 复用同一快照。
+- `RecoverResult.status`：`ACTIVE_ONLY`/`PREPARED`/`COMMITTED`/`ORPHANED`/`PAUSED`；孤立 Prepared 不自动激活，摘要/侧车无法核验时暂停。
+- 所有 prepare/commit/recover 写入在 `fcntl` 非阻塞单写者锁内；Windows 宿主机需在 WSL/Linux 运行。
+
 ## 3. 接口
 
 | 名字 | 作用 | 参数 | 返回 | 异常 |
@@ -52,7 +62,10 @@ L2 Reviewer 输入为 proposal、L1、冻结快照、被引用 Experience/TaskRu
 | `BudgetSettings` | 预算与熔断阈值 | `**fields` | `BudgetSettings` | `pydantic.ValidationError` |
 | `ProposalBudget` | 单次生成尝试上限 | `max_attempts`；`technical_retries`；`format_repairs` | `ProposalBudget` | `pydantic.ValidationError` |
 | `ProposalContext` | Generator 只读上下文 | `session_id`；`current_run`；`current_experience`；`history`；`snapshot` | `ProposalContext` | `pydantic.ValidationError` |
+| `PreparedUpdate` | PREPARE 返回的待提交快照 | `update_id`；`proposal_id`；`gate_result_id`；`operation`；父/新快照字段；`created_at` | `PreparedUpdate` | `pydantic.ValidationError` |
 | `ProposalGenerationError` | 生成失败诊断 | `message`；`code`；`attempts`；`last_error` | 异常实例 | — |
+| `RecoverResult` | RECOVER 判定结果 | `status`；`active`；`checkpoint`；`record`；`orphaned_snapshot_ids` | `RecoverResult` | `pydantic.ValidationError` |
+| `RecoverStatus` | RECOVER 状态枚举 | — | `ACTIVE_ONLY`/`PREPARED`/`COMMITTED`/`ORPHANED`/`PAUSED` | — |
 | `ReviewerError` | Reviewer 失败诊断 | `message`；`code`；`last_error` | 异常实例 | — |
 | `RoleSettings` | Generator/Reviewer 角色配置 | `provider`；`model_id`；`prompt_version` | `RoleSettings` | `pydantic.ValidationError` |
 | `S6Settings` | 离线配置模型 | `**fields` | `S6Settings` | `pydantic.ValidationError` |
@@ -65,6 +78,13 @@ L2 Reviewer 输入为 proposal、L1、冻结快照、被引用 Experience/TaskRu
 | `decide_gate` | 确定性决策表 | `gate_mode`；`l0`；`proposal`；`l1`；`l2`；`revision_attempt` | `GateDecision` | `TypeError`；`ValueError` |
 | `gate_proposal` | 执行 L0/L1/L2 并记录 GateResult | `proposal`；`session_id`；`current_experience_id`；`snapshot`；`experiences`；`runs`；`gate_mode`；`l2_client`；`l2_prompt_version`；`gate_result_id`；`created_at` | `GateResult` | `TypeError`；`ValueError` |
 | `generate_revision` | 生成 P1 定向修订 | `client`；`original`；`gate_result`；`context`；`budget`；`prompt_version`；`proposal_id`；`created_at` | `SkillUpdateProposal` | `TypeError`；`ValueError`；`ProposalGenerationError` |
+| `SkillUpdater` | 确定性更新与原子提交入口 | `store: SessionStore` | 实例 | `TypeError` |
+| `SkillUpdater.prepare` | 构建/落盘新快照并写 pending | `proposal`；`gate_result`；`created_at` | `PreparedUpdate` | `TypeError`；`ValueError`；`UpdateConflictError`；`UpdatePausedError` |
+| `SkillUpdater.commit` | 复核基线并切换 Active | `prepared`；`created_at` | `EvolutionRecord` | `TypeError`；`UpdateConflictError`；`UpdatePausedError` |
+| `SkillUpdater.apply` | 按 Gate 决策记录或执行更新 | `proposal`；`gate_result`；`created_at` | `EvolutionRecord` | `TypeError`；`ValueError`；`UpdateConflictError`；`UpdatePausedError` |
+| `SkillUpdater.recover` | 判定提交状态，不自动激活孤立 Prepared | `created_at` | `RecoverResult` | `TypeError` |
+| `UpdateConflictError` | 基线被改变 | `message`；`expected_base`；`actual_base` | 异常实例 | — |
+| `UpdatePausedError` | 状态无法核验/存在其他 prepared | `message` | 异常实例 | — |
 
 生成流程：首次请求 → JSON/Schema 校验 → 失败时最多一次格式修复 → 技术故障最多额外两次重试；所有尝试共享 `max_attempts=12` 硬上限。401/403、缺少密钥或付费 API 未启用立即停止；Mock 响应耗尽立即停止。每次请求只包含当前 system/user 上下文，格式修复在同一请求上追加用户纠正消息，不继承 Reviewer 或历史任务对话。
 

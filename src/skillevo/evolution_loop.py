@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Iterable, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from skillevo.contracts import TaskRun
 from skillevo.dynamic_skill import (
@@ -23,6 +23,8 @@ from skillevo.dynamic_skill import (
     dynamic_view_id,
 )
 from skillevo.evolution import (
+    ActivePointer,
+    EvolutionRecord,
     GateDecision,
     GateResult,
     GateTechnicalError,
@@ -33,25 +35,35 @@ from skillevo.evolution import (
     L2Dimension,
     L2Review,
     Observation,
+    PendingPrepare,
     ProposalOperation,
+    SessionCheckpoint,
     SkillDraft,
     SkillUpdateProposal,
+    SnapshotMeta,
 )
+from skillevo.evolution_store import SessionStore, SessionStoreError
 from skillevo.experience import Experience
 from skillevo.llm import ErrorCode, LLMClient, Message, ModelCallError
 from skillevo.retrieval import RetrievalConfig
-from skillevo.skill import SkillSnapshot
+from skillevo.skill import Skill, SkillSnapshot, build_snapshot
 
 __all__ = [
     "PROPOSAL_PROMPT_VERSION",
     "REVIEWER_PROMPT_VERSION",
     "BudgetSettings",
+    "PreparedUpdate",
     "ProposalBudget",
     "ProposalContext",
     "ProposalGenerationError",
+    "RecoverResult",
+    "RecoverStatus",
     "ReviewerError",
     "RoleSettings",
     "S6Settings",
+    "SkillUpdater",
+    "UpdateConflictError",
+    "UpdatePausedError",
     "build_proposal_messages",
     "decide_gate",
     "gate_proposal",
@@ -1117,3 +1129,512 @@ def generate_revision(
             "修订不能扩大 TaskRun 证据集", code="evidence_expansion", attempts=0,
         )
     return revised
+
+
+RecoverStatus = Literal["ACTIVE_ONLY", "PREPARED", "COMMITTED", "ORPHANED", "PAUSED"]
+
+
+class PreparedUpdate(BaseModel):
+    """PREPARE 的返回；快照已落盘，但 Active 尚未切换。"""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    update_id: str = Field(min_length=1)
+    proposal_id: str = Field(min_length=1)
+    gate_result_id: str = Field(min_length=1)
+    operation: ProposalOperation
+    base_snapshot_id: str = Field(min_length=1)
+    base_snapshot_digest: str = Field(min_length=1)
+    snapshot_id: str = Field(min_length=1)
+    snapshot_digest: str = Field(min_length=1)
+    snapshot_dir: str = Field(min_length=1)
+    created_at: AwareDatetime
+
+
+class RecoverResult(BaseModel):
+    """RECOVER 的判定结果；孤立 Prepared 不自动激活。"""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    status: RecoverStatus
+    active: ActivePointer
+    checkpoint: SessionCheckpoint
+    record: EvolutionRecord | None = None
+    orphaned_snapshot_ids: tuple[str, ...] = ()
+
+
+class UpdateConflictError(RuntimeError):
+    """基线 Active 已被其他更新改变；禁止静默覆盖。"""
+
+    def __init__(self, message: str, *, expected_base: str, actual_base: str) -> None:
+        super().__init__(message)
+        self.expected_base = expected_base
+        self.actual_base = actual_base
+
+
+class UpdatePausedError(RuntimeError):
+    """状态无法核验或存在其他 prepared update；立即暂停。"""
+
+
+def _active_base(active: ActivePointer) -> tuple[str, str]:
+    if active.snapshot_id is None:
+        return dynamic_view_id(active.session_id), EMPTY_VIEW_DIGEST
+    return active.snapshot_id, active.snapshot_digest
+
+
+def _stable_snapshot_id(update_id: str) -> str:
+    return "s6-" + update_id.replace(":", "-")
+
+
+def _skill_from_draft(draft: SkillDraft, *, version: int, status: str, sources: Iterable[str]) -> Skill:
+    return Skill(
+        skill_id=draft.skill_id,
+        skill_name=draft.skill_name,
+        description=draft.description,
+        applicable_conditions=draft.applicable_conditions,
+        procedure=draft.procedure,
+        pitfalls=draft.pitfalls,
+        keywords=draft.keywords,
+        task_types=draft.task_types,
+        source_experience_ids=tuple(sorted(set(sources))),
+        version=version,
+        status=status,
+    )
+
+
+def _updated_snapshot(
+    base: SkillSnapshot | None, proposal: SkillUpdateProposal, *, created_at: datetime,
+) -> SkillSnapshot:
+    skills = {skill.skill_id: skill for skill in (() if base is None else base.skills)}
+    draft = proposal.skill_draft
+    operation = proposal.operation
+
+    if operation == "ADD":
+        if draft is None:
+            raise ValueError("ADD 缺少 skill_draft")
+        if draft.skill_id in skills:
+            raise ValueError(f"ADD 的 skill_id 已存在：{draft.skill_id}")
+        skills[draft.skill_id] = _skill_from_draft(
+            draft, version=1, status="active", sources=draft.source_experience_ids,
+        )
+    elif operation in ("REVISE", "RETIRE", "REVISE_RETIRE"):
+        if base is None:
+            raise ValueError("空库不能 REVISE/RETIRE")
+        target = skills.get(proposal.target_skill_id or "")
+        if target is None:
+            raise ValueError(f"目标 Skill 不存在：{proposal.target_skill_id}")
+        if target.version != proposal.target_version:
+            raise ValueError(f"目标版本不符：{target.version} != {proposal.target_version}")
+        if target.status != "active":
+            raise ValueError(f"只能更新 active Skill：{target.skill_id}")
+        if operation == "RETIRE":
+            skills[target.skill_id] = Skill.model_validate({
+                **target.model_dump(),
+                "version": target.version + 1,
+                "status": "retired",
+                "source_experience_ids": tuple(sorted(
+                    set(target.source_experience_ids) | set(proposal.source_experience_ids)
+                )),
+            })
+        else:
+            if draft is None or draft.skill_id != target.skill_id:
+                raise ValueError("修订草稿与目标 Skill 不一致")
+            skills[target.skill_id] = _skill_from_draft(
+                draft, version=target.version + 1, status="active",
+                sources=tuple(sorted(set(target.source_experience_ids) | set(draft.source_experience_ids))),
+            )
+            if operation == "REVISE_RETIRE":
+                for retire_id in proposal.retire_skill_ids:
+                    if retire_id == target.skill_id:
+                        raise ValueError("REVISE_RETIRE 的修订目标不能同时退役")
+                    retire_target = skills.get(retire_id)
+                    if retire_target is None:
+                        raise ValueError(f"待退役 Skill 不存在：{retire_id}")
+                    if retire_target.status != "active":
+                        raise ValueError(f"只能退役 active Skill：{retire_id}")
+                    skills[retire_id] = Skill.model_validate({
+                        **retire_target.model_dump(),
+                        "version": retire_target.version + 1,
+                        "status": "retired",
+                        "source_experience_ids": tuple(sorted(
+                            set(retire_target.source_experience_ids) | set(proposal.source_experience_ids)
+                        )),
+                    })
+    else:
+        raise ValueError(f"操作不产生新快照：{operation}")
+
+    return build_snapshot(
+        tuple(skills.values()),
+        snapshot_id=_stable_snapshot_id(proposal.update_id),
+        source=f"s6-evolution:{proposal.update_id}",
+        created_at=created_at,
+    )
+
+
+class SkillUpdater:
+    """确定性 Skill 更新与原子快照提交；所有写入遵循单写者锁。"""
+
+    def __init__(self, store: SessionStore) -> None:
+        if not isinstance(store, SessionStore):
+            raise TypeError(f"store 必须是 SessionStore，实际为 {type(store).__name__}")
+        self.store = store
+
+    @staticmethod
+    def _event(
+        proposal: SkillUpdateProposal,
+        gate_result: GateResult,
+        status: str,
+        *,
+        to_snapshot_id: str | None = None,
+        to_snapshot_digest: str | None = None,
+        error: str | None = None,
+        now: datetime,
+    ) -> EvolutionRecord:
+        return EvolutionRecord(
+            event_id=f"evt:{uuid.uuid4()}",
+            update_id=proposal.update_id,
+            proposal_id=proposal.proposal_id,
+            gate_result_id=gate_result.gate_result_id,
+            decision=gate_result.decision,
+            operation=proposal.operation,
+            from_snapshot_id=proposal.base_snapshot_id,
+            from_snapshot_digest=proposal.base_snapshot_digest,
+            to_snapshot_id=to_snapshot_id,
+            to_snapshot_digest=to_snapshot_digest,
+            status=status,
+            error=error,
+            created_at=now,
+        )
+
+    def _find_updated(self, update_id: str) -> EvolutionRecord | None:
+        return next(
+            (record for record in self.store.read_updates()
+             if record.update_id == update_id and record.status == "UPDATED"),
+            None,
+        )
+
+    def _prepared_from_active(
+        self, active: ActivePointer, proposal: SkillUpdateProposal, gate_result: GateResult, now: datetime,
+    ) -> PreparedUpdate:
+        if active.snapshot_id is None or active.update_id != proposal.update_id:
+            raise UpdatePausedError("Active 不是该 update_id 的已提交快照")
+        meta = self.store.read_snapshot_meta(active.snapshot_id)
+        if meta.update_id != proposal.update_id or meta.proposal_id != proposal.proposal_id:
+            raise UpdatePausedError("Active 快照侧车与 Proposal 不一致")
+        return PreparedUpdate(
+            update_id=proposal.update_id, proposal_id=proposal.proposal_id,
+            gate_result_id=gate_result.gate_result_id, operation=proposal.operation,
+            base_snapshot_id=proposal.base_snapshot_id, base_snapshot_digest=proposal.base_snapshot_digest,
+            snapshot_id=active.snapshot_id, snapshot_digest=active.snapshot_digest,
+            snapshot_dir=active.snapshot_dir, created_at=now,
+        )
+
+    def prepare(
+        self, proposal: SkillUpdateProposal, gate_result: GateResult, *,
+        created_at: datetime | None = None,
+    ) -> PreparedUpdate:
+        if not isinstance(proposal, SkillUpdateProposal):
+            raise TypeError(f"proposal 必须是 SkillUpdateProposal，实际为 {type(proposal).__name__}")
+        if not isinstance(gate_result, GateResult):
+            raise TypeError(f"gate_result 必须是 GateResult，实际为 {type(gate_result).__name__}")
+        if gate_result.decision != "ACCEPT":
+            raise ValueError("只有 ACCEPT 才能 PREPARE")
+        if gate_result.proposal_id != proposal.proposal_id:
+            raise ValueError("GateResult 不属于该 Proposal")
+        if proposal.operation == "NO_CHANGE":
+            raise ValueError("NO_CHANGE 不产生新快照")
+        if created_at is not None and not isinstance(created_at, datetime):
+            raise TypeError("created_at 必须是 datetime 或 None")
+        now = created_at or datetime.now(timezone.utc)
+
+        with self.store.session_lock():
+            active = self.store.active()
+            checkpoint = self.store.checkpoint()
+            if active.update_id == proposal.update_id:
+                return self._prepared_from_active(active, proposal, gate_result, now)
+
+            expected_base, expected_digest = _active_base(active)
+            if (proposal.base_snapshot_id, proposal.base_snapshot_digest) != (expected_base, expected_digest):
+                raise UpdateConflictError(
+                    "提案基线已被其他更新改变", expected_base=expected_base,
+                    actual_base=proposal.base_snapshot_id,
+                )
+            if checkpoint.pending_prepare is not None:
+                pending = checkpoint.pending_prepare
+                if pending.update_id != proposal.update_id:
+                    raise UpdatePausedError("存在另一份未提交的 prepared update")
+                try:
+                    snapshot = self.store.load_session_snapshot(pending.snapshot_id)
+                except (SessionStoreError, RuntimeError) as error:
+                    raise UpdatePausedError("prepared 快照无法校验") from error
+                if snapshot.digest != pending.snapshot_digest:
+                    raise UpdatePausedError("prepared 快照摘要不符")
+                return PreparedUpdate(
+                    update_id=proposal.update_id, proposal_id=proposal.proposal_id,
+                    gate_result_id=gate_result.gate_result_id, operation=proposal.operation,
+                    base_snapshot_id=proposal.base_snapshot_id,
+                    base_snapshot_digest=proposal.base_snapshot_digest,
+                    snapshot_id=pending.snapshot_id, snapshot_digest=pending.snapshot_digest,
+                    snapshot_dir=self.store.snapshot_pointer(pending.snapshot_id), created_at=now,
+                )
+
+            base_snapshot = self.store.load_active_snapshot()
+            new_snapshot = _updated_snapshot(base_snapshot, proposal, created_at=now)
+            snapshot_id = new_snapshot.snapshot_id
+            snapshot_digest = new_snapshot.digest
+            final = self.store.snapshots_dir / snapshot_id
+            if final.exists():
+                try:
+                    meta = self.store.read_snapshot_meta(snapshot_id)
+                    existing_snapshot = self.store.load_session_snapshot(snapshot_id)
+                except (SessionStoreError, RuntimeError) as error:
+                    raise UpdatePausedError("已存在的快照无法校验") from error
+                if meta.update_id != proposal.update_id or existing_snapshot.digest != snapshot_digest:
+                    raise UpdatePausedError("已存在的快照与该 update_id 的内容不一致")
+            else:
+                meta = SnapshotMeta(
+                    snapshot_id=snapshot_id, parent_snapshot_id=expected_base,
+                    parent_snapshot_digest=expected_digest, update_id=proposal.update_id,
+                    proposal_id=proposal.proposal_id, gate_result_id=gate_result.gate_result_id,
+                    operation=proposal.operation, prepared_at=now,
+                )
+                staging = self.store.stage_snapshot(new_snapshot, meta)
+                self.store.publish_snapshot(
+                    staging, snapshot_id,
+                    expected_update_id=proposal.update_id, expected_digest=snapshot_digest,
+                )
+            pending = PendingPrepare(
+                update_id=proposal.update_id, proposal_id=proposal.proposal_id,
+                snapshot_id=snapshot_id, snapshot_digest=snapshot_digest, prepared_at=now,
+            )
+            updated_checkpoint = SessionCheckpoint.model_validate({
+                **checkpoint.model_dump(), "pending_prepare": pending, "updated_at": now,
+            })
+            self.store.write_checkpoint(updated_checkpoint)
+            return PreparedUpdate(
+                update_id=proposal.update_id, proposal_id=proposal.proposal_id,
+                gate_result_id=gate_result.gate_result_id, operation=proposal.operation,
+                base_snapshot_id=proposal.base_snapshot_id,
+                base_snapshot_digest=proposal.base_snapshot_digest,
+                snapshot_id=snapshot_id, snapshot_digest=snapshot_digest,
+                snapshot_dir=self.store.snapshot_pointer(snapshot_id), created_at=now,
+            )
+
+    def commit(self, prepared: PreparedUpdate, *, created_at: datetime | None = None) -> EvolutionRecord:
+        if not isinstance(prepared, PreparedUpdate):
+            raise TypeError(f"prepared 必须是 PreparedUpdate，实际为 {type(prepared).__name__}")
+        if created_at is not None and not isinstance(created_at, datetime):
+            raise TypeError("created_at 必须是 datetime 或 None")
+        now = created_at or datetime.now(timezone.utc)
+
+        with self.store.session_lock():
+            active = self.store.active()
+            checkpoint = self.store.checkpoint()
+            existing = self._find_updated(prepared.update_id)
+            if active.update_id == prepared.update_id:
+                if existing is None:
+                    existing = EvolutionRecord(
+                        event_id=f"evt:{uuid.uuid4()}", update_id=prepared.update_id,
+                        proposal_id=prepared.proposal_id, gate_result_id=prepared.gate_result_id,
+                        decision="ACCEPT", operation=prepared.operation,
+                        from_snapshot_id=prepared.base_snapshot_id,
+                        from_snapshot_digest=prepared.base_snapshot_digest,
+                        to_snapshot_id=active.snapshot_id, to_snapshot_digest=active.snapshot_digest,
+                        status="UPDATED", created_at=now,
+                    )
+                    self.store.append_update(existing)
+                if checkpoint.pending_prepare is not None and (
+                    checkpoint.pending_prepare.update_id == prepared.update_id
+                ):
+                    cleared = SessionCheckpoint.model_validate({
+                        **checkpoint.model_dump(),
+                        "active_snapshot_id": active.snapshot_id,
+                        "active_snapshot_digest": active.snapshot_digest,
+                        "active_update_id": active.update_id,
+                        "pending_prepare": None,
+                        "updated_at": now,
+                    })
+                    self.store.write_checkpoint(cleared)
+                return existing
+            if checkpoint.pending_prepare is None:
+                raise UpdatePausedError("没有 pending_prepare，无法 COMMIT")
+            if checkpoint.pending_prepare.update_id != prepared.update_id:
+                raise UpdatePausedError("pending_prepare 属于其他 update_id")
+            expected_base, expected_digest = _active_base(active)
+            if (prepared.base_snapshot_id, prepared.base_snapshot_digest) != (expected_base, expected_digest):
+                raise UpdateConflictError(
+                    "POST-PREPARE 基线已被改变", expected_base=expected_base,
+                    actual_base=prepared.base_snapshot_id,
+                )
+            try:
+                meta = self.store.read_snapshot_meta(prepared.snapshot_id)
+                snapshot = self.store.load_session_snapshot(prepared.snapshot_id)
+            except (SessionStoreError, RuntimeError) as error:
+                raise UpdatePausedError("prepared 快照无法校验") from error
+            if (
+                meta.update_id != prepared.update_id
+                or meta.proposal_id != prepared.proposal_id
+                or meta.gate_result_id != prepared.gate_result_id
+                or meta.parent_snapshot_id != prepared.base_snapshot_id
+                or meta.parent_snapshot_digest != prepared.base_snapshot_digest
+                or snapshot.digest != prepared.snapshot_digest
+            ):
+                raise UpdatePausedError("prepared 快照侧车或摘要无法核验")
+
+            new_active = ActivePointer(
+                session_id=self.store.session_id, snapshot_id=prepared.snapshot_id,
+                snapshot_digest=prepared.snapshot_digest, snapshot_dir=prepared.snapshot_dir,
+                update_id=prepared.update_id, parent_snapshot_id=prepared.base_snapshot_id,
+                parent_snapshot_digest=prepared.base_snapshot_digest, committed_at=now,
+            )
+            new_checkpoint = SessionCheckpoint.model_validate({
+                **checkpoint.model_dump(),
+                "active_snapshot_id": prepared.snapshot_id,
+                "active_snapshot_digest": prepared.snapshot_digest,
+                "active_update_id": prepared.update_id,
+                "pending_prepare": None,
+                "updated_at": now,
+            })
+            self.store.commit_active(new_active, new_checkpoint)
+            record = EvolutionRecord(
+                event_id=f"evt:{uuid.uuid4()}", update_id=prepared.update_id,
+                proposal_id=prepared.proposal_id, gate_result_id=prepared.gate_result_id,
+                decision="ACCEPT", operation=prepared.operation,
+                from_snapshot_id=prepared.base_snapshot_id,
+                from_snapshot_digest=prepared.base_snapshot_digest,
+                to_snapshot_id=prepared.snapshot_id,
+                to_snapshot_digest=prepared.snapshot_digest,
+                status="UPDATED", created_at=now,
+            )
+            self.store.append_update(record)
+            return record
+
+    def apply(
+        self, proposal: SkillUpdateProposal, gate_result: GateResult, *,
+        created_at: datetime | None = None,
+    ) -> EvolutionRecord:
+        if not isinstance(proposal, SkillUpdateProposal):
+            raise TypeError(f"proposal 必须是 SkillUpdateProposal，实际为 {type(proposal).__name__}")
+        if not isinstance(gate_result, GateResult):
+            raise TypeError(f"gate_result 必须是 GateResult，实际为 {type(gate_result).__name__}")
+        if gate_result.proposal_id != proposal.proposal_id:
+            raise ValueError("GateResult 不属于该 Proposal")
+        now = created_at or datetime.now(timezone.utc)
+        if gate_result.decision == "UNCHANGED":
+            record = self._event(proposal, gate_result, "UNCHANGED", now=now)
+            self.store.append_update(record)
+            return record
+        if gate_result.decision == "REJECT":
+            record = self._event(proposal, gate_result, "REJECTED", now=now)
+            self.store.append_update(record)
+            return record
+        if gate_result.decision != "ACCEPT":
+            raise ValueError("只有 ACCEPT/REJECT/UNCHANGED 可以进入更新器")
+
+        try:
+            prepared = self.prepare(proposal, gate_result, created_at=now)
+            return self.commit(prepared, created_at=now)
+        except UpdateConflictError as error:
+            record = self._event(proposal, gate_result, "CONFLICTED", error=str(error), now=now)
+            self.store.append_update(record)
+            raise
+        except Exception as error:
+            record = self._event(proposal, gate_result, "UPDATE_ERROR", error=str(error), now=now)
+            self.store.append_update(record)
+            raise
+
+    def _orphaned(self) -> tuple[str, ...]:
+        if not self.store.snapshots_dir.exists():
+            return ()
+        active = self.store.active()
+        checkpoint = self.store.checkpoint()
+        referenced = {active.snapshot_id}
+        if checkpoint.pending_prepare is not None:
+            referenced.add(checkpoint.pending_prepare.snapshot_id)
+        for record in self.store.read_updates():
+            referenced.add(record.to_snapshot_id)
+            referenced.add(record.from_snapshot_id)
+        found: list[str] = []
+        for path in sorted(self.store.snapshots_dir.iterdir()):
+            if not path.is_dir() or path.name.startswith(".") or not (path / "s6_meta.json").exists():
+                continue
+            if path.name not in referenced:
+                found.append(path.name)
+        return tuple(found)
+
+    def recover(self, *, created_at: datetime | None = None) -> RecoverResult:
+        if created_at is not None and not isinstance(created_at, datetime):
+            raise TypeError("created_at 必须是 datetime 或 None")
+        now = created_at or datetime.now(timezone.utc)
+        with self.store.session_lock():
+            active = self.store.active()
+            checkpoint = self.store.checkpoint()
+            pending = checkpoint.pending_prepare
+            orphaned = self._orphaned()
+            if pending is not None:
+                if active.update_id == pending.update_id and active.snapshot_id == pending.snapshot_id:
+                    cleared = SessionCheckpoint.model_validate({
+                        **checkpoint.model_dump(),
+                        "active_snapshot_id": active.snapshot_id,
+                        "active_snapshot_digest": active.snapshot_digest,
+                        "active_update_id": active.update_id,
+                        "pending_prepare": None,
+                        "updated_at": now,
+                    })
+                    self.store.write_checkpoint(cleared)
+                    existing = self._find_updated(pending.update_id)
+                    if existing is None:
+                        try:
+                            meta = self.store.read_snapshot_meta(pending.snapshot_id)
+                        except (SessionStoreError, RuntimeError):
+                            return RecoverResult(
+                                status="PAUSED", active=active, checkpoint=checkpoint,
+                                orphaned_snapshot_ids=orphaned,
+                            )
+                        existing = EvolutionRecord(
+                            event_id=f"evt:{uuid.uuid4()}", update_id=pending.update_id,
+                            proposal_id=meta.proposal_id, gate_result_id=meta.gate_result_id,
+                            decision="ACCEPT", operation=meta.operation,
+                            from_snapshot_id=active.parent_snapshot_id,
+                            from_snapshot_digest=active.parent_snapshot_digest,
+                            to_snapshot_id=active.snapshot_id,
+                            to_snapshot_digest=active.snapshot_digest,
+                            status="UPDATED", created_at=now,
+                        )
+                        self.store.append_update(existing)
+                    return RecoverResult(
+                        status="COMMITTED", active=active, checkpoint=cleared,
+                        record=existing, orphaned_snapshot_ids=orphaned,
+                    )
+                try:
+                    meta = self.store.read_snapshot_meta(pending.snapshot_id)
+                    snapshot = self.store.load_session_snapshot(pending.snapshot_id)
+                except (SessionStoreError, RuntimeError):
+                    return RecoverResult(
+                        status="PAUSED", active=active, checkpoint=checkpoint,
+                        orphaned_snapshot_ids=orphaned,
+                    )
+                if (
+                    meta.update_id != pending.update_id
+                    or meta.proposal_id != pending.proposal_id
+                    or snapshot.digest != pending.snapshot_digest
+                ):
+                    return RecoverResult(
+                        status="PAUSED", active=active, checkpoint=checkpoint,
+                        orphaned_snapshot_ids=orphaned,
+                    )
+                return RecoverResult(
+                    status="PREPARED", active=active, checkpoint=checkpoint,
+                    orphaned_snapshot_ids=tuple(item for item in orphaned if item != pending.snapshot_id),
+                )
+            try:
+                self.store.load_active_snapshot()
+            except (SessionStoreError, RuntimeError):
+                return RecoverResult(
+                    status="PAUSED", active=active, checkpoint=checkpoint,
+                    orphaned_snapshot_ids=orphaned,
+                )
+            return RecoverResult(
+                status="ORPHANED" if orphaned else "ACTIVE_ONLY",
+                active=active, checkpoint=checkpoint, orphaned_snapshot_ids=orphaned,
+            )

@@ -15,6 +15,8 @@ from skillevo.contracts import TerminationReason
 __all__ = [
     "EVOLUTION_SCHEMA_VERSION",
     "ActivePointer",
+    "EvolutionRecord",
+    "EvolutionStatus",
     "GateDecision",
     "GateResult",
     "GateTechnicalError",
@@ -28,12 +30,14 @@ __all__ = [
     "L2Review",
     "Observation",
     "ObservationKind",
+    "PendingPrepare",
     "ProposalOperation",
     "RunProvenance",
     "SessionCheckpoint",
     "SessionMetadata",
     "SkillDraft",
     "SkillUpdateProposal",
+    "SnapshotMeta",
 ]
 
 EVOLUTION_SCHEMA_VERSION = "1.0"
@@ -51,6 +55,7 @@ ObservationKind = Literal[
 L1Status = Literal["VERIFIED", "CONTRADICTED", "UNVERIFIED"]
 L2Status = Literal["PASS", "PARTIAL", "FAIL"]
 GateDecision = Literal["ACCEPT", "REQUEST_REVISION", "REJECT", "UNCHANGED"]
+EvolutionStatus = Literal["UPDATED", "UNCHANGED", "REJECTED", "UPDATE_ERROR", "CONFLICTED", "RUN_ERROR"]
 
 
 class InjectedSkill(BaseModel):
@@ -360,6 +365,57 @@ class GateResult(BaseModel):
         return self
 
 
+class SnapshotMeta(BaseModel):
+    """S6 快照目录中的侧车；S5 load_snapshot 会忽略该文件。"""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    schema_version: Literal["1.0"] = EVOLUTION_SCHEMA_VERSION
+    snapshot_id: str = Field(min_length=1)
+    parent_snapshot_id: str = Field(min_length=1)
+    parent_snapshot_digest: str = Field(pattern=_DIGEST)
+    update_id: str = Field(min_length=1, pattern=r"^upd:.+$")
+    proposal_id: str = Field(min_length=1, pattern=r"^prop:.+$")
+    gate_result_id: str = Field(min_length=1, pattern=r"^gate:.+$")
+    operation: ProposalOperation
+    prepared_at: AwareDatetime
+
+
+class EvolutionRecord(BaseModel):
+    """一次逻辑更新的最终事件；可重复 update_id，但 event_id 唯一。"""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    schema_version: Literal["1.0"] = EVOLUTION_SCHEMA_VERSION
+    event_id: str = Field(min_length=1, pattern=r"^evt:.+$")
+    update_id: str = Field(min_length=1, pattern=r"^upd:.+$")
+    proposal_id: str = Field(min_length=1, pattern=r"^prop:.+$")
+    gate_result_id: str | None = Field(default=None, min_length=1, pattern=r"^gate:.+$")
+    decision: GateDecision | None = None
+    operation: ProposalOperation
+    from_snapshot_id: str | None = None
+    from_snapshot_digest: str | None = Field(default=None, pattern=_DIGEST)
+    to_snapshot_id: str | None = None
+    to_snapshot_digest: str | None = Field(default=None, pattern=_DIGEST)
+    status: EvolutionStatus
+    error: str | None = None
+    created_at: AwareDatetime
+
+    @model_validator(mode="after")
+    def _consistent(self) -> "EvolutionRecord":
+        if (self.from_snapshot_id is None) != (self.from_snapshot_digest is None):
+            raise ValueError("from_snapshot_id/digest 必须同时为空或同时存在")
+        if (self.to_snapshot_id is None) != (self.to_snapshot_digest is None):
+            raise ValueError("to_snapshot_id/digest 必须同时为空或同时存在")
+        if self.status == "UPDATED" and self.to_snapshot_id is None:
+            raise ValueError("UPDATED 必须记录新快照")
+        if self.status != "UPDATED" and self.to_snapshot_id is not None:
+            raise ValueError("非 UPDATED 不能记录新快照")
+        if self.status in ("UPDATE_ERROR", "CONFLICTED", "RUN_ERROR") and not self.error:
+            raise ValueError(f"{self.status} 必须记录 error")
+        return self
+
+
 class RunProvenance(BaseModel):
     """一次学习任务运行的侧车溯源记录，不改 S4 ``TaskRun`` / S5 ``Experience``。"""
 
@@ -445,6 +501,18 @@ class ActivePointer(BaseModel):
         return self
 
 
+class PendingPrepare(BaseModel):
+    """PREPARE 写入的提交意图；Prepared 不等于 Active。"""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    update_id: str = Field(min_length=1, pattern=r"^upd:.+$")
+    proposal_id: str = Field(min_length=1, pattern=r"^prop:.+$")
+    snapshot_id: str = Field(min_length=1)
+    snapshot_digest: str = Field(pattern=_DIGEST)
+    prepared_at: AwareDatetime
+
+
 class SessionCheckpoint(BaseModel):
     """会话级演化检查点；任务序号单调递增，历史顺序不依赖墙钟时间。"""
 
@@ -458,6 +526,7 @@ class SessionCheckpoint(BaseModel):
     next_task_sequence: int = Field(default=0, ge=0, strict=True)
     last_processed_task_sequence: int = Field(default=-1, ge=-1, strict=True)
     processed_task_instance_ids: tuple[str, ...] = ()
+    pending_prepare: PendingPrepare | None = None
     updated_at: AwareDatetime
 
     @field_validator("processed_task_instance_ids")

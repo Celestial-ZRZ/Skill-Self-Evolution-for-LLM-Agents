@@ -10,7 +10,7 @@
 | S3 | ALFWorld Text-only 接入 | 可 reset、step、获得 observation 和成败反馈，冒烟测试通过 | 已验收 | 历史记录未指定 |
 | S4 | 无 Skill Agent Loop | `TaskSpec` / `StepRecord` / `TaskRun`、上下文注入扩展点、Mock 与小规模真实任务日志可用 | TASK 002 Done，已验收并合并 main | 赵睿哲 |
 | S5 | Experience 与静态 Skill | Experience 可追溯、Skill Schema/快照与确定性检索可用 | TASK 003 Done，PR #1 已合并 main（`0d8d50c`） | 蒋豪 |
-| S6 | 动态 Skill 自进化 | 当前/历史 Experience → Proposal → L0/可选 L1+L2 → 不可变 Skill 更新、发布与复用 | TASK 004 In Progress；T6.0 G1 通过，T6.1–T6.4 完成，T6.5–T6.8 未开始 | 李子坤 |
+| S6 | 动态 Skill 自进化 | 当前/历史 Experience → Proposal → L0/可选 L1+L2 → 不可变 Skill 更新、发布与复用 | TASK 004 In Progress；T6.0 G1 通过，T6.1–T6.4 完成，T6.5 核心完成，T6.6–T6.8 未开始 | 李子坤 |
 | S7 | 实验与分析 | 三组基础实验 + 至少一项控制变量对比，保存日志与统计结果 | 仅保留规划，TASK 尚未创建 | 待指定 |
 | S8 | 报告和演示 | 综述、技术创新报告、演示、引用和依赖清单完整 | 仅保留规划，TASK 尚未创建 | 待指定 |
 
@@ -29,4 +29,4 @@
 
 S0 至 S3 已验收。TASK 001 交付了可复现的项目容器和两个真实文本环境用例。[验收记录](PROGRESS.md)；TASK 001 原文当前仅在 Git 历史中，查阅方式见 TASKS 索引。
 
-S4 无 Skill 基线与运行日志已验收合并 main、标记 Done。S5 的 R1–R8 修复与 139 项历史回归已记录，2026-11-16 已核实 PR #1 合并提交 `0d8d50c`，并合并 S6 文档 PR #2（`39d93ae`）。S6 的新机制与 Reviewer 校准补充已确认，TASK 004 保持 **In Progress**；2026-11-18 T6.0 G1 审查通过，T6.1–T6.4 已实现并通过离线回归（会话/Active/溯源、历史检索、Proposal/L0、Quality Gate/一次修订），T6.5–T6.8 未开始；真实 API 未授权，S6 尚未验收。S7、S8 保留阶段目标，待 S6 即将验收时再细化。正式实验的样本划分和预算仍待确定。
+S4 无 Skill 基线与运行日志已验收合并 main、标记 Done。S5 的 R1–R8 修复与 139 项历史回归已记录，2026-11-16 已核实 PR #1 合并提交 `0d8d50c`，并合并 S6 文档 PR #2（`39d93ae`）。S6 的新机制与 Reviewer 校准补充已确认，TASK 004 保持 **In Progress**；2026-11-18 T6.0 G1 审查通过，T6.1–T6.4 已实现并通过离线回归（会话/Active/溯源、历史检索、Proposal/L0、Quality Gate/一次修订），T6.5 核心更新器与原子快照提交已完成（重生成编排/持久计数留 T6.6/T6.7），T6.6–T6.8 未开始；真实 API 未授权，S6 尚未验收。S7、S8 保留阶段目标，待 S6 即将验收时再细化。正式实验的样本划分和预算仍待确定。

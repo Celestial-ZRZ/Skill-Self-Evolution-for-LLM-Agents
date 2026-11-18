@@ -9,22 +9,26 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import tempfile
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Iterable, Literal, TypeVar
+from typing import Iterable, Iterator, Literal, TypeVar
 
 from pydantic import BaseModel, ValidationError
 
 from skillevo.evolution import (
     ActivePointer,
+    EvolutionRecord,
     HistoryEntry,
     RunProvenance,
     SessionCheckpoint,
     SessionMetadata,
+    SnapshotMeta,
 )
 from skillevo.skill import SkillSnapshot
-from skillevo.skill_store import load_snapshot
+from skillevo.skill_store import load_snapshot, save_snapshot
 
 __all__ = ["SessionStore", "SessionStoreError"]
 
@@ -34,7 +38,10 @@ _ACTIVE_FILE = "active.json"
 _CHECKPOINT_FILE = "checkpoint.json"
 _HISTORY_FILE = "history.jsonl"
 _PROVENANCE_FILE = "provenance.jsonl"
+_UPDATES_FILE = "updates.jsonl"
 _SNAPSHOTS_DIR = "snapshots"
+_SESSION_SNAPSHOT_PREFIX = "session:"
+_META_FILE = "s6_meta.json"
 
 Model = TypeVar("Model", bound=BaseModel)
 
@@ -47,6 +54,17 @@ def _validated_session_id(session_id: str) -> str:
     if not isinstance(session_id, str) or not _SESSION_ID.fullmatch(session_id):
         raise ValueError("session_id 必须匹配 [A-Za-z0-9][A-Za-z0-9._-]{0,63}")
     return session_id
+
+
+def _fsync_dir(path: Path) -> None:
+    try:
+        descriptor = os.open(path, os.O_RDONLY)
+    except OSError:
+        return
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
 
 
 def _write_text(path: Path, text: str) -> None:
@@ -62,6 +80,7 @@ def _write_text(path: Path, text: str) -> None:
             handle.flush()
             os.fsync(handle.fileno())
         os.replace(temporary, path)
+        _fsync_dir(path.parent)
     except OSError as error:
         raise SessionStoreError(f"写入失败：{path}") from error
     finally:
@@ -180,6 +199,7 @@ class SessionStore:
 
         _write_text(store._history_path, "")
         _write_text(store._provenance_path, "")
+        _write_text(store._updates_path, "")
         _write_json(store._session_path, metadata)
         _write_json(store._active_path, active)
         _write_json(store._checkpoint_path, checkpoint)
@@ -196,14 +216,23 @@ class SessionStore:
         checkpoint = store.checkpoint()
         if metadata.session_id != store.session_id:
             raise SessionStoreError("session.json 的 session_id 与目录不一致")
-        if (active.snapshot_id, active.snapshot_digest, active.update_id) != (
+        mismatch = (active.snapshot_id, active.snapshot_digest, active.update_id) != (
             checkpoint.active_snapshot_id, checkpoint.active_snapshot_digest, checkpoint.active_update_id,
-        ):
+        )
+        pending = checkpoint.pending_prepare
+        recoverable_commit = (
+            pending is not None
+            and active.update_id == pending.update_id
+            and active.snapshot_id == pending.snapshot_id
+            and active.snapshot_digest == pending.snapshot_digest
+        )
+        if mismatch and not recoverable_commit:
             raise SessionStoreError("active.json 与 checkpoint.json 不一致")
         if active.snapshot_id is not None:
             store._verify_active(active)
         store._validate_history(checkpoint, store.read_history())
         store.read_provenance()
+        store.read_updates()
         return store
 
     @property
@@ -227,6 +256,10 @@ class SessionStore:
         return self.session_dir / _PROVENANCE_FILE
 
     @property
+    def _updates_path(self) -> Path:
+        return self.session_dir / _UPDATES_FILE
+
+    @property
     def snapshots_dir(self) -> Path:
         return self.session_dir / _SNAPSHOTS_DIR
 
@@ -235,16 +268,32 @@ class SessionStore:
             raise SessionStoreError(f"记录属于会话 {session_id}，不是 {self.session_id}")
 
     def _snapshot_path(self, value: str) -> Path:
+        if value.startswith(_SESSION_SNAPSHOT_PREFIX):
+            return self.session_dir / value[len(_SESSION_SNAPSHOT_PREFIX):]
         path = Path(value)
         return path if path.is_absolute() else self.snapshot_base / path
 
+    def snapshot_pointer(self, snapshot_id: str) -> str:
+        return f"{_SESSION_SNAPSHOT_PREFIX}{_SNAPSHOTS_DIR}/{snapshot_id}"
+
     def _verify_active(self, active: ActivePointer) -> None:
+        snapshot_dir = self._snapshot_path(active.snapshot_dir)
         try:
-            snapshot = load_snapshot(self._snapshot_path(active.snapshot_dir))
+            snapshot = load_snapshot(snapshot_dir)
         except (OSError, RuntimeError) as error:
             raise SessionStoreError(f"无法校验 Active 快照：{active.snapshot_dir}") from error
         if snapshot.snapshot_id != active.snapshot_id or snapshot.digest != active.snapshot_digest:
             raise SessionStoreError("Active 快照内容与指针不一致")
+        meta_path = snapshot_dir / _META_FILE
+        if meta_path.exists():
+            meta = _read_json(meta_path, SnapshotMeta)
+            if meta.snapshot_id != active.snapshot_id or meta.update_id != active.update_id:
+                raise SessionStoreError("Active 快照侧车与指针不一致")
+            if (
+                meta.parent_snapshot_id != active.parent_snapshot_id
+                or meta.parent_snapshot_digest != active.parent_snapshot_digest
+            ):
+                raise SessionStoreError("Active 快照父链与指针不一致")
 
     def metadata(self) -> SessionMetadata:
         value = _read_json(self._session_path, SessionMetadata)
@@ -338,6 +387,116 @@ class SessionStore:
             raise SessionStoreError(f"run_id 已存在：{provenance.run_id}")
         _write_jsonl(self._provenance_path, (*records, provenance))
         return self._provenance_path
+
+    @contextmanager
+    def session_lock(self) -> Iterator[None]:
+        """非阻塞跨进程互斥；运行环境须提供 POSIX fcntl。"""
+        try:
+            import fcntl
+        except ImportError as error:  # pragma: no cover - Windows host
+            raise SessionStoreError("会话写入需要 POSIX fcntl（请在 WSL/Linux 运行）") from error
+        lock_path = self.session_dir / ".session.lock"
+        with lock_path.open("ab") as handle:
+            try:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise SessionStoreError("会话已被其他写者锁定") from None
+            yield
+
+    def write_checkpoint(self, checkpoint: SessionCheckpoint) -> None:
+        if not isinstance(checkpoint, SessionCheckpoint):
+            raise TypeError(f"checkpoint 必须是 SessionCheckpoint，实际为 {type(checkpoint).__name__}")
+        self._require_session(checkpoint.session_id)
+        _write_json(self._checkpoint_path, checkpoint)
+
+    def read_updates(self) -> tuple[EvolutionRecord, ...]:
+        if not self._updates_path.exists():
+            return ()
+        records = _read_jsonl(self._updates_path, EvolutionRecord)
+        event_ids: set[str] = set()
+        for record in records:
+            if record.event_id in event_ids:
+                raise SessionStoreError(f"updates 的 event_id 重复：{record.event_id}")
+            event_ids.add(record.event_id)
+        return records
+
+    def append_update(self, record: EvolutionRecord) -> Path:
+        if not isinstance(record, EvolutionRecord):
+            raise TypeError(f"record 必须是 EvolutionRecord，实际为 {type(record).__name__}")
+        records = self.read_updates()
+        if any(item.event_id == record.event_id for item in records):
+            raise SessionStoreError(f"event_id 已存在：{record.event_id}")
+        _write_jsonl(self._updates_path, (*records, record))
+        return self._updates_path
+
+    def stage_snapshot(self, snapshot: SkillSnapshot, meta: SnapshotMeta) -> Path:
+        """在不可见的暂存目录写出完整快照与侧车，返回暂存路径。"""
+        if not isinstance(snapshot, SkillSnapshot):
+            raise TypeError(f"snapshot 必须是 SkillSnapshot，实际为 {type(snapshot).__name__}")
+        if not isinstance(meta, SnapshotMeta):
+            raise TypeError(f"meta 必须是 SnapshotMeta，实际为 {type(meta).__name__}")
+        if meta.snapshot_id != snapshot.snapshot_id:
+            raise ValueError("meta.snapshot_id 与 snapshot 不一致")
+        self.snapshots_dir.mkdir(parents=True, exist_ok=True)
+        staging = Path(tempfile.mkdtemp(prefix=".preparing-", dir=self.snapshots_dir))
+        try:
+            staging.rmdir()
+            save_snapshot(snapshot, staging)
+            _write_json(staging / _META_FILE, meta)
+            _fsync_dir(self.snapshots_dir)
+            return staging
+        except Exception:
+            shutil.rmtree(staging, ignore_errors=True)
+            raise
+
+    def publish_snapshot(
+        self, staging: Path, snapshot_id: str, *, expected_update_id: str, expected_digest: str,
+    ) -> Path:
+        """把完整暂存目录原子发布为不可变快照；同 update_id 内容可幂等复用。"""
+        final = self.snapshots_dir / snapshot_id
+        if final.exists():
+            meta = _read_json(final / _META_FILE, SnapshotMeta)
+            try:
+                existing = load_snapshot(final)
+            except (OSError, RuntimeError) as error:
+                raise SessionStoreError(f"已存在快照无法校验：{final}") from error
+            if meta.update_id != expected_update_id or existing.digest != expected_digest:
+                raise SessionStoreError("快照目录已存在且内容不一致")
+            shutil.rmtree(staging, ignore_errors=True)
+            return final
+        try:
+            os.replace(staging, final)
+            _fsync_dir(self.snapshots_dir)
+        except OSError as error:
+            shutil.rmtree(staging, ignore_errors=True)
+            raise SessionStoreError(f"发布快照失败：{final}") from error
+        return final
+
+    def read_snapshot_meta(self, snapshot_id: str) -> SnapshotMeta:
+        return _read_json(self.snapshots_dir / snapshot_id / _META_FILE, SnapshotMeta)
+
+    def load_session_snapshot(self, snapshot_id: str) -> SkillSnapshot:
+        snapshot = load_snapshot(self.snapshots_dir / snapshot_id)
+        meta = self.read_snapshot_meta(snapshot_id)
+        if meta.snapshot_id != snapshot.snapshot_id:
+            raise SessionStoreError("快照侧车与 manifest 的 snapshot_id 不一致")
+        return snapshot
+
+    def commit_active(self, active: ActivePointer, checkpoint: SessionCheckpoint) -> None:
+        """逻辑提交点：先原子写 active，再写 checkpoint；失败可由 RECOVER 判定。"""
+        if not isinstance(active, ActivePointer) or not isinstance(checkpoint, SessionCheckpoint):
+            raise TypeError("active/checkpoint 类型不符")
+        self._require_session(active.session_id)
+        self._require_session(checkpoint.session_id)
+        if (active.snapshot_id, active.snapshot_digest, active.update_id) != (
+            checkpoint.active_snapshot_id, checkpoint.active_snapshot_digest, checkpoint.active_update_id,
+        ):
+            raise SessionStoreError("active 与 checkpoint 的 Active 字段不一致")
+        if active.snapshot_id is not None:
+            self._verify_active(active)
+        _write_json(self._active_path, active)
+        _write_json(self._checkpoint_path, checkpoint)
+        _fsync_dir(self.session_dir)
 
     @staticmethod
     def _validate_history(checkpoint: SessionCheckpoint, entries: tuple[HistoryEntry, ...]) -> None:
