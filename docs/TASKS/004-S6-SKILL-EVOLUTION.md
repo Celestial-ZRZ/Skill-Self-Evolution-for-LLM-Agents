@@ -165,6 +165,8 @@
 
 **2026-11-23 容器级全量复跑**：Docker Desktop 4.99.0 / Engine 29.9.3 / Compose v5.7.0，WSL2 Linux 容器，Python 3.11.18；`docker compose build` 成功，`pip check` 无损坏依赖；离线 compose（`network_mode: none`）`python -m unittest discover -s tests -v` → **262 项通过、0 失败/跳过，28.980s**。真实 API 0，未使用 `DEEPSEEK_API_KEY`。此前“未做网络隔离容器复跑”的限制已关闭；Docker Desktop 程序/数据盘位置属个人设置，未写入仓库。
 
+**2026-11-23 Golden Cases 第二轮核查**：T6.8 表全部 35 个 `test_*` 引用均存在；容器内按引用定向复跑 24 项（22 项 Golden Cases + 补充 2 项）全部通过。收紧 G02/G03 的“预期可核验事实”表述，明确其为 Mock 注入的 L2 状态；G07/G08 补全测试引用；补充 G01 阻断分支与 G04 组合验证说明。人工逐条确认仍未完成。
+
 **Done 条件**：T6.0–T6.8 的相关验收完成、真实离线 API 请求 0、原始日志和测试证据归档、非主要开发者审查、PR 合并且项目负责人确认验收。真实冒烟不自动包含在离线交付授权中。
 
 ## 7. 实施记录（由阶段负责人 / Coding Agent 填写）
@@ -179,7 +181,7 @@
 | T6.5 | Done（2026-11-18） | `SkillUpdater`、`PreparedUpdate`、`RecoverResult`、`EvolutionRecord`、`SnapshotMeta`、`PendingPrepare`；五操作、不可变快照、PREPARE/COMMIT/RECOVER、单写者锁、幂等/冲突/崩溃窗口；15 项新增测试；过期提案重生成编排与持久计数已由 T6.7 补齐并验证；Commit `0183642` |
 | T6.6 | Done（2026-11-18） | `LearningSession`/`TaskOutcome`/`SessionOutcome`；固定顺序、Active 冻结、技术失败跳过、Naive/Gated 共用生命周期、多任务 ADD/REVISE/RETIRE/NO_CHANGE 闭环；4 项新增测试；Commit `89e418e` |
 | T6.7 | Done（2026-11-18） | `TaskBudgetState`/`PauseState`/`UpdateBudget`/`StageRecord`/`generate_conflict_proposal`；持久计数、单次冲突重生成、UPDATE_ERROR/RUN_ERROR 熔断、硬预算耗尽/配置失败暂停、暂停/恢复、重启跳过与证据恢复、阶段审计；14 项新增测试；Commit `21908e9` |
-| T6.8 | In Progress（离线材料完成） | 257 项全量回归、真实 API 0、五操作/多任务/故障注入/幂等恢复证据；[T6.8 验收记录](../reviews/S6-T6.8-OFFLINE-ACCEPTANCE-2026-11-18.md) 与真实 Reviewer 校准模板已归档（`62b7494`）；2026-11-23 新增 5 项 Golden Cases 针对性测试，S6 模块 122 项通过（Commit `37b5953`）；2026-11-23 容器内 262 项离线全量通过（Docker 4.99.0 / Python 3.11.18）；Golden Cases 人工审查与阶段 PR 待完成 |
+| T6.8 | In Progress（离线材料完成） | 257 项全量回归、真实 API 0、五操作/多任务/故障注入/幂等恢复证据；[T6.8 验收记录](../reviews/S6-T6.8-OFFLINE-ACCEPTANCE-2026-11-18.md) 与真实 Reviewer 校准模板已归档（`62b7494`）；2026-11-23 新增 5 项 Golden Cases 针对性测试，S6 模块 122 项通过（Commit `37b5953`）；2026-11-23 容器内 262 项离线全量通过（Docker 4.99.0 / Python 3.11.18），Golden Cases 第二轮核查定向复跑 24 项通过；Golden Cases 人工审查与阶段 PR 待完成 |
 
 ## 8. 最终审查与交接
 
