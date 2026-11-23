@@ -41,10 +41,10 @@ from tests.s6_helpers import make_dynamic_run, make_skill, make_snapshot, make_t
 SESSION = "s6-test"
 
 
-def make_evidence(snapshot, *, task=None, run_id=None):
+def make_evidence(snapshot, *, task=None, run_id=None, success=True):
     task = task or make_task()
     injected = build_dynamic_context(task, snapshot, session_id=SESSION)
-    run = make_dynamic_run(injected, task=task, run_id=run_id)
+    run = make_dynamic_run(injected, task=task, run_id=run_id, success=success)
     return run, build_experience(run, created_at=T0)
 
 
@@ -197,6 +197,32 @@ class L1Tests(unittest.TestCase):
         )
         self.assertEqual([check.status for check in checks], ["CONTRADICTED"] * 4)
         self.assertTrue(all(check.repairable for check in checks))
+
+    def test_contradicts_success_claim_after_failed_run(self):
+        failed_run, failed_exp = make_evidence(self.snapshot, success=False)
+        proposal = make_proposal(
+            self.snapshot, failed_run, failed_exp,
+            observations=(make_observation(
+                "task_result",
+                {"success": True, "termination_reason": "success", "step_count": 1},
+                source_ids=(failed_exp.experience_id,), claim_id="c1",
+            ),),
+        )
+        checks = run_l1(
+            proposal, snapshot=self.snapshot, experiences=(failed_exp,), runs=(failed_run,),
+        )
+        self.assertEqual([check.status for check in checks], ["CONTRADICTED"])
+        self.assertEqual(
+            decide_gate("quality_gated", make_l0(True), proposal, l1=checks, l2=make_l2()),
+            "REQUEST_REVISION",
+        )
+        self.assertEqual(
+            decide_gate(
+                "quality_gated", make_l0(True), proposal, l1=checks, l2=make_l2(),
+                revision_attempt=1,
+            ),
+            "REJECT",
+        )
 
     def test_unverified_without_structured_claim(self):
         checks = self._l1(
@@ -403,6 +429,36 @@ class GateOrchestrationTests(unittest.TestCase):
         self.assertEqual(result.l1[0].status, "VERIFIED")
         self.assertEqual([dimension.status for dimension in result.l2.dimensions], ["PASS"] * 5)
         self.assertEqual(len(client.calls), 1)
+
+    def test_retire_with_two_instances_all_pass_accepts(self):
+        second_run, second_exp = make_evidence(
+            self.snapshot,
+            task=make_task(task_id="alfworld:train/sample/2", task_text="Pick up the mug."),
+            run_id=uuid.UUID("55555555-5555-4555-8555-555555555555"),
+        )
+        retire = make_proposal(
+            self.snapshot, self.run, self.experience,
+            operation="RETIRE", target_skill_id="alpha", target_version=1,
+            skill_draft=None, retire_reason="The skill consistently misleads.",
+            source_experience_ids=(self.experience.experience_id, second_exp.experience_id),
+            source_run_ids=(str(self.run.run_id), str(second_run.run_id)),
+            observations=(make_observation(
+                "task_result",
+                {"success": True, "termination_reason": "success", "step_count": 1},
+                source_ids=(self.experience.experience_id,), claim_id="c1",
+            ),),
+        )
+        client = ScriptedClient([l2_json()])
+        result = gate_proposal(
+            retire, session_id=SESSION, current_experience_id=self.experience.experience_id,
+            snapshot=self.snapshot, experiences=(self.experience, second_exp),
+            runs=(self.run, second_run), gate_mode="quality_gated",
+            l2_client=client, gate_result_id="gate:retire", created_at=T0,
+        )
+        self.assertTrue(result.l0.passed)
+        self.assertEqual(result.decision, "ACCEPT")
+        self.assertEqual([check.status for check in result.l1], ["VERIFIED"])
+        self.assertEqual([dimension.status for dimension in result.l2.dimensions], ["PASS"] * 5)
 
     def test_l0_failure_skips_review(self):
         bad = make_proposal(

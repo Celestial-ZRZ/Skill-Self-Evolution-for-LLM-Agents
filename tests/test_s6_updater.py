@@ -15,6 +15,7 @@ from skillevo.evolution import (
     ActivePointer,
     GateResult,
     Inference,
+    L0Issue,
     L0Result,
     Observation,
     SkillDraft,
@@ -224,6 +225,29 @@ class UpdaterTests(unittest.TestCase):
         self.assertEqual(self.store.active(), before)
         self.assertEqual(tuple(self.store.snapshots_dir.iterdir()), ())
         self.assertEqual([item.status for item in self.store.read_updates()], ["UNCHANGED", "REJECTED"])
+
+    def test_rejected_retire_creates_no_snapshot(self):
+        before = self.store.active()
+        item = make_proposal(
+            self.store, operation="RETIRE", target_id="alpha", target_version=1,
+            update_id="upd:retire", proposal_id="prop:retire",
+        )
+        gate = GateResult(
+            gate_result_id="gate:retire", proposal_id=item.proposal_id,
+            update_id=item.update_id, gate_mode="quality_gated",
+            l0=L0Result(
+                passed=False,
+                issues=(L0Issue(
+                    code="RETIRE_SOURCE_COUNT",
+                    message="独立退役至少需要两个不同任务实例的有效来源",
+                ),),
+            ),
+            decision="REJECT", created_at=T0,
+        )
+        record = self.updater.apply(item, gate, created_at=T0)
+        self.assertEqual(record.status, "REJECTED")
+        self.assertEqual(self.store.active(), before)
+        self.assertEqual(tuple(self.store.snapshots_dir.iterdir()), ())
 
     def test_prepare_is_idempotent_and_does_not_activate(self):
         item = make_proposal(self.store, operation="ADD", update_id="upd:1", proposal_id="prop:1")

@@ -139,6 +139,17 @@ class ProposalGenerationTests(unittest.TestCase):
             self.assertIn(policy, system.content)
         self.assertIn("Put a clean mug", user.content)
 
+    def test_prompt_locks_conservative_no_change_policy(self):
+        client = ScriptedClient([json.dumps(self._payload())])
+        generate_proposal(
+            client, self.context, proposal_id="prop:policy", update_id="upd:policy", created_at=T0,
+        )
+        system = client.calls[0][0].content
+        self.assertIn(
+            "prefer NO_CHANGE when existing active skills already cover the evidence",
+            system,
+        )
+
     def test_generate_supports_all_operations(self):
         operations = {
             "ADD": self._payload(),
@@ -459,6 +470,28 @@ class L0ValidationTests(unittest.TestCase):
             skill_draft=None, retire_reason="The skill consistently misleads.",
         )
         self.assertIn("RETIRE_SOURCE_COUNT", self._codes(self._l0(proposal)))
+
+    def test_l0_does_not_count_same_task_runs_twice_for_retire(self):
+        same_task_run, same_task_exp = make_context(
+            self.snapshot,
+            task=make_task(task_id="task-1"),
+            run_id=uuid.UUID("33333333-3333-4333-8333-333333333333"),
+        )
+        proposal = self._proposal(
+            operation="RETIRE", target_skill_id="alpha", target_version=1,
+            skill_draft=None, retire_reason="The skill consistently misleads.",
+            source_experience_ids=(self.exp1.experience_id, same_task_exp.experience_id),
+            source_run_ids=(str(self.run1.run_id), str(same_task_run.run_id)),
+            observations=(self._observation(
+                (self.exp1.experience_id, same_task_exp.experience_id),
+            ),),
+        )
+        result = validate_l0(
+            proposal, session_id="s6-test", current_experience_id=self.exp1.experience_id,
+            snapshot=self.snapshot, experiences=(self.exp1, same_task_exp),
+            runs=(self.run1, same_task_run),
+        )
+        self.assertIn("RETIRE_SOURCE_COUNT", self._codes(result))
 
     def test_l0_rejects_observation_source_outside_proposal(self):
         proposal = self._proposal(observations=(self._observation(("exp:outside",)),))
