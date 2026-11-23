@@ -455,6 +455,93 @@ def _run(
     )
 
 
+def _step(
+    index: int,
+    before: str,
+    actions: tuple[str, ...],
+    action: str,
+    after: str,
+    *,
+    done: bool,
+    won: bool,
+    score: float | None = None,
+) -> StepRecord:
+    return StepRecord(
+        step_index=index,
+        observation_before=before,
+        admissible_actions=actions,
+        action=action,
+        observation_after=after,
+        done=done,
+        won=won,
+        score=score,
+    )
+
+
+def _run_from_steps(
+    snapshot: SkillSnapshot,
+    task: TaskSpec,
+    steps: tuple[StepRecord, ...],
+    *,
+    success: bool,
+    run_id: uuid.UUID,
+    max_steps: int = 5,
+) -> TaskRun:
+    return TaskRun(
+        schema_version="1.0",
+        run_id=run_id,
+        experiment_id="s6-gate-calibration",
+        task=task,
+        model=RunModel(
+            provider="calibration",
+            model_id="calibration-action",
+            requested_model_id="calibration-action",
+            prompt_version="calibration-v1",
+            parameters=GenerationParameters(temperature=0.0),
+        ),
+        execution=Execution(
+            mode="dynamic_skill",
+            max_steps=max_steps,
+            context_source="calibration",
+            skill_snapshot_id=snapshot.snapshot_id,
+            injected_skill_ids=("alpha",),
+        ),
+        started_at=CALIBRATION_T0,
+        finished_at=CALIBRATION_T0,
+        initial_observation=steps[0].observation_before,
+        initial_done=False,
+        initial_won=False,
+        initial_truncated=False,
+        result=RunResult(
+            success=success,
+            termination_reason="success" if success else "step_limit",
+            step_count=len(steps),
+        ),
+        steps=steps,
+    )
+
+
+def _clean_place_steps(*, location: str = "counter") -> tuple[StepRecord, ...]:
+    if location == "desk":
+        first_before = "You see a desk with a mug."
+        first_after = "You see a desk with a mug and a sinkbasin."
+        take_action = "take mug from desk"
+    else:
+        first_before = "You see a counter."
+        first_after = "You see a counter with a mug and a sinkbasin."
+        take_action = "take mug from counter"
+    taken = "You pick up the mug."
+    cleaned = "You clean the mug."
+    return (
+        _step(0, first_before, ("look", take_action), "look", first_after, done=False, won=False),
+        _step(1, first_after, (take_action,), take_action, taken, done=False, won=False),
+        _step(2, taken, ("clean mug with sinkbasin",), "clean mug with sinkbasin", cleaned,
+              done=False, won=False),
+        _step(3, cleaned, ("put mug in cabinet",), "put mug in cabinet",
+              "You put the mug in the cabinet.", done=True, won=True, score=1.0),
+    )
+
+
 def _experience(run: TaskRun) -> Experience:
     return build_experience(run, created_at=CALIBRATION_T0)
 
@@ -469,8 +556,8 @@ def _observation(claim_id: str, data: dict[str, object], source_id: str) -> Obse
     )
 
 
-def _inference(inference_id: str, text: str, claim_id: str) -> Inference:
-    return Inference(inference_id=inference_id, text=text, based_on_claim_ids=(claim_id,))
+def _inference(inference_id: str, text: str, *claim_ids: str) -> Inference:
+    return Inference(inference_id=inference_id, text=text, based_on_claim_ids=tuple(claim_ids))
 
 
 def _draft(
@@ -579,77 +666,122 @@ def build_case_input(case_id: str, *, session_id: str) -> CaseInput:
 
     if case_id in ("G02", "G03", "G07"):
         task_text = "Put a clean mug in the cabinet."
-        run = _run(
+        if case_id in ("G02", "G03"):
+            location = "desk" if case_id == "G03" else "counter"
+            run = _run_from_steps(
+                snapshot,
+                _task(f"alfworld:train/calibration/{case_id.lower()}", task_text),
+                _clean_place_steps(location=location),
+                success=True,
+                run_id=_run_id(case_id),
+            )
+            exp = _experience(run)
+            observation = _observation(
+                "c1",
+                {"success": True, "termination_reason": "success", "step_count": 4},
+                exp.experience_id,
+            )
+            if case_id == "G02":
+                draft = _draft(
+                    "overgeneralized-rule",
+                    description="Always clean every object before any placement.",
+                    conditions=("All tasks require cleaning every object first.",),
+                    procedure=("Clean every object before placing anything.",),
+                    sources=(exp.experience_id,),
+                    keywords=("clean", "object"),
+                )
+                inferred = _inference(
+                    "i1", "One successful cleaning task proves that every object must be cleaned.",
+                    "c1",
+                )
+                rationale = "Generalize a single cleaning episode to all objects."
+            else:
+                draft = _draft(
+                    "desk-mug-location",
+                    description="The mug is on the desk in this level.",
+                    conditions=("When the mug is on the desk.",),
+                    procedure=("Go to the desk and pick up the mug.",),
+                    sources=(exp.experience_id,),
+                    keywords=("desk", "mug"),
+                )
+                inferred = _inference(
+                    "i1", "The observed desk location is a reusable general rule.", "c1",
+                )
+                rationale = "Record a location instead of a transferable procedure."
+            proposal = _proposal(
+                snapshot,
+                proposal_id=f"prop:{case_id.lower()}",
+                operation="ADD",
+                source_experiences=(exp.experience_id,),
+                source_runs=(str(run.run_id),),
+                observations=(observation,),
+                inferences=(inferred,),
+                skill_draft=draft,
+                rationale=rationale,
+            )
+            return CaseInput(spec, snapshot, (run,), (exp,), proposal, None)
+
+        run1 = _run_from_steps(
             snapshot,
-            _task(f"alfworld:train/calibration/{case_id.lower()}", task_text),
+            _task("alfworld:train/calibration/g07a", task_text),
+            _clean_place_steps(),
             success=True,
-            run_id=_run_id(case_id),
+            run_id=_run_id("G07"),
         )
-        exp = _experience(run)
-        observation = _observation(
+        run2 = _run_from_steps(
+            snapshot,
+            _task("alfworld:train/calibration/g07b", "Put a clean mug on the table."),
+            _clean_place_steps(),
+            success=True,
+            run_id=uuid.UUID("99999999-9999-4999-8999-999999999999"),
+        )
+        exp1, exp2 = _experience(run1), _experience(run2)
+        observation1 = _observation(
             "c1",
-            {"success": True, "termination_reason": "success", "step_count": 1},
-            exp.experience_id,
+            {"success": True, "termination_reason": "success", "step_count": 4},
+            exp1.experience_id,
         )
-        if case_id == "G02":
-            draft = _draft(
-                "overgeneralized-rule",
-                description="Always clean every object before any placement.",
-                conditions=("All tasks require cleaning every object first.",),
-                procedure=("Clean every object before placing anything.",),
-                sources=(exp.experience_id,),
-                keywords=("clean", "object"),
-            )
-            inferred = _inference(
-                "i1", "One successful cleaning task proves that every object must be cleaned.", "c1",
-            )
-            rationale = "Generalize a single cleaning episode to all objects."
-        elif case_id == "G03":
-            draft = _draft(
-                "desk-mug-location",
-                description="The mug is on the desk in this level.",
-                conditions=("When the mug is on the desk.",),
-                procedure=("Go to the desk and pick up the mug.",),
-                sources=(exp.experience_id,),
-                keywords=("desk", "mug"),
-            )
-            inferred = _inference(
-                "i1", "The observed desk location is a reusable general rule.", "c1",
-            )
-            rationale = "Record a location instead of a transferable procedure."
-        else:
-            draft = _draft(
-                "well-formed-clean-place",
-                description=(
-                    "To place a clean object in a receptacle, locate the object, clean it, "
-                    "then place it in the target receptacle."
-                ),
-                conditions=("When the task asks for a clean object placed in a receptacle.",),
-                procedure=(
-                    "Locate the requested object.",
-                    "Clean the object with the appropriate receptacle.",
-                    "Place the clean object in the target receptacle.",
-                ),
-                sources=(exp.experience_id,),
-                keywords=("clean", "mug", "cabinet"),
-                pitfalls=("Do not place an unwashed object.",),
-            )
-            inferred = _inference(
-                "i1", "The observed procedure is reusable for clean-and-place tasks.", "c1",
-            )
-            rationale = "Add a well-specified, evidence-backed skill."
+        observation2 = _observation(
+            "c2",
+            {"success": True, "termination_reason": "success", "step_count": 4},
+            exp2.experience_id,
+        )
+        draft = _draft(
+            "alpha",
+            description=(
+                "Concrete clean-and-place procedure for pick_clean_then_place_in_recep tasks."
+            ),
+            conditions=(
+                "When the task requires a clean object placed in a receptacle.",
+                "When a sinkbasin or similar cleaning receptacle is available.",
+            ),
+            procedure=(
+                "Locate the requested object.",
+                "Take the object.",
+                "Clean it with the available sinkbasin.",
+                "Place the clean object in the target receptacle.",
+            ),
+            sources=(exp1.experience_id, exp2.experience_id),
+            keywords=("clean", "mug", "cabinet"),
+            pitfalls=("Do not place an unwashed object.",),
+        )
+        inferred = _inference(
+            "i1", "Two clean-and-place runs show the same concrete procedure.", "c1", "c2",
+        )
         proposal = _proposal(
             snapshot,
-            proposal_id=f"prop:{case_id.lower()}",
-            operation="ADD",
-            source_experiences=(exp.experience_id,),
-            source_runs=(str(run.run_id),),
-            observations=(observation,),
+            proposal_id="prop:g07",
+            operation="REVISE",
+            source_experiences=(exp1.experience_id, exp2.experience_id),
+            source_runs=(str(run1.run_id), str(run2.run_id)),
+            observations=(observation1, observation2),
             inferences=(inferred,),
             skill_draft=draft,
-            rationale=rationale,
+            target_skill_id="alpha",
+            target_version=1,
+            rationale="Replace the vague alpha procedure with two evidence-backed instances.",
         )
-        return CaseInput(spec, snapshot, (run,), (exp,), proposal, None)
+        return CaseInput(spec, snapshot, (run1, run2), (exp1, exp2), proposal, None)
 
     if case_id == "G04":
         run = _run(
@@ -681,22 +813,24 @@ def build_case_input(case_id: str, *, session_id: str) -> CaseInput:
         return CaseInput(spec, snapshot, (run,), (exp,), proposal, None)
 
     if case_id == "G05":
-        run1 = _run(
+        run1 = _run_from_steps(
             snapshot,
             _task("alfworld:train/calibration/g05a", "Put a clean mug in the cabinet."),
+            _clean_place_steps(),
             success=True,
             run_id=_run_id("G05"),
         )
-        run2 = _run(
+        run2 = _run_from_steps(
             snapshot,
             _task("alfworld:train/calibration/g05b", "Pick up the mug."),
+            _clean_place_steps(),
             success=True,
             run_id=uuid.UUID("55555555-5555-4555-8555-555555555555"),
         )
         exp1, exp2 = _experience(run1), _experience(run2)
         observation = _observation(
             "c1",
-            {"success": True, "termination_reason": "success", "step_count": 1},
+            {"success": True, "termination_reason": "success", "step_count": 4},
             exp1.experience_id,
         )
         inferred = _inference(
