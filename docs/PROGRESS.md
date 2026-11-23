@@ -4,7 +4,7 @@
 
 ## 当前阶段
 
-- 阶段：S0 至 S5 已验收，S5 已通过 PR #1 合并 main；2026-11-16 已核实合并提交 `0d8d50c`，并合并 S6 文档 PR #2（`39d93ae`）。S6 TASK 004 保持 **In Progress**；T6.0 G1 审查已于 2026-11-18 通过，T6.1–T6.7 已实现并通过离线测试，T6.8 离线验收材料已完成，2026-11-23 补充 5 项 Golden Cases 针对性回归、在容器内完成 **262 项**全量复跑并完成 Golden Cases 第二轮核查，待人工审查与 PR 授权；S6 尚未验收，真实 API 未授权。
+- 阶段：S0 至 S5 已验收，S5 已通过 PR #1 合并 main；2026-11-16 已核实合并提交 `0d8d50c`，并合并 S6 文档 PR #2（`39d93ae`）。S6 TASK 004 保持 **In Progress**；T6.0 G1 审查已于 2026-11-18 通过，T6.1–T6.7 已实现并通过离线测试，T6.8 离线验收材料已完成，2026-11-23 补充 5 项 Golden Cases 针对性回归、在容器内完成 **262 项**全量复跑、完成 Golden Cases 第二轮核查，并新增可选真实 API 门控校准工具（dry-run + 10 项测试，全量 **272 项**通过，不改变 Done），待人工审查与 PR 授权；S6 尚未验收，真实 API 未授权。
 - 仓库根目录：以当前开发者本地 Git clone 为准；无固定绝对路径。
 - 当前 `main` / `origin/main` 为 `39d93ae`（S6 文档 PR #2 合并提交）；S6 实施分支 `feat/s6-skill-evolution` 为本地分支，尚未推送。PR #2 之前的文档基线为 `0d8d50c`，包含 S5 修复 `bfe27af`、复验文档 `b8a98ee` 和审核推送记录 `35825ff`。
 - Docker Desktop 与 WSL：Docker Desktop 4.99.0（Engine 29.9.3，Compose v5.7.0）已运行，WSL2 Linux 容器验证通过；程序与数据盘存放位置属个人设置，未写入仓库。
@@ -46,6 +46,13 @@
 - 每个阶段原则上使用一个主要短期分支和一个最终 PR；阶段内可有多个本地 Commit。
 - S4 本次按负责人明确指示直接合并到 main 并标记 Done，个案记录见 D013 与 TASK 002 第 8 节。
 - S0–S3 的原始验证记录与 Commit Hash 保留如下；其完成不因为本次协作规范调整而重新开始。
+
+## 2026-11-23 — S6 可选真实 API 门控校准工具（加法）
+
+- 新增 `src/skillevo/gate_calibration.py`、`scripts/run_s6_gate_calibration.py`、`configs/s6-gate-calibration.example.yaml`、[工具说明](GATE_CALIBRATION.md)、[预注册材料](reviews/S6-GATE-CALIBRATION-PREREG-2026-11-23.md) 与 `tests/test_s6_gate_calibration.py`（10 项离线测试）。
+- dry-run 覆盖 G01/G02/G03/G04/G07：4 次模拟 L2 请求，5/5 匹配预注册允许决策；G04 不调用 L2；G02/G03 分别映射 `REQUEST_REVISION`/`REJECT`；G07 `ACCEPT`。
+- 容器全量回归：`docker compose -f docker-compose.yml -f docker-compose.offline.yml run --rm --pull never -T app python -m unittest discover -s tests -v` → **272 项通过、0 失败/跳过，23.398s**（原 262 + 新增 10）。
+- 定位：加法工具，**不改变 T6.8/TASK 004 Done/交付条件**，**不改变 S7 计划**；默认 dry-run，真实调用需项目负责人授权、`--allow-paid-api` 与 `DEEPSEEK_API_KEY`。当前真实 API 调用 0，等待密钥。Commit Hash：待回填。
 
 ## 2026-11-23 — S6 T6.8 合规与边界自查（仅文档）
 

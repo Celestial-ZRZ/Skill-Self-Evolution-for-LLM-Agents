@@ -28,6 +28,12 @@ docker compose -f docker-compose.yml -f docker-compose.offline.yml run --rm --pu
 
 S5 的轨迹读取、上下文类型和日志恢复见[架构第 5 节](docs/ARCHITECTURE.md#5-s4--s5--s6-责任边界)。真实模型的环境变量、调用上限和单关卡验收步骤见[环境说明第 7 节](docs/ENVIRONMENT.md#7-s4-离线运行与真实模型验收)。
 
+S6 另提供**可选**的真实 API 门控校准工具（加法，不改变 T6.8 Done/交付条件，不改变 S7 计划）。默认 dry-run，不调用真实 API；真实调用需项目负责人授权、`--allow-paid-api` 和 `DEEPSEEK_API_KEY`。说明见 [GATE_CALIBRATION.md](docs/GATE_CALIBRATION.md)，预注册见 [校准预注册](docs/reviews/S6-GATE-CALIBRATION-PREREG-2026-11-23.md)。
+
+```sh
+docker compose run --rm -T app python scripts/run_s6_gate_calibration.py --dry-run
+```
+
 ## 已选定的第一阶段方案
 
 | 项目 | 方案 | 备注 |
