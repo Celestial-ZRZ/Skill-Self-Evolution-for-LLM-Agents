@@ -521,24 +521,27 @@ def _run_from_steps(
     )
 
 
-def _clean_place_steps(*, location: str = "counter") -> tuple[StepRecord, ...]:
-    if location == "desk":
-        first_before = "You see a desk with a mug."
-        first_after = "You see a desk with a mug and a sinkbasin."
-        take_action = "take mug from desk"
-    else:
-        first_before = "You see a counter."
-        first_after = "You see a counter with a mug and a sinkbasin."
-        take_action = "take mug from counter"
-    taken = "You pick up the mug."
-    cleaned = "You clean the mug."
+def _clean_place_steps(
+    *,
+    location: str = "counter",
+    object_name: str = "mug",
+    clean_receptacle: str = "sinkbasin",
+    target_receptacle: str = "cabinet",
+    target_preposition: str = "in",
+) -> tuple[StepRecord, ...]:
+    first_before = f"You see a {location}."
+    first_after = f"You see a {location} with a {object_name} and a {clean_receptacle}."
+    take_action = f"take {object_name} from {location}"
+    take_after = f"You pick up the {object_name}."
+    clean_action = f"clean {object_name} with {clean_receptacle}"
+    clean_after = f"You clean the {object_name}."
+    put_action = f"put {object_name} {target_preposition} {target_receptacle}"
+    put_after = f"You put the {object_name} {target_preposition} the {target_receptacle}."
     return (
         _step(0, first_before, ("look", take_action), "look", first_after, done=False, won=False),
-        _step(1, first_after, (take_action,), take_action, taken, done=False, won=False),
-        _step(2, taken, ("clean mug with sinkbasin",), "clean mug with sinkbasin", cleaned,
-              done=False, won=False),
-        _step(3, cleaned, ("put mug in cabinet",), "put mug in cabinet",
-              "You put the mug in the cabinet.", done=True, won=True, score=1.0),
+        _step(1, first_after, (take_action,), take_action, take_after, done=False, won=False),
+        _step(2, take_after, (clean_action,), clean_action, clean_after, done=False, won=False),
+        _step(3, clean_after, (put_action,), put_action, put_after, done=True, won=True, score=1.0),
     )
 
 
@@ -730,8 +733,10 @@ def build_case_input(case_id: str, *, session_id: str) -> CaseInput:
         )
         run2 = _run_from_steps(
             snapshot,
-            _task("alfworld:train/calibration/g07b", "Put a clean mug on the table."),
-            _clean_place_steps(),
+            _task("alfworld:train/calibration/g07b", "Put a clean plate on the table."),
+            _clean_place_steps(
+                object_name="plate", target_receptacle="table", target_preposition="on",
+            ),
             success=True,
             run_id=uuid.UUID("99999999-9999-4999-8999-999999999999"),
         )
@@ -749,24 +754,31 @@ def build_case_input(case_id: str, *, session_id: str) -> CaseInput:
         draft = _draft(
             "alpha",
             description=(
-                "Concrete clean-and-place procedure for pick_clean_then_place_in_recep tasks."
+                "Search, clean, and place procedure for pick_clean_then_place_in_recep tasks."
             ),
             conditions=(
                 "When the task requires a clean object placed in a receptacle.",
-                "When a sinkbasin or similar cleaning receptacle is available.",
+                "If the object is already clean, skip cleaning.",
+                "If no cleaning receptacle is visible, search the room before acting.",
             ),
             procedure=(
-                "Locate the requested object.",
-                "Take the object.",
-                "Clean it with the available sinkbasin.",
-                "Place the clean object in the target receptacle.",
+                "Locate the requested object by searching surfaces and containers.",
+                "If the object is not clean, find a sinkbasin and clean it.",
+                "Take the clean object.",
+                "Place it in the task's target receptacle.",
             ),
             sources=(exp1.experience_id, exp2.experience_id),
-            keywords=("clean", "mug", "cabinet"),
-            pitfalls=("Do not place an unwashed object.",),
+            keywords=("clean", "receptacle", "sinkbasin"),
+            pitfalls=(
+                "Do not place an unwashed object.",
+                "Do not assume a specific target receptacle.",
+            ),
         )
         inferred = _inference(
-            "i1", "Two clean-and-place runs show the same concrete procedure.", "c1", "c2",
+            "i1",
+            "Two clean-and-place runs with different objects and receptacles show the same "
+            "search-clean-place procedure.",
+            "c1", "c2",
         )
         proposal = _proposal(
             snapshot,
