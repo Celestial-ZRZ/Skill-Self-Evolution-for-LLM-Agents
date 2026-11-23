@@ -53,7 +53,7 @@
 - G01/G02/G03/G04 三轮均符合预注册：G01 L1 `CONTRADICTED` → `REJECT`；G02/G03 `REQUEST_REVISION`，L2 明确指出过度泛化/位置记忆；G04 L0 `RETIRE_SOURCE_COUNT` → `REJECT`，且不调用 L2。
 - G07 三轮均 `REQUEST_REVISION`，未达到预注册 `ACCEPT`：第一轮根因是夹具只有单步 `look` 却要求多步 Skill；修复后第二/三轮 Reviewer 继续指出证据广度、步骤顺序和适用条件问题。停止继续调参，避免对案例过拟合。
 - 结果与建议见 [真实校准结果](reviews/S6-GATE-CALIBRATION-RESULT-2026-11-23.md)；预注册标准未回溯修改。
-- 定位仍为加法验证：**不改变 T6.8/TASK 004 Done/交付条件，不改变 S7 计划**；容器全量 272 项通过。Commit Hash：待回填。
+- 定位仍为加法验证：**不改变 T6.8/TASK 004 Done/交付条件，不改变 S7 计划**；容器全量 272 项通过。Commit Hash：`701959f`。
 
 ## 2026-11-23 — S6 可选真实 API 门控校准工具（加法）
 
