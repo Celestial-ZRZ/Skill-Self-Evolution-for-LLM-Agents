@@ -100,6 +100,8 @@ docker compose run --rm --pull never -T --env-from-file .env app python -m skill
 | ALFWorld / TextWorld | 0.4.2 / 1.7.0 | `AlfredTWEnv` 初始化、`reset`、`step` 与取胜 |
 | Fast Downward for TextWorld / Jericho | 20.6.4 / 3.3.1 | 在容器构建阶段编译并安装 |
 
+历史记录（2026-11-05）：WSL2 2.6.1.0；Docker Desktop 4.98.0 (245422)；Docker Compose v5.6.1；Docker Engine / CLI 29.9.2。2026-11-23 复核更新为上表值。
+
 2026-11-23 复核：`docker compose build` 成功，`python -m pip check` 返回 `No broken requirements found.`；离线 compose（`network_mode: none`）全量 **262 项通过、0 失败/跳过**。Docker Desktop 程序和数据盘的存放位置属于各成员个人设置，不记录绝对路径。
 
 ## 9. 已观察到的上游警告

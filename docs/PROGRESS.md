@@ -47,6 +47,12 @@
 - S4 本次按负责人明确指示直接合并到 main 并标记 Done，个案记录见 D013 与 TASK 002 第 8 节。
 - S0–S3 的原始验证记录与 Commit Hash 保留如下；其完成不因为本次协作规范调整而重新开始。
 
+## 2026-11-23 — S6 T6.8 合规与边界自查（仅文档）
+
+- 新增 [合规自查记录](reviews/S6-T6.8-COMPLIANCE-AUDIT-2026-11-23.md)：依据 `AGENTS.md`、课程要求、团队流程、D018/D019/D027、TASK 004 与 PROGRESS/ENVIRONMENT，核对本轮测试、Docker 迁移、容器复跑和真实 API 评估。
+- 未发现产品方向、阶段边界或验收标准层面的越界；真实 API 调用 0，未推送/创建 PR，T6.8 保持 In Progress。
+- 自查整改：删除此前在 WSL Ubuntu-22.04 中临时安装的测试依赖目录；修正 PROGRESS “旧 Ubuntu 保留未动”的不准确表述；在 ENVIRONMENT 中补回 2026-11-05 的历史版本记录。Commit Hash：待回填。
+
 ## 2026-11-23 — Golden Cases 第二轮核查（仅文档）
 
 - 核对 T6.8 审查表全部 35 个 `test_*` 引用：均能在 `tests/` 找到对应方法（其中 6 个非方法 token 为模块名）。容器内按引用定向复跑 **24 项**（22 项 Golden Cases + 补充 2 项）→ **全部通过、0 失败/跳过**。
@@ -55,7 +61,7 @@
 
 ## 2026-11-23 — Docker 环境恢复与 T6.8 容器级全量复跑
 
-- 使用者安装并迁移 Docker Desktop 至本机 D 盘个人目录（具体路径属个人设置，未写入仓库）。实际版本：Docker Desktop 4.99.0、Engine/CLI 29.9.3、Compose v5.7.0，WSL2 后端、Linux x86_64；WSL 2.5.10.0，内核 6.6.87.2-1。旧 `docker-desktop` 发行版与数据盘随重装重建于 D 盘，旧 Ubuntu/Ubuntu-22.04 发行版保留未动。
+- 使用者安装并迁移 Docker Desktop 至本机 D 盘个人目录（具体路径属个人设置，未写入仓库）。实际版本：Docker Desktop 4.99.0、Engine/CLI 29.9.3、Compose v5.7.0，WSL2 后端、Linux x86_64；WSL 2.5.10.0，内核 6.6.87.2-1。旧 `docker-desktop` 发行版与数据盘随重装重建于 D 盘；旧 Ubuntu/Ubuntu-22.04 发行版保留未卸载，其用户数据未删除。此前为本地测试在 Ubuntu-22.04 中临时安装的依赖目录已清理。
 - `docker compose config --quiet` 与 `docker compose build` 成功；`app` 镜像约 724.9MB。容器内 `python --version` → **Python 3.11.18**；`python -m pip check` → **No broken requirements found.**。
 - 离线 compose（`docker-compose.offline.yml`，`network_mode: none`）执行 `python -m unittest discover -s tests -v` → **262 项通过、0 失败/跳过，28.980s**（原 257 + 新增 5 项 Golden Cases 回归）。S4/S5/S6 与模块契约全部通过；TextWorld 上游 `ResourceWarning` 未出现失败。
 - 本次 Docker 镜像构建与全量测试真实 API 调用 0；未使用 `DEEPSEEK_API_KEY`。此前的“未做网络隔离容器复跑”限制已关闭。
