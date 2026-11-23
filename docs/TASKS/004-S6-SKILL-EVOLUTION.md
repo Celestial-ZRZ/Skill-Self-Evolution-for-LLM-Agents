@@ -188,6 +188,7 @@
 ## 8. 最终审查与交接
 
 - PR：待创建；审查者：待指定；验收结论：未验收；合并 SHA：待记录。推送/PR 需项目负责人明确授权。
-- PR 草稿范围：`feat/s6-skill-evolution` 的 S6 T6.1–T6.8 源码、测试、配置与文档；验证 262 项全量通过（含 2026-11-23 容器级离线复跑）、真实 API 0；人工 Golden Cases 审查与 Reviewer 真实校准不在本次 PR 的强制范围。
+- PR 草稿范围：`feat/s6-skill-evolution` 的 S6 T6.1–T6.8 源码、测试、配置与文档；验证 262 项全量通过（含 2026-11-23 容器级离线复跑）、真实 API 0。人工 Golden Cases 审查是 T6.8 Done 与阶段验收的必需项，但不要求作为 PR 代码 diff 的内容，PR 可在审查完成前创建；Reviewer 真实校准仍属单独授权范围，不在本次 PR 的强制范围。
+- 交付/验收顺序：T6.8 离线证据与人工 Golden Cases 审查完成 → PR 创建/推送（需项目负责人授权）→ 非主要实现者审查 → PR 合并 → 项目负责人确认验收 → T6.8/TASK 004 Done。PR 创建本身不等于阶段完成。
 - 阶段负责人负责实现与交接，其他两位成员可以分担评审/数据/测试；**仍为一阶段一名主负责人**。
 - 本任务设计变更记录见 [`DECISIONS.md`](../DECISIONS.md)，详细约束见 [`S6_IMPLEMENTATION_SPEC.md`](../S6_IMPLEMENTATION_SPEC.md)。
