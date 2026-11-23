@@ -4,7 +4,7 @@
 
 ## 当前阶段
 
-- 阶段：S0 至 S5 已验收，S5 已通过 PR #1 合并 main；2026-11-16 已核实合并提交 `0d8d50c`，并合并 S6 文档 PR #2（`39d93ae`）。S6 TASK 004 保持 **In Progress**；T6.0 G1 审查已于 2026-11-18 通过，T6.1–T6.7 已实现并通过离线测试，T6.8 离线验收材料已完成，2026-11-23 补充 5 项 Golden Cases 针对性回归、在容器内完成 **262 项**全量复跑、完成 Golden Cases 第二轮核查，并新增可选真实 API 门控校准工具（dry-run + 10 项测试，全量 **272 项**通过，不改变 Done），待人工审查与 PR 授权；S6 尚未验收，真实 API 未授权。
+- 阶段：S0 至 S5 已验收，S5 已通过 PR #1 合并 main；2026-11-16 已核实合并提交 `0d8d50c`，并合并 S6 文档 PR #2（`39d93ae`）。S6 TASK 004 保持 **In Progress**；T6.0 G1 审查已于 2026-11-18 通过，T6.1–T6.7 已实现并通过离线测试，T6.8 离线验收材料已完成，2026-11-23 补充 5 项 Golden Cases 针对性回归、在容器内完成 **262 项**全量复跑、完成 Golden Cases 第二轮核查，并新增可选真实 API 门控校准工具（dry-run + 10 项测试，全量 **272 项**通过）且执行三轮真实试点（12 次请求，G07 未达预注册 ACCEPT）；不改变 Done 条件，待人工审查与 PR 授权；S6 尚未验收。
 - 仓库根目录：以当前开发者本地 Git clone 为准；无固定绝对路径。
 - 当前 `main` / `origin/main` 为 `39d93ae`（S6 文档 PR #2 合并提交）；S6 实施分支 `feat/s6-skill-evolution` 为本地分支，尚未推送。PR #2 之前的文档基线为 `0d8d50c`，包含 S5 修复 `bfe27af`、复验文档 `b8a98ee` 和审核推送记录 `35825ff`。
 - Docker Desktop 与 WSL：Docker Desktop 4.99.0（Engine 29.9.3，Compose v5.7.0）已运行，WSL2 Linux 容器验证通过；程序与数据盘存放位置属个人设置，未写入仓库。
@@ -46,6 +46,14 @@
 - 每个阶段原则上使用一个主要短期分支和一个最终 PR；阶段内可有多个本地 Commit。
 - S4 本次按负责人明确指示直接合并到 main 并标记 Done，个案记录见 D013 与 TASK 002 第 8 节。
 - S0–S3 的原始验证记录与 Commit Hash 保留如下；其完成不因为本次协作规范调整而重新开始。
+
+## 2026-11-23 — S6 真实 API 门控校准试点（加法）
+
+- 使用可选校准工具执行三轮真实试点，共 **12 次请求、24,693 输入 / 7,869 输出 Token**，0 技术错误；模型 `deepseek-flash`，thinking disabled，temperature 0，max_tokens 1024。
+- G01/G02/G03/G04 三轮均符合预注册：G01 L1 `CONTRADICTED` → `REJECT`；G02/G03 `REQUEST_REVISION`，L2 明确指出过度泛化/位置记忆；G04 L0 `RETIRE_SOURCE_COUNT` → `REJECT`，且不调用 L2。
+- G07 三轮均 `REQUEST_REVISION`，未达到预注册 `ACCEPT`：第一轮根因是夹具只有单步 `look` 却要求多步 Skill；修复后第二/三轮 Reviewer 继续指出证据广度、步骤顺序和适用条件问题。停止继续调参，避免对案例过拟合。
+- 结果与建议见 [真实校准结果](reviews/S6-GATE-CALIBRATION-RESULT-2026-11-23.md)；预注册标准未回溯修改。
+- 定位仍为加法验证：**不改变 T6.8/TASK 004 Done/交付条件，不改变 S7 计划**；容器全量 272 项通过。Commit Hash：待回填。
 
 ## 2026-11-23 — S6 可选真实 API 门控校准工具（加法）
 

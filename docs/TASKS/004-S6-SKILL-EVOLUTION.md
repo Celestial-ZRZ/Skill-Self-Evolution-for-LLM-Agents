@@ -169,7 +169,7 @@
 
 **2026-11-23 合规与边界自查**：新增 [合规自查记录](../reviews/S6-T6.8-COMPLIANCE-AUDIT-2026-11-23.md)。未发现产品方向、阶段边界或验收标准层面越界；已删除 WSL 中临时测试依赖目录、修正 PROGRESS 表述并补回 ENVIRONMENT 历史版本记录。真实 API 0，T6.8 保持 In Progress。
 
-**2026-11-23 可选真实 API 门控校准工具（加法，不改变 Done/交付条件）**：新增 `skillevo.gate_calibration`、`scripts/run_s6_gate_calibration.py`、`configs/s6-gate-calibration.example.yaml`、[工具说明](../GATE_CALIBRATION.md)、[预注册材料](../reviews/S6-GATE-CALIBRATION-PREREG-2026-11-23.md) 与 10 项离线测试。dry-run 覆盖 G01/G02/G03/G04/G07，5/5 匹配允许决策；容器全量 **272 项通过**。真实调用需项目负责人授权、`--allow-paid-api` 与 `DEEPSEEK_API_KEY`；结果单独归档。该工具不改变 T6.8/TASK 004 Done 条件，也不改变 S7 计划；当前真实 API 调用 0，等待密钥（Commit `56073b4`）。
+**2026-11-23 可选真实 API 门控校准工具（加法，不改变 Done/交付条件）**：新增 `skillevo.gate_calibration`、`scripts/run_s6_gate_calibration.py`、`configs/s6-gate-calibration.example.yaml`、[工具说明](../GATE_CALIBRATION.md)、[预注册材料](../reviews/S6-GATE-CALIBRATION-PREREG-2026-11-23.md) 与 10 项离线测试。dry-run 覆盖 G01/G02/G03/G04/G07，5/5 匹配允许决策；容器全量 **272 项通过**。真实调用需项目负责人授权、`--allow-paid-api` 与 `DEEPSEEK_API_KEY`；结果单独归档。该工具不改变 T6.8/TASK 004 Done 条件，也不改变 S7 计划。2026-11-23 已执行三轮真实试点，共 12 次请求；G01–G04 符合预注册，G07 未达到预注册 `ACCEPT`，结果见 [真实校准结果](../reviews/S6-GATE-CALIBRATION-RESULT-2026-11-23.md)（工具 `56073b4`，夹具修复 `4336091`、`ddb8023`）。
 
 **Done 条件**：T6.0–T6.8 的相关验收完成、真实离线 API 请求 0、原始日志和测试证据归档、非主要开发者审查、PR 合并且项目负责人确认验收。真实冒烟不自动包含在离线交付授权中。
 
@@ -185,7 +185,7 @@
 | T6.5 | Done（2026-11-18） | `SkillUpdater`、`PreparedUpdate`、`RecoverResult`、`EvolutionRecord`、`SnapshotMeta`、`PendingPrepare`；五操作、不可变快照、PREPARE/COMMIT/RECOVER、单写者锁、幂等/冲突/崩溃窗口；15 项新增测试；过期提案重生成编排与持久计数已由 T6.7 补齐并验证；Commit `0183642` |
 | T6.6 | Done（2026-11-18） | `LearningSession`/`TaskOutcome`/`SessionOutcome`；固定顺序、Active 冻结、技术失败跳过、Naive/Gated 共用生命周期、多任务 ADD/REVISE/RETIRE/NO_CHANGE 闭环；4 项新增测试；Commit `89e418e` |
 | T6.7 | Done（2026-11-18） | `TaskBudgetState`/`PauseState`/`UpdateBudget`/`StageRecord`/`generate_conflict_proposal`；持久计数、单次冲突重生成、UPDATE_ERROR/RUN_ERROR 熔断、硬预算耗尽/配置失败暂停、暂停/恢复、重启跳过与证据恢复、阶段审计；14 项新增测试；Commit `21908e9` |
-| T6.8 | In Progress（离线材料完成） | 257 项全量回归、真实 API 0、五操作/多任务/故障注入/幂等恢复证据；[T6.8 验收记录](../reviews/S6-T6.8-OFFLINE-ACCEPTANCE-2026-11-18.md) 与真实 Reviewer 校准模板已归档（`62b7494`）；2026-11-23 新增 5 项 Golden Cases 针对性测试，S6 模块 122 项通过（Commit `37b5953`）；2026-11-23 容器内 262 项离线全量通过（Docker 4.99.0 / Python 3.11.18），Golden Cases 第二轮核查定向复跑 24 项通过；新增可选真实 API 门控校准工具（dry-run + 10 项测试，当前全量 272 项通过，不改变 Done）；Golden Cases 人工审查与阶段 PR 待完成 |
+| T6.8 | In Progress（离线材料完成） | 257 项全量回归、真实 API 0、五操作/多任务/故障注入/幂等恢复证据；[T6.8 验收记录](../reviews/S6-T6.8-OFFLINE-ACCEPTANCE-2026-11-18.md) 与真实 Reviewer 校准模板已归档（`62b7494`）；2026-11-23 新增 5 项 Golden Cases 针对性测试，S6 模块 122 项通过（Commit `37b5953`）；2026-11-23 容器内 262 项离线全量通过（Docker 4.99.0 / Python 3.11.18），Golden Cases 第二轮核查定向复跑 24 项通过；新增可选真实 API 门控校准工具（dry-run + 10 项测试，当前全量 272 项通过，不改变 Done），并执行三轮真实试点（12 次请求，G01–G04 符合预注册，G07 未达 ACCEPT）；Golden Cases 人工审查与阶段 PR 待完成 |
 
 ## 8. 最终审查与交接
 
