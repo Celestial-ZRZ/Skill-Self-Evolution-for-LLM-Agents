@@ -52,7 +52,7 @@
 - 针对人工预审发现的证据缺口，新增 5 项离线回归：G01 失败运行被 Proposal 声称成功（`test_contradicts_success_claim_after_failed_run`）；G04 同一任务多次 Run 不计为两个退役实例（`test_l0_does_not_count_same_task_runs_twice_for_retire`）与 RETIRE 被拒绝时不创建快照（`test_rejected_retire_creates_no_snapshot`）；G05 双实例 RETIRE 在 L2 全 PASS 时被接受（`test_retire_with_two_instances_all_pass_accepts`）；G06 锁定生成器 Prompt 的 NO_CHANGE 优先策略（`test_prompt_locks_conservative_no_change_policy`）。
 - 环境说明：当前 shell 无 Docker CLI，宿主机与 WSL 默认环境均无项目完整依赖；本次使用 WSL Ubuntu 22.04 + Python 3.10.12 + 用户目录临时依赖与 `typing.Self`/`enum.StrEnum` 兼容 shim。S6 全模块命令：`PYTHONPATH=$HOME/skillevo-test-deps:src python3 -m unittest discover -s tests -p 'test_s6_*.py' -v` → **122 项通过、0 失败/跳过，9.887s**（原 117 + 新增 5）；Gate/Proposal/Updater 三模块 75 项通过，含 POSIX `fcntl` 更新器测试。生产代码未改动。
 - 全量 262 项（原 257 + 新增 5）未在容器复跑，待 Docker 可用时按 T6.8 记录的命令补跑；S4/S5 代码与测试未改动。真实 API 调用 0。
-- Golden Cases 人工逐条确认仍未完成，T6.8 保持 In Progress。Commit Hash：待提交后回填。
+- Golden Cases 人工逐条确认仍未完成，T6.8 保持 In Progress。Commit Hash：`37b5953`。
 
 ## 2026-11-18 — S6 T6.8 离线验收材料与 Golden Cases 审查表
 

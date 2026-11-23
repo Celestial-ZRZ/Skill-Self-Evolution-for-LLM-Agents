@@ -177,7 +177,7 @@
 | T6.5 | Done（2026-11-18） | `SkillUpdater`、`PreparedUpdate`、`RecoverResult`、`EvolutionRecord`、`SnapshotMeta`、`PendingPrepare`；五操作、不可变快照、PREPARE/COMMIT/RECOVER、单写者锁、幂等/冲突/崩溃窗口；15 项新增测试；过期提案重生成编排与持久计数已由 T6.7 补齐并验证；Commit `0183642` |
 | T6.6 | Done（2026-11-18） | `LearningSession`/`TaskOutcome`/`SessionOutcome`；固定顺序、Active 冻结、技术失败跳过、Naive/Gated 共用生命周期、多任务 ADD/REVISE/RETIRE/NO_CHANGE 闭环；4 项新增测试；Commit `89e418e` |
 | T6.7 | Done（2026-11-18） | `TaskBudgetState`/`PauseState`/`UpdateBudget`/`StageRecord`/`generate_conflict_proposal`；持久计数、单次冲突重生成、UPDATE_ERROR/RUN_ERROR 熔断、硬预算耗尽/配置失败暂停、暂停/恢复、重启跳过与证据恢复、阶段审计；14 项新增测试；Commit `21908e9` |
-| T6.8 | In Progress（离线材料完成） | 257 项全量回归、真实 API 0、五操作/多任务/故障注入/幂等恢复证据；[T6.8 验收记录](../reviews/S6-T6.8-OFFLINE-ACCEPTANCE-2026-11-18.md) 与真实 Reviewer 校准模板已归档（`62b7494`）；2026-11-23 新增 5 项 Golden Cases 针对性测试，S6 模块 122 项通过；Golden Cases 人工审查与阶段 PR 待完成 |
+| T6.8 | In Progress（离线材料完成） | 257 项全量回归、真实 API 0、五操作/多任务/故障注入/幂等恢复证据；[T6.8 验收记录](../reviews/S6-T6.8-OFFLINE-ACCEPTANCE-2026-11-18.md) 与真实 Reviewer 校准模板已归档（`62b7494`）；2026-11-23 新增 5 项 Golden Cases 针对性测试，S6 模块 122 项通过（Commit `37b5953`）；Golden Cases 人工审查与阶段 PR 待完成 |
 
 ## 8. 最终审查与交接
 
