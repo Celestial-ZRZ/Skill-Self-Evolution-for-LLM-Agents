@@ -119,5 +119,5 @@ docker compose run --rm -T --env DEEPSEEK_API_KEY app \
 ## 8. 当前状态
 
 - 工具、配置、dry-run 和离线测试已完成；容器全量 **272 项通过、0 失败/跳过**；**真实 API 请求 0 次**。
-- 工具说明见 [`GATE_CALIBRATION.md`](../GATE_CALIBRATION.md)。
+- 工具说明见 [`GATE_CALIBRATION.md`](../GATE_CALIBRATION.md)；工具提交 `56073b4`。
 - 等待 API 密钥和项目负责人授权；授权后按本文预注册执行，结果另存，不修改本文件的预期标准。

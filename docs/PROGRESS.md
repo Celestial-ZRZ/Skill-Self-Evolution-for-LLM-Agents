@@ -52,7 +52,7 @@
 - 新增 `src/skillevo/gate_calibration.py`、`scripts/run_s6_gate_calibration.py`、`configs/s6-gate-calibration.example.yaml`、[工具说明](GATE_CALIBRATION.md)、[预注册材料](reviews/S6-GATE-CALIBRATION-PREREG-2026-11-23.md) 与 `tests/test_s6_gate_calibration.py`（10 项离线测试）。
 - dry-run 覆盖 G01/G02/G03/G04/G07：4 次模拟 L2 请求，5/5 匹配预注册允许决策；G04 不调用 L2；G02/G03 分别映射 `REQUEST_REVISION`/`REJECT`；G07 `ACCEPT`。
 - 容器全量回归：`docker compose -f docker-compose.yml -f docker-compose.offline.yml run --rm --pull never -T app python -m unittest discover -s tests -v` → **272 项通过、0 失败/跳过，23.398s**（原 262 + 新增 10）。
-- 定位：加法工具，**不改变 T6.8/TASK 004 Done/交付条件**，**不改变 S7 计划**；默认 dry-run，真实调用需项目负责人授权、`--allow-paid-api` 与 `DEEPSEEK_API_KEY`。当前真实 API 调用 0，等待密钥。Commit Hash：待回填。
+- 定位：加法工具，**不改变 T6.8/TASK 004 Done/交付条件**，**不改变 S7 计划**；默认 dry-run，真实调用需项目负责人授权、`--allow-paid-api` 与 `DEEPSEEK_API_KEY`。当前真实 API 调用 0，等待密钥。Commit Hash：`56073b4`。
 
 ## 2026-11-23 — S6 T6.8 合规与边界自查（仅文档）
 

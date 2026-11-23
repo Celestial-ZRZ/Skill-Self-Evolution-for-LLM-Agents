@@ -169,7 +169,7 @@
 
 **2026-11-23 合规与边界自查**：新增 [合规自查记录](../reviews/S6-T6.8-COMPLIANCE-AUDIT-2026-11-23.md)。未发现产品方向、阶段边界或验收标准层面越界；已删除 WSL 中临时测试依赖目录、修正 PROGRESS 表述并补回 ENVIRONMENT 历史版本记录。真实 API 0，T6.8 保持 In Progress。
 
-**2026-11-23 可选真实 API 门控校准工具（加法，不改变 Done/交付条件）**：新增 `skillevo.gate_calibration`、`scripts/run_s6_gate_calibration.py`、`configs/s6-gate-calibration.example.yaml`、[工具说明](../GATE_CALIBRATION.md)、[预注册材料](../reviews/S6-GATE-CALIBRATION-PREREG-2026-11-23.md) 与 10 项离线测试。dry-run 覆盖 G01/G02/G03/G04/G07，5/5 匹配允许决策；容器全量 **272 项通过**。真实调用需项目负责人授权、`--allow-paid-api` 与 `DEEPSEEK_API_KEY`；结果单独归档。该工具不改变 T6.8/TASK 004 Done 条件，也不改变 S7 计划；当前真实 API 调用 0，等待密钥。
+**2026-11-23 可选真实 API 门控校准工具（加法，不改变 Done/交付条件）**：新增 `skillevo.gate_calibration`、`scripts/run_s6_gate_calibration.py`、`configs/s6-gate-calibration.example.yaml`、[工具说明](../GATE_CALIBRATION.md)、[预注册材料](../reviews/S6-GATE-CALIBRATION-PREREG-2026-11-23.md) 与 10 项离线测试。dry-run 覆盖 G01/G02/G03/G04/G07，5/5 匹配允许决策；容器全量 **272 项通过**。真实调用需项目负责人授权、`--allow-paid-api` 与 `DEEPSEEK_API_KEY`；结果单独归档。该工具不改变 T6.8/TASK 004 Done 条件，也不改变 S7 计划；当前真实 API 调用 0，等待密钥（Commit `56073b4`）。
 
 **Done 条件**：T6.0–T6.8 的相关验收完成、真实离线 API 请求 0、原始日志和测试证据归档、非主要开发者审查、PR 合并且项目负责人确认验收。真实冒烟不自动包含在离线交付授权中。
 
