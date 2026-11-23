@@ -53,7 +53,7 @@
 - `docker compose config --quiet` 与 `docker compose build` 成功；`app` 镜像约 724.9MB。容器内 `python --version` → **Python 3.11.18**；`python -m pip check` → **No broken requirements found.**。
 - 离线 compose（`docker-compose.offline.yml`，`network_mode: none`）执行 `python -m unittest discover -s tests -v` → **262 项通过、0 失败/跳过，28.980s**（原 257 + 新增 5 项 Golden Cases 回归）。S4/S5/S6 与模块契约全部通过；TextWorld 上游 `ResourceWarning` 未出现失败。
 - 本次 Docker 镜像构建与全量测试真实 API 调用 0；未使用 `DEEPSEEK_API_KEY`。此前的“未做网络隔离容器复跑”限制已关闭。
-- T6.8 仍保持 In Progress：Golden Cases 人工逐条确认与阶段 PR 未完成。Commit Hash：待文档提交后回填。
+- T6.8 仍保持 In Progress：Golden Cases 人工逐条确认与阶段 PR 未完成。Commit Hash：`893f28a`。
 
 ## 2026-11-23 — S6 T6.8 Golden Cases 证据补强（仅测试与文档）
 
