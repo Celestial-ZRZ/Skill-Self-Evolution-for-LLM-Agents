@@ -51,7 +51,7 @@
 
 - 核对 T6.8 审查表全部 35 个 `test_*` 引用：均能在 `tests/` 找到对应方法（其中 6 个非方法 token 为模块名）。容器内按引用定向复跑 **24 项**（22 项 Golden Cases + 补充 2 项）→ **全部通过、0 失败/跳过**。
 - 收紧 G02/G03 的“预期可核验事实”表述：明确是 Mock 注入的 L2 状态，代码只做决策映射，不自行判定过度泛化或“记忆 vs 可迁移规则”；G07 补充 `test_gated_runs_l1_and_l2`，G08 补充 `test_revision_cannot_expand_evidence`；补充 G01 阻断分支为决策表负例、G04 快照不创建为组合验证的说明。
-- 人工 Golden Cases 逐条确认仍未完成，T6.8 保持 In Progress。真实 API 调用 0。Commit Hash：待回填。
+- 人工 Golden Cases 逐条确认仍未完成，T6.8 保持 In Progress。真实 API 调用 0。Commit Hash：`fbe2d2e`。
 
 ## 2026-11-23 — Docker 环境恢复与 T6.8 容器级全量复跑
 
