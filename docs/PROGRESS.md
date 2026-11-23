@@ -51,7 +51,7 @@
 
 - 新增 [合规自查记录](reviews/S6-T6.8-COMPLIANCE-AUDIT-2026-11-23.md)：依据 `AGENTS.md`、课程要求、团队流程、D018/D019/D027、TASK 004 与 PROGRESS/ENVIRONMENT，核对本轮测试、Docker 迁移、容器复跑和真实 API 评估。
 - 未发现产品方向、阶段边界或验收标准层面的越界；真实 API 调用 0，未推送/创建 PR，T6.8 保持 In Progress。
-- 自查整改：删除此前在 WSL Ubuntu-22.04 中临时安装的测试依赖目录；修正 PROGRESS “旧 Ubuntu 保留未动”的不准确表述；在 ENVIRONMENT 中补回 2026-11-05 的历史版本记录。Commit Hash：待回填。
+- 自查整改：删除此前在 WSL Ubuntu-22.04 中临时安装的测试依赖目录；修正 PROGRESS “旧 Ubuntu 保留未动”的不准确表述；在 ENVIRONMENT 中补回 2026-11-05 的历史版本记录。Commit Hash：`1969fa3`。
 
 ## 2026-11-23 — Golden Cases 第二轮核查（仅文档）
 
