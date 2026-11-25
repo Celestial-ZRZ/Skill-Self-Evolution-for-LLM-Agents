@@ -62,6 +62,7 @@ docker compose run --rm -T --env DEEPSEEK_API_KEY app \
 ## 5. 边界
 
 - 只使用合成 train 案例；不读取保留测试集，不写回 Skill 库。
+- 2026-11-25 项目负责人裁定 G07 按建议 A 处理：保留预注册，接受三轮 `REQUEST_REVISION` 为真实发现；未调整 L2 Prompt/阈值。
 - 结果不能作为 S7 成功率、Skill 因果效果或 S6 阶段验收结论。
 - 若发现 Reviewer 系统性误判，先排查证据质量、Prompt 和确定性护栏；不得用正式测试集反馈调参。
 - 真实调用费用按供应商实际 usage 结算；运行前由项目负责人确认模型、请求上限与预算。

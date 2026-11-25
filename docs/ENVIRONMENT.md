@@ -88,7 +88,7 @@ docker compose run --rm --pull never -T --env-from-file .env app python -m skill
 
 仅填入密钥不会激活默认 Mock。真实请求需同时选择 DeepSeek 配置并显式启用 `--allow-paid-api`。项目中只提交无密钥的示例配置。
 
-## 8. 实际版本记录（2026-11-05，2026-11-23 复核）
+## 8. 实际版本记录（2026-11-05，2026-11-23/2026-11-25 复核）
 
 | 组件 | 实际版本 / 状态 | 验证命令 / 证据 |
 |---|---|---|
@@ -102,7 +102,7 @@ docker compose run --rm --pull never -T --env-from-file .env app python -m skill
 
 历史记录（2026-11-05）：WSL2 2.6.1.0；Docker Desktop 4.98.0 (245422)；Docker Compose v5.6.1；Docker Engine / CLI 29.9.2。2026-11-23 复核更新为上表值。
 
-2026-11-23 复核：`docker compose build` 成功，`python -m pip check` 返回 `No broken requirements found.`；离线 compose（`network_mode: none`）全量 **262 项通过、0 失败/跳过**。Docker Desktop 程序和数据盘的存放位置属于各成员个人设置，不记录绝对路径。
+2026-11-23 复核：`docker compose build` 成功，`python -m pip check` 返回 `No broken requirements found.`；离线 compose（`network_mode: none`）全量 **262 项通过、0 失败/跳过**。2026-11-25 提交 PR 前复跑（加入校准工具测试）：**272 项通过、0 失败/跳过，27.588s**；`pip check` 仍无损坏依赖。Docker Desktop 程序和数据盘的存放位置属于各成员个人设置，不记录绝对路径。
 
 ## 9. 已观察到的上游警告
 

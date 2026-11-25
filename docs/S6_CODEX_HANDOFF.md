@@ -1,6 +1,6 @@
 # S6 Codex 交接与开工检查清单（仅文档）
 
-> **TASK 004 保持 In Progress；T6.0 G1 于 2026-11-18 通过，T6.1–T6.7 已完成，T6.8 离线验收材料完成（人工审查/PR 待办）。** 主负责人仍为李子坤。实施分支 `feat/s6-skill-evolution` 从 `main@39d93ae` 建立；T6.0 审计见 [T6.0 记录](reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md)，G1 结论见 [G1 清单](reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md)。真实 API 尚未授权，不沿用 S4 许可。唯一正式任务是 [`TASKS/004-S6-SKILL-EVOLUTION.md`](TASKS/004-S6-SKILL-EVOLUTION.md)，准入依据见 [发布记录](reviews/S6-DOCS-PUBLISH-2026-11-16.md)。
+> **TASK 004 保持 In Progress；T6.0 G1 于 2026-11-18 通过，T6.1–T6.7 已完成，T6.8 离线验收材料完成，Golden Cases 人工审查已于 2026-11-25 通过（PR 待办）。** 主负责人仍为李子坤。实施分支 `feat/s6-skill-evolution` 从 `main@39d93ae` 建立；T6.0 审计见 [T6.0 记录](reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md)，G1 结论见 [G1 清单](reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md)。S6 离线交付以 0 次真实 API 为基线；2026-11-23 可选门控校准试点已另行执行 12 次请求（G07 按 A 处理），后续真实调用仍需单独授权，不沿用 S4 许可。唯一正式任务是 [`TASKS/004-S6-SKILL-EVOLUTION.md`](TASKS/004-S6-SKILL-EVOLUTION.md)，准入依据见 [发布记录](reviews/S6-DOCS-PUBLISH-2026-11-16.md)。
 
 ## 阅读次序
 
