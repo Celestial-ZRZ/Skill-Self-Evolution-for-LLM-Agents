@@ -143,13 +143,13 @@ class BudgetSettings(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    max_llm_request_attempts_per_task: int = Field(default=12, ge=1)
-    technical_retries: int = Field(default=2, ge=0)
-    format_repairs: int = Field(default=1, ge=0)
-    quality_revisions: int = Field(default=1, ge=0)
-    conflict_regenerations: int = Field(default=1, ge=0)
-    max_consecutive_update_errors: int = Field(default=3, ge=1)
-    max_consecutive_run_errors: int = Field(default=2, ge=1)
+    max_llm_request_attempts_per_task: int = Field(default=12, ge=1, le=12, strict=True)
+    technical_retries: int = Field(default=2, ge=0, le=2, strict=True)
+    format_repairs: int = Field(default=1, ge=0, le=1, strict=True)
+    quality_revisions: int = Field(default=1, ge=0, le=1, strict=True)
+    conflict_regenerations: int = Field(default=1, ge=0, le=1, strict=True)
+    max_consecutive_update_errors: int = Field(default=3, ge=1, le=3, strict=True)
+    max_consecutive_run_errors: int = Field(default=2, ge=1, le=2, strict=True)
 
 
 class S6Settings(BaseModel):
@@ -201,9 +201,9 @@ class ProposalBudget(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    max_attempts: int = Field(default=12, ge=1)
-    technical_retries: int = Field(default=2, ge=0)
-    format_repairs: int = Field(default=1, ge=0)
+    max_attempts: int = Field(default=12, ge=1, le=12, strict=True)
+    technical_retries: int = Field(default=2, ge=0, le=2, strict=True)
+    format_repairs: int = Field(default=1, ge=0, le=1, strict=True)
 
     @classmethod
     def from_settings(cls, settings: BudgetSettings) -> "ProposalBudget":
@@ -299,10 +299,22 @@ class UpdateBudget:
         self.state = state
 
     def _increment(self, field: str, *, limit: int) -> None:
-        current = getattr(self.state, field)
-        if current >= limit:
-            raise UpdateBudgetExceeded(f"{field} 已达上限 {limit}")
-        self._persist(self.state.model_copy(update={field: current + 1}))
+        with self.store.session_lock():
+            checkpoint = self.store.checkpoint()
+            state = checkpoint.task_budget or self.state
+            if (state.task_index, state.task_sequence, state.task_instance_id) != (
+                self.state.task_index, self.state.task_sequence, self.state.task_instance_id,
+            ):
+                raise SessionStoreError("预算句柄不属于当前任务")
+            current = getattr(state, field)
+            if current >= limit:
+                raise UpdateBudgetExceeded(f"{field} 已达上限 {limit}")
+            updated = state.model_copy(update={field: current + 1})
+            self.store.write_checkpoint(SessionCheckpoint.model_validate({
+                **checkpoint.model_dump(), "task_budget": updated,
+                "updated_at": datetime.now(timezone.utc),
+            }))
+            self.state = updated
 
     def request(self) -> None:
         self._increment("llm_request_attempts", limit=self.limits.max_llm_request_attempts_per_task)
@@ -1030,34 +1042,42 @@ def run_l2(
         "cited_experiences": [experience.model_dump(mode="json") for experience in cited_experiences],
         "cited_runs": [run.model_dump(mode="json") for run in cited_runs],
     }
-    messages = (
+    messages = [
         Message(role="system", content=REVIEWER_SYSTEM),
         Message(role="user", content=json.dumps(payload, ensure_ascii=False, sort_keys=True)),
-    )
-    if tracker is not None:
-        tracker.request()
-    try:
-        completion = client.complete(messages)
-    except ModelCallError as error:
-        if error.code in (ErrorCode.PAID_API_DISABLED, ErrorCode.MISSING_KEY) or (
-            error.code == ErrorCode.HTTP and error.http_status in (401, 403)
-        ):
-            raise ReviewerError(
-                "Reviewer 鉴权或许可失败", code="auth_error", last_error=error,
-            ) from error
-        if error.code == ErrorCode.MOCK_EXHAUSTED:
-            raise ReviewerError(
-                "Reviewer Mock 响应耗尽", code="mock_exhausted", last_error=error,
-            ) from error
-        raise ReviewerError(
-            "Reviewer 技术故障", code="technical_error", last_error=error,
-        ) from error
-    try:
-        parsed = _parse_l2(completion.content)
-    except (ValueError, ValidationError) as error:
-        raise ReviewerError(
-            "Reviewer 响应格式非法", code="format_error", last_error=error,
-        ) from error
+    ]
+    retries, repairs = 0, 0
+    while True:
+        if tracker is not None:
+            tracker.request()
+        try:
+            completion = client.complete(messages)
+        except ModelCallError as error:
+            if error.code in (ErrorCode.PAID_API_DISABLED, ErrorCode.MISSING_KEY) or (
+                error.code == ErrorCode.HTTP and error.http_status in (401, 403)
+            ):
+                raise ReviewerError("Reviewer 鉴权或许可失败", code="auth_error", last_error=error) from error
+            if error.code == ErrorCode.MOCK_EXHAUSTED:
+                raise ReviewerError("Reviewer Mock 响应耗尽", code="mock_exhausted", last_error=error) from error
+            if retries >= 2:
+                raise ReviewerError("Reviewer 技术故障", code="technical_error", last_error=error) from error
+            if tracker is not None:
+                tracker.technical_retry()
+            retries += 1
+            continue
+        try:
+            parsed = _parse_l2(completion.content)
+            break
+        except (ValueError, ValidationError) as error:
+            if repairs >= 1:
+                raise ReviewerError("Reviewer 响应格式非法", code="format_error", last_error=error) from error
+            if tracker is not None:
+                tracker.format_repair()
+            repairs += 1
+            messages.append(Message(role="user", content=(
+                "Return corrected JSON with only d1, d2, d3, d4, d5 and the required dimension fields. "
+                "Keep the original trusted evidence unchanged. Previous response:\n" + completion.content
+            )))
     return L2Review(
         d1=parsed.d1, d2=parsed.d2, d3=parsed.d3, d4=parsed.d4, d5=parsed.d5,
         reviewer_model_id=client.description.model_id,
@@ -1138,6 +1158,7 @@ def gate_proposal(
     if created_at is not None and not isinstance(created_at, datetime):
         raise TypeError("created_at 必须是 datetime 或 None")
     now = created_at or datetime.now(timezone.utc)
+    experiences, runs = tuple(experiences), tuple(runs)
     l0 = validate_l0(
         proposal, session_id=session_id, current_experience_id=current_experience_id,
         snapshot=snapshot, experiences=experiences, runs=runs,
@@ -1298,7 +1319,8 @@ def generate_conflict_proposal(
     )
     return generate_proposal(
         client, context, budget=budget, prompt_version=prompt_version,
-        proposal_id=proposal_id, created_at=created_at, tracker=tracker,
+        proposal_id=proposal_id, update_id=previous_proposal.update_id,
+        created_at=created_at, tracker=tracker,
         base_snapshot=latest_snapshot, base_snapshot_id=base_id,
         base_snapshot_digest=base_digest,
         extra_payload={
@@ -1764,6 +1786,7 @@ class SkillUpdater:
         return tuple(found)
 
     def recover(self, *, created_at: datetime | None = None) -> RecoverResult:
+        """先校验 Active/侧车/摘要，再修复提交事件；绝不激活 Prepared。"""
         if created_at is not None and not isinstance(created_at, datetime):
             raise TypeError("created_at 必须是 datetime 或 None")
         now = created_at or datetime.now(timezone.utc)
@@ -1772,73 +1795,64 @@ class SkillUpdater:
             checkpoint = self.store.checkpoint()
             pending = checkpoint.pending_prepare
             orphaned = self._orphaned()
-            if pending is not None:
-                if active.update_id == pending.update_id and active.snapshot_id == pending.snapshot_id:
-                    cleared = SessionCheckpoint.model_validate({
-                        **checkpoint.model_dump(),
-                        "active_snapshot_id": active.snapshot_id,
-                        "active_snapshot_digest": active.snapshot_digest,
-                        "active_update_id": active.update_id,
-                        "pending_prepare": None,
-                        "updated_at": now,
-                    })
-                    self.store.write_checkpoint(cleared)
-                    existing = self._find_updated(pending.update_id)
-                    if existing is None:
-                        try:
-                            meta = self.store.read_snapshot_meta(pending.snapshot_id)
-                        except (SessionStoreError, RuntimeError):
-                            return RecoverResult(
-                                status="PAUSED", active=active, checkpoint=checkpoint,
-                                orphaned_snapshot_ids=orphaned,
-                            )
+            def paused():
+                return RecoverResult(status="PAUSED", active=active, checkpoint=checkpoint,
+                                     orphaned_snapshot_ids=orphaned)
+            try:
+                self.store.load_active_snapshot()
+                matches = (active.snapshot_id, active.snapshot_digest, active.update_id) == (
+                    checkpoint.active_snapshot_id, checkpoint.active_snapshot_digest,
+                    checkpoint.active_update_id,
+                )
+                committed_pending = pending is not None and (
+                    active.update_id, active.snapshot_id, active.snapshot_digest
+                ) == (pending.update_id, pending.snapshot_id, pending.snapshot_digest)
+                if not matches and not committed_pending:
+                    return paused()
+                if pending is not None and not committed_pending:
+                    meta = self.store.read_snapshot_meta(pending.snapshot_id)
+                    snapshot = self.store.load_session_snapshot(pending.snapshot_id)
+                    if (meta.update_id, meta.proposal_id, snapshot.digest) != (
+                        pending.update_id, pending.proposal_id, pending.snapshot_digest,
+                    ) or (meta.parent_snapshot_id, meta.parent_snapshot_digest) != _active_base(active):
+                        return paused()
+                    return RecoverResult(status="PREPARED", active=active, checkpoint=checkpoint,
+                                         orphaned_snapshot_ids=orphaned)
+                existing = self._find_updated(active.update_id) if active.update_id else None
+                missing_event = active.update_id is not None and existing is None
+                if active.update_id is not None:
+                    meta = self.store.read_snapshot_meta(active.snapshot_id)
+                    if existing is not None and (
+                        existing.to_snapshot_id, existing.to_snapshot_digest, existing.proposal_id
+                    ) != (active.snapshot_id, active.snapshot_digest, meta.proposal_id):
+                        return paused()
+                    if missing_event:
                         existing = EvolutionRecord(
-                            event_id=f"evt:{uuid.uuid4()}", update_id=pending.update_id,
+                            event_id=f"evt:{uuid.uuid4()}", update_id=meta.update_id,
                             proposal_id=meta.proposal_id, gate_result_id=meta.gate_result_id,
                             decision="ACCEPT", operation=meta.operation,
-                            from_snapshot_id=active.parent_snapshot_id,
-                            from_snapshot_digest=active.parent_snapshot_digest,
-                            to_snapshot_id=active.snapshot_id,
-                            to_snapshot_digest=active.snapshot_digest,
+                            from_snapshot_id=meta.parent_snapshot_id,
+                            from_snapshot_digest=meta.parent_snapshot_digest,
+                            to_snapshot_id=active.snapshot_id, to_snapshot_digest=active.snapshot_digest,
                             status="UPDATED", created_at=now,
                         )
                         self.store.append_update(existing)
-                    return RecoverResult(
-                        status="COMMITTED", active=active, checkpoint=cleared,
-                        record=existing, orphaned_snapshot_ids=orphaned,
-                    )
-                try:
-                    meta = self.store.read_snapshot_meta(pending.snapshot_id)
-                    snapshot = self.store.load_session_snapshot(pending.snapshot_id)
-                except (SessionStoreError, RuntimeError):
-                    return RecoverResult(
-                        status="PAUSED", active=active, checkpoint=checkpoint,
-                        orphaned_snapshot_ids=orphaned,
-                    )
-                if (
-                    meta.update_id != pending.update_id
-                    or meta.proposal_id != pending.proposal_id
-                    or snapshot.digest != pending.snapshot_digest
-                ):
-                    return RecoverResult(
-                        status="PAUSED", active=active, checkpoint=checkpoint,
-                        orphaned_snapshot_ids=orphaned,
-                    )
+                if committed_pending:
+                    checkpoint = SessionCheckpoint.model_validate({
+                        **checkpoint.model_dump(), "active_snapshot_id": active.snapshot_id,
+                        "active_snapshot_digest": active.snapshot_digest,
+                        "active_update_id": active.update_id, "pending_prepare": None,
+                        "updated_at": now,
+                    })
+                    self.store.write_checkpoint(checkpoint)
                 return RecoverResult(
-                    status="PREPARED", active=active, checkpoint=checkpoint,
-                    orphaned_snapshot_ids=tuple(item for item in orphaned if item != pending.snapshot_id),
-                )
-            try:
-                self.store.load_active_snapshot()
-            except (SessionStoreError, RuntimeError):
-                return RecoverResult(
-                    status="PAUSED", active=active, checkpoint=checkpoint,
+                    status="COMMITTED" if missing_event or committed_pending else (
+                        "ORPHANED" if orphaned else "ACTIVE_ONLY"
+                    ), active=active, checkpoint=checkpoint, record=existing,
                     orphaned_snapshot_ids=orphaned,
                 )
-            return RecoverResult(
-                status="ORPHANED" if orphaned else "ACTIVE_ONLY",
-                active=active, checkpoint=checkpoint, orphaned_snapshot_ids=orphaned,
-            )
+            except (OSError, ValueError, RuntimeError):
+                return paused()
 
 
 NON_TASK_FAILURES = frozenset({"model_error", "environment_error", "interrupted"})
@@ -2064,6 +2078,12 @@ class LearningSession:
             run=run, experience=experience, proposal=proposal, gate_result=gate,
             evolution=evolution, created_at=now,
         )
+        for prior in self.store.read_records(self._stages_file, StageRecord):
+            if prior.task_index == index and prior.stage == stage and all(
+                getattr(prior, name) == getattr(record, name)
+                for name in ("run", "experience", "proposal", "gate_result", "evolution")
+            ):
+                return prior
         self.store.append_record(self._stages_file, record)
         return record
 
@@ -2174,6 +2194,11 @@ class LearningSession:
 
     def _budget_for(self, index: int, task: TaskSpec, now: datetime) -> UpdateBudget:
         checkpoint = self.store.checkpoint()
+        if checkpoint.task_budget is not None:
+            state = checkpoint.task_budget
+            if (state.task_index, state.task_instance_id) != (index, task.task_id):
+                raise SessionStoreError("未完成任务与输入顺序不一致")
+            return UpdateBudget(self.store, state, self.settings.budget)
         state = TaskBudgetState(
             task_index=index, task_sequence=checkpoint.next_task_sequence,
             task_instance_id=task.task_id,
@@ -2208,11 +2233,33 @@ class LearningSession:
         )
 
     def run(self, *, created_at: datetime | None = None) -> SessionOutcome:
+        with self.store.learning_lock():
+            return self._run(created_at=created_at)
+
+    def _run(self, *, created_at: datetime | None = None) -> SessionOutcome:
         if created_at is not None and not isinstance(created_at, datetime):
             raise TypeError("created_at 必须是 datetime 或 None")
         outcomes = list(self._read_outcomes())
         processed = {item.task_index for item in outcomes}
+        stages = self.store.read_records(self._stages_file, StageRecord)
+        for item in (*outcomes, *stages):
+            if item.task_index >= len(self.tasks) or (
+                self.tasks[item.task_index].task_id != (
+                    item.task_id if isinstance(item, TaskOutcome) else item.task_instance_id
+                )
+            ) or (isinstance(item, StageRecord) and item.run is not None
+                  and item.run.task != self.tasks[item.task_index]):
+                return self._pause(0, None, "CONFIG_ERROR", "恢复时任务顺序或内容发生变化",
+                                   now=created_at or datetime.now(timezone.utc))
         checkpoint = self.store.checkpoint()
+        clients = (self.loop.client, self.generator, self.reviewer)
+        if not self.settings.allow_paid_api and any(
+            client is not None and client.description.provider != "mock" for client in clients
+        ):
+            return self._pause(
+                0, None, "CONFIG_ERROR", "S6 未启用付费调用，拒绝真实客户端",
+                now=created_at or datetime.now(timezone.utc),
+            )
         if checkpoint.pause is not None:
             return SessionOutcome(
                 outcomes=tuple(outcomes), paused=True,
@@ -2222,7 +2269,7 @@ class LearningSession:
             budget = checkpoint.task_budget
             if budget.task_index in processed:
                 self._write_checkpoint(task_budget=None, now=created_at or datetime.now(timezone.utc))
-            else:
+            elif not any(item.task_index == budget.task_index and item.stage == "EVIDENCE" for item in stages):
                 task = (
                     self.tasks[budget.task_index]
                     if 0 <= budget.task_index < len(self.tasks) else None
@@ -2233,14 +2280,29 @@ class LearningSession:
                     budget=budget, now=created_at or datetime.now(timezone.utc),
                 )
 
+        recovery = self.updater.recover() if isinstance(self.updater, SkillUpdater) else None
+        if recovery is not None and recovery.status == "PAUSED":
+            return self._pause(0, None, "STATE_UNVERIFIABLE", "提交状态无法核验",
+                               now=created_at or datetime.now(timezone.utc))
         self._load_stage_evidence()
         for index, task in enumerate(self.tasks):
             if index in processed:
                 continue
-            now = created_at or datetime.now(timezone.utc)
+            saved = [item for item in stages if item.task_index == index]
+            evidence = next((item for item in saved if item.stage == "EVIDENCE"), None)
+            now = evidence.created_at if evidence else (created_at or datetime.now(timezone.utc))
             tracker = self._budget_for(index, task, now)
+            def saved_stage(stage, proposal_id=None):
+                return next((item for item in saved if item.stage == stage and (
+                    proposal_id is None or (item.proposal is not None and item.proposal.proposal_id == proposal_id)
+                )), None)
             try:
-                frozen_snapshot = self.store.load_active_snapshot()
+                if evidence is None:
+                    frozen_snapshot = self.store.load_active_snapshot()
+                elif evidence.run.execution.skill_snapshot_id == dynamic_view_id(self.store.session_id):
+                    frozen_snapshot = None
+                else:
+                    frozen_snapshot = self.store.load_run_snapshot(evidence.run.execution.skill_snapshot_id)
             except Exception as error:
                 return self._pause(
                     index, task, "STATE_UNVERIFIABLE", f"无法读取 Active：{error}",
@@ -2257,7 +2319,9 @@ class LearningSession:
                     budget=tracker.state, now=now,
                 )
             try:
-                run = run_logged_task(self.loop, task, self.output_dir, context=dynamic_context)
+                run = evidence.run if evidence is not None else run_logged_task(
+                    self.loop, task, self.output_dir, context=dynamic_context,
+                )
             except Exception as error:
                 outcome = self._make_outcome(
                     index, task, "RUN_ERROR", budget=tracker.state,
@@ -2272,6 +2336,14 @@ class LearningSession:
                     )
                 continue
             if run.result.termination_reason in NON_TASK_FAILURES:
+                error = run.result.error
+                if error is not None and (error.http_status in (401, 403) or error.code in (
+                    ErrorCode.PAID_API_DISABLED.value, ErrorCode.MISSING_KEY.value,
+                )):
+                    return self._pause(
+                        index, task, "CONFIG_ERROR", "动作模型鉴权或许可失败",
+                        run=run, budget=tracker.state, now=now,
+                    )
                 outcome = self._make_outcome(
                     index, task, "RUN_ERROR", run=run, budget=tracker.state,
                     error=f"技术失败，不作为学习证据：{run.result.termination_reason}",
@@ -2285,7 +2357,7 @@ class LearningSession:
                     )
                 continue
             try:
-                experience = build_experience(run, created_at=now)
+                experience = evidence.experience if evidence is not None else build_experience(run, created_at=now)
                 provenance = build_run_provenance(
                     session_id=self.store.session_id, run=run, experience=experience,
                     snapshot=frozen_snapshot, context=dynamic_context, created_at=now,
@@ -2296,21 +2368,26 @@ class LearningSession:
                     current_task_text=task.task_text,
                     current_injected_skills=provenance.injected_skills,
                     entries=self.store.read_history(
-                        max_task_sequence=checkpoint.last_processed_task_sequence,
+                        max_task_sequence=tracker.state.task_sequence - 1,
                     ),
-                    max_task_sequence=checkpoint.last_processed_task_sequence,
+                    max_task_sequence=tracker.state.task_sequence - 1,
                     config=self.settings.history,
                 )
                 entry = build_history_entry(
                     session_id=self.store.session_id,
-                    task_sequence=checkpoint.next_task_sequence,
+                    task_sequence=tracker.state.task_sequence,
                     run=run, experience=experience, provenance=provenance,
                     committed_at=now,
                 )
                 self._append_stage(
                     index, task, "EVIDENCE", run=run, experience=experience, now=now,
                 )
-                self.store.write_provenance(provenance)
+                prior = next((item for item in self.store.read_provenance()
+                              if item.run_id == provenance.run_id), None)
+                if prior is None:
+                    self.store.write_provenance(provenance)
+                elif prior != provenance:
+                    raise SessionStoreError("已保存的运行溯源与证据不一致")
                 self.store.append_history(entry)
             except Exception as error:
                 return self._pause(
@@ -2333,7 +2410,8 @@ class LearningSession:
                 current_experience=experience, history=hits, snapshot=frozen_snapshot,
             )
             try:
-                proposal = generate_proposal(
+                prior_proposal = saved_stage("PROPOSAL")
+                proposal = prior_proposal.proposal if prior_proposal else generate_proposal(
                     self.generator, proposal_context,
                     budget=ProposalBudget.from_settings(self.settings.budget),
                     prompt_version=self.settings.generator.prompt_version,
@@ -2346,6 +2424,11 @@ class LearningSession:
                     budget=tracker.state, now=now,
                 )
             except Exception as error:
+                if isinstance(error, ProposalGenerationError) and error.code == "auth_error":
+                    return self._pause(
+                        index, task, "CONFIG_ERROR", str(error), run=run,
+                        experience=experience, budget=tracker.state, now=now,
+                    )
                 if isinstance(error, ProposalGenerationError) and error.code == "budget_exhausted":
                     return self._pause(
                         index, task, "BUDGET_EXHAUSTED", str(error), run=run,
@@ -2371,7 +2454,10 @@ class LearningSession:
             )
 
             try:
-                gate0 = self._gate(proposal, proposal_context, gate_experiences, gate_runs, tracker)
+                prior_gate = saved_stage("GATE", proposal.proposal_id)
+                gate0 = prior_gate.gate_result if prior_gate else self._gate(
+                    proposal, proposal_context, gate_experiences, gate_runs, tracker,
+                )
             except UpdateBudgetExceeded as error:
                 return self._pause(
                     index, task, "BUDGET_EXHAUSTED", str(error), run=run,
@@ -2385,7 +2471,8 @@ class LearningSession:
             final_proposal, final_gate = proposal, gate0
             if gate0.decision == "REQUEST_REVISION":
                 try:
-                    revised = generate_revision(
+                    prior_revision = saved_stage("REVISION")
+                    revised = prior_revision.proposal if prior_revision else generate_revision(
                         self.generator, proposal, gate0, proposal_context,
                         budget=ProposalBudget.from_settings(self.settings.budget),
                         prompt_version=self.settings.generator.prompt_version,
@@ -2395,7 +2482,8 @@ class LearningSession:
                         index, task, "REVISION", run=run, experience=experience,
                         proposal=revised, now=now,
                     )
-                    gate1 = self._gate(
+                    prior_gate = saved_stage("REVISION_GATE", revised.proposal_id)
+                    gate1 = prior_gate.gate_result if prior_gate else self._gate(
                         revised, proposal_context, gate_experiences, gate_runs, tracker,
                     )
                     self._append_stage(
@@ -2411,6 +2499,11 @@ class LearningSession:
                         budget=tracker.state, now=now,
                     )
                 except Exception as error:
+                    if isinstance(error, ProposalGenerationError) and error.code == "auth_error":
+                        return self._pause(
+                            index, task, "CONFIG_ERROR", str(error), run=run,
+                            experience=experience, budget=tracker.state, now=now,
+                        )
                     if isinstance(error, ProposalGenerationError) and error.code == "budget_exhausted":
                         return self._pause(
                             index, task, "BUDGET_EXHAUSTED", str(error), run=run,
@@ -2433,6 +2526,12 @@ class LearningSession:
                         )
                     continue
             if final_gate.decision is None:
+                if final_gate.technical_error is not None and final_gate.technical_error.code == "auth_error":
+                    return self._pause(
+                        index, task, "CONFIG_ERROR", final_gate.technical_error.message,
+                        run=run, experience=experience, proposal_id=final_proposal.proposal_id,
+                        decisions=decisions, budget=tracker.state, now=now,
+                    )
                 outcome = self._make_outcome(
                     index, task, "UPDATE_ERROR", run=run, experience=experience,
                     proposal_id=final_proposal.proposal_id, decisions=decisions,
@@ -2493,6 +2592,11 @@ class LearningSession:
                         record = self.updater.apply(conflict_proposal, conflict_gate, created_at=now)
                         final_proposal = conflict_proposal
                     elif conflict_gate.decision is None:
+                        if conflict_gate.technical_error is not None and conflict_gate.technical_error.code == "auth_error":
+                            return self._pause(
+                                index, task, "CONFIG_ERROR", conflict_gate.technical_error.message,
+                                run=run, experience=experience, budget=tracker.state, now=now,
+                            )
                         outcome = self._make_outcome(
                             index, task, "UPDATE_ERROR", run=run, experience=experience,
                             proposal_id=conflict_proposal.proposal_id,
@@ -2535,6 +2639,11 @@ class LearningSession:
                         budget=tracker.state, now=now,
                     )
                 except Exception as error:
+                    if isinstance(error, ProposalGenerationError) and error.code == "auth_error":
+                        return self._pause(
+                            index, task, "CONFIG_ERROR", str(error), run=run,
+                            experience=experience, budget=tracker.state, now=now,
+                        )
                     if isinstance(error, ProposalGenerationError) and error.code == "budget_exhausted":
                         return self._pause(
                             index, task, "BUDGET_EXHAUSTED", str(error), run=run,

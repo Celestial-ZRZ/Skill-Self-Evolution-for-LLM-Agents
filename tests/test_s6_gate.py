@@ -283,12 +283,12 @@ class L2Tests(unittest.TestCase):
 
     def test_invalid_json_is_format_error(self):
         with self.assertRaises(ReviewerError) as raised:
-            self._run(ScriptedClient(["not-json"]))
+            self._run(ScriptedClient(["not-json", "not-json"]))
         self.assertEqual(raised.exception.code, "format_error")
 
     def test_technical_and_auth_errors_are_distinct(self):
         with self.assertRaises(ReviewerError) as raised:
-            self._run(ScriptedClient([ModelCallError(ErrorCode.TIMEOUT)]))
+            self._run(ScriptedClient([ModelCallError(ErrorCode.TIMEOUT)] * 3))
         self.assertEqual(raised.exception.code, "technical_error")
         with self.assertRaises(ReviewerError) as raised:
             self._run(ScriptedClient([ModelCallError(ErrorCode.MISSING_KEY)]))
@@ -298,7 +298,7 @@ class L2Tests(unittest.TestCase):
         with self.assertRaises(ReviewerError) as raised:
             self._run(ScriptedClient([l2_json(d1={
                 "status": "PARTIAL", "issues": [], "sources": [], "repairable": True, "suggestion": None,
-            })]))
+            })] * 2))
         self.assertEqual(raised.exception.code, "format_error")
 
 
@@ -493,7 +493,7 @@ class GateOrchestrationTests(unittest.TestCase):
         self.assertEqual(client.calls, [])
 
     def test_reviewer_error_is_technical(self):
-        result = self._gate("quality_gated", l2_client=ScriptedClient(["bad-json"]))
+        result = self._gate("quality_gated", l2_client=ScriptedClient(["bad-json", "bad-json"]))
         self.assertIsNone(result.decision)
         self.assertIsNotNone(result.technical_error)
         self.assertEqual(result.technical_error.code, "format_error")

@@ -228,7 +228,7 @@ class ProposalGenerationTests(unittest.TestCase):
         with self.assertRaises(ProposalGenerationError) as raised:
             generate_proposal(
                 client, self.context,
-                budget=ProposalBudget(max_attempts=2, technical_retries=2, format_repairs=5),
+                budget=ProposalBudget(max_attempts=2, technical_retries=2, format_repairs=1),
                 proposal_id="prop:cap", update_id="upd:cap", created_at=T0,
             )
         self.assertEqual(raised.exception.code, "budget_exhausted")

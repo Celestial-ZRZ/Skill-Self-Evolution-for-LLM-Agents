@@ -230,7 +230,18 @@ class SessionStore:
             raise SessionStoreError("active.json 与 checkpoint.json 不一致")
         if active.snapshot_id is not None:
             store._verify_active(active)
-        store._validate_history(checkpoint, store.read_history())
+        history = store.read_history()
+        try:
+            store._validate_history(checkpoint, history)
+        except SessionStoreError:
+            # history 已原子替换但 checkpoint 尚未推进的崩溃窗口；只能由同一
+            # 未完成任务的 EVIDENCE 在 LearningSession 中重新核验并补齐。
+            pending = checkpoint.task_budget
+            if not (pending is not None and history
+                    and history[-1].task_sequence == pending.task_sequence == checkpoint.next_task_sequence
+                    and history[-1].task_instance_id == pending.task_instance_id
+                    and checkpoint.last_processed_task_sequence == pending.task_sequence - 1):
+                raise
         store.read_provenance()
         store.read_updates()
         return store
@@ -285,6 +296,8 @@ class SessionStore:
         if snapshot.snapshot_id != active.snapshot_id or snapshot.digest != active.snapshot_digest:
             raise SessionStoreError("Active 快照内容与指针不一致")
         meta_path = snapshot_dir / _META_FILE
+        if active.update_id is not None and not meta_path.is_file():
+            raise SessionStoreError("S6 Active 快照缺少提交侧车")
         if meta_path.exists():
             meta = _read_json(meta_path, SnapshotMeta)
             if meta.snapshot_id != active.snapshot_id or meta.update_id != active.update_id:
@@ -317,6 +330,16 @@ class SessionStore:
             return None
         self._verify_active(active)
         return load_snapshot(self._snapshot_path(active.snapshot_dir))
+
+    def load_run_snapshot(self, snapshot_id: str) -> SkillSnapshot:
+        """恢复已完成运行所冻结的视图，不把最新 Active 当成原运行快照。"""
+        metadata = self.metadata()
+        if snapshot_id == metadata.seed_snapshot_id:
+            snapshot = load_snapshot(self._snapshot_path(metadata.seed_snapshot_dir))
+            if snapshot.snapshot_id != snapshot_id or snapshot.digest != metadata.seed_snapshot_digest:
+                raise SessionStoreError("运行所用种子快照已改变")
+            return snapshot
+        return self.load_session_snapshot(snapshot_id)
 
     def read_history(self, *, max_task_sequence: int | None = None) -> tuple[HistoryEntry, ...]:
         """读取严格递增的历史索引；可截断到已提交的最大任务序号。"""
@@ -353,14 +376,21 @@ class SessionStore:
             raise TypeError(f"entry 必须是 HistoryEntry，实际为 {type(entry).__name__}")
         self._require_session(entry.session_id)
         checkpoint = self.checkpoint()
+        entries = self.read_history()
+        prior = next((item for item in entries if item.task_sequence == entry.task_sequence), None)
+        if prior is not None:
+            if prior != entry:
+                raise SessionStoreError("相同历史序号的内容不一致")
+            if entry.task_sequence <= checkpoint.last_processed_task_sequence:
+                self._validate_history(checkpoint, entries)
+                return checkpoint
         if entry.task_sequence != checkpoint.next_task_sequence:
             raise SessionStoreError(
                 f"task_sequence 必须为 {checkpoint.next_task_sequence}，实际为 {entry.task_sequence}"
             )
-        entries = self.read_history()
-        if any(item.experience_id == entry.experience_id for item in entries):
+        if prior is None and any(item.experience_id == entry.experience_id for item in entries):
             raise SessionStoreError(f"experience_id 已存在：{entry.experience_id}")
-        if any(item.run_id == entry.run_id for item in entries):
+        if prior is None and any(item.run_id == entry.run_id for item in entries):
             raise SessionStoreError(f"run_id 已存在：{entry.run_id}")
         updated = SessionCheckpoint.model_validate({
             **checkpoint.model_dump(),
@@ -371,7 +401,8 @@ class SessionStore:
             )),
             "updated_at": datetime.now(timezone.utc),
         })
-        _write_jsonl(self._history_path, (*entries, entry))
+        if prior is None:
+            _write_jsonl(self._history_path, (*entries, entry))
         _write_json(self._checkpoint_path, updated)
         return updated
 
@@ -401,6 +432,17 @@ class SessionStore:
                 fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
                 raise SessionStoreError("会话已被其他写者锁定") from None
+            yield
+
+    @contextmanager
+    def learning_lock(self) -> Iterator[None]:
+        """串行化整个学习执行，避免两个运行器交错写预算、历史和阶段记录。"""
+        import fcntl
+        with (self.session_dir / ".learning.lock").open("ab") as handle:
+            try:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise SessionStoreError("会话已有学习运行器") from None
             yield
 
     def write_checkpoint(self, checkpoint: SessionCheckpoint) -> None:

@@ -122,6 +122,8 @@ LearningSession：
 
 L0 流程：基线快照 → 来源数量/存在性/拆分/事实一致性 → 当前 Experience 必须被引用 → 操作目标/版本/状态 → 退役实例数与具体原因 → observation 来源与 inference claim 引用 → 返回结构化 `L0Result`。Naive 与 Quality-Gated 共用本函数。
 
+2026-11-30 恢复补充：没有显式暂停且 EVIDENCE 已可靠落盘时，`run()` 复用原 TaskRun/Experience、冻结快照及保存的 Proposal/Gate/Revision，继续尚未完成的更新阶段；不会重做环境动作或清零预算。不存在可信 EVIDENCE 时仍需人工核验。整次 `run()` 持有独立学习锁，Reviewer 的技术重试与格式修复也消费同一任务预算；配置不得提高批准上限。离线配置在动作执行前拒绝非 Mock 客户端。
+
 ## 4. 最小可运行示例
 
 ```python

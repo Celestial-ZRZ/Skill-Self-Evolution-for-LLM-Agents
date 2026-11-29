@@ -374,15 +374,19 @@ class BudgetTests(unittest.TestCase):
     def test_exhausting_all_twelve_attempts_pauses(self):
         store = make_store(self.tmp)
         settings = make_settings(self.tmp)
-        settings = settings.model_copy(update={
-            "budget": settings.budget.model_copy(update={"technical_retries": 12}),
-        })
         timeouts = [ModelCallError(ErrorCode.TIMEOUT) for _ in range(12)]
         session = make_session(
             store, PayloadAwareGenerator(timeouts), tasks_list=tasks(1),
             settings=settings,
         )
-        outcome = session.run(created_at=T0)
+        budget_for = session._budget_for
+        def nearly_exhausted(*args, **kwargs):
+            tracker = budget_for(*args, **kwargs)
+            for _ in range(11):
+                tracker.request()
+            return tracker
+        with patch.object(session, '_budget_for', side_effect=nearly_exhausted):
+            outcome = session.run(created_at=T0)
         self.assertTrue(outcome.paused)
         self.assertEqual(outcome.outcomes[0].status, "PAUSED")
         self.assertEqual(outcome.outcomes[0].budget.llm_request_attempts, 12)

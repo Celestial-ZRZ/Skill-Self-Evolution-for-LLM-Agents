@@ -68,6 +68,8 @@ S6 会话目录的持久化：创建/打开独立会话，维护 Active 指针�
 | `SessionStore.create` | 创建会话 | `root`；`session_id`；`library_mode: "seed" \| "empty"`；`seed_snapshot_dir: Path \| None`；`snapshot_base` | `SessionStore` | `ValueError`；`SessionStoreError`；`SnapshotMismatchError` |
 | `SessionStore.open` | 打开并交叉校验会话 | `root`；`session_id`；`snapshot_base` | `SessionStore` | `FileNotFoundError`；`SessionStoreError` |
 | `SessionStore.load_active_snapshot` | 校验并加载 Active 快照 | — | `SkillSnapshot \| None` | `SessionStoreError` |
+| `SessionStore.load_run_snapshot` | 校验并恢复运行冻结的种子或会话快照 | `snapshot_id` | `SkillSnapshot` | `SessionStoreError` |
+| `SessionStore.learning_lock` | 整个学习闭环的单写者锁，与短提交锁分开 | — | 上下文管理器 | `SessionStoreError` |
 | `SessionStore.read_history` | 读取历史索引 | `max_task_sequence: int \| None` | `tuple[HistoryEntry, ...]` | `ValueError`；`SessionStoreError` |
 | `SessionStore.append_history` | 追加历史 | `entry: HistoryEntry` | `SessionCheckpoint` | `TypeError`；`SessionStoreError` |
 | `SessionStore.write_provenance` | 追加运行溯源 | `provenance: RunProvenance` | `Path` | `TypeError`；`SessionStoreError` |
@@ -83,7 +85,7 @@ S6 会话目录的持久化：创建/打开独立会话，维护 Active 指针�
 4. 历史序号严格递增，且与检查点的最大序号、`next_task_sequence`、已处理任务实例集合一致；
 5. 溯源记录的 `experience_id`/`run_id` 唯一。
 
-当前 `append_history` 要求 `entry.task_sequence == checkpoint.next_task_sequence`；本模块不自动修复历史检查点，不一致即拒绝。快照的 PREPARE/COMMIT/RECOVER 状态判定由 `SkillUpdater` 负责；本模块只提供原子原语。
+`append_history` 接受完全相同的已写条目作为幂等重试。历史先写、检查点尚未前进的单条崩溃窗口，只有与持久任务预算匹配时允许打开；调用方复核 EVIDENCE 后再次追加相同条目，完成检查点推进。其他不一致拒绝。S6 生成的 Active 必须存在且匹配 `s6_meta.json`，种子快照仍按原 S5 格式验证。快照的 PREPARE/COMMIT/RECOVER 状态判定由 `SkillUpdater` 负责。
 
 `read_records`/`append_record` 用于 `outcomes.jsonl` 与 `stages.jsonl` 等通用记录：读取时逐行按给定模型做 JSON 模式校验（支持 UUID/时间字符串），空文件返回空元组；追加时要求记录类型匹配并复用原子写。它们不替代 `read_updates` 对更新事件 `event_id` 唯一性的专用校验。
 
