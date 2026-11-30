@@ -1,6 +1,6 @@
 # 系统架构与执行接口
 
-> TASK 001/S4 的历史验收见原记录；S5 修复与接口见 [S5 审查记录](reviews/S5-2026-11-09.md)。2026-11-16 已核实 S5 PR #1 合并 main（`0d8d50c`）。**S6 TASK 004 In Review；T6.0 G1 审查于 2026-11-18 通过，T6.1–T6.7 已实现，T6.8 离线材料完成、Golden Cases 人工审查已于 2026-11-25 通过，PR #3 已创建（Reviewer 赵睿哲）**，详见 [S6 实施规格](S6_IMPLEMENTATION_SPEC.md)、[T6.0 审计记录](reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md) 与 [G1 清单](reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md)。
+> S4/S5 历史验收与接口保持不变。**S6 TASK 004 Done，PR #3 已于 2026-11-30 合并 main（`2d167ea`），最终 310 项离线测试通过。** 实际接口以源码和模块文档为准；详细机制见 [S6 实施规格](S6_IMPLEMENTATION_SPEC.md)，审查与合并交接见 [收尾记录](reviews/S6-MERGE-CLOSEOUT-2026-11-30.md)。
 
 ## 1. 目标
 
@@ -15,7 +15,7 @@
 | Agent Loop | 读取观察、模型决策、执行动作、循环直至结束 | 限步数、处理非法动作与超时 |
 | Experience Logger | 保存任务、动作、观察、终止状态与反馈 | 结构化 JSONL，不能记录密钥 |
 | Skill Library | Skill 持久化、检索和版本信息 | JSON/JSONL 起步 |
-| Skill Evolution | 提取、门控、修改/合并/淘汰 | 后续选一个机制重点研究 |
+| Skill Evolution | 提取、门控、修改/合并/淘汰 | S6 采用保守增量 Proposal 与 L0/L1/L2 质量门控 |
 | Experiment Runner | 执行对照组、统计、保存日志 | 模型/任务/预算尽量一致 |
 
 ## 3. 数据流
@@ -164,9 +164,9 @@ def run_with_static_context(loop, task, content, source, snapshot_id, skill_ids)
 
 S5 CLI 的 `max_steps` / `experiment_id` 按 CLI > S5 配置生效，S4 任务配置不覆盖二者。返回码 0 表示正常完成（可能未取胜），1 表示有日志的执行/清理故障，2 表示配置或输入输出错误；成功应读取 `TaskRun.result.success`。`--code-revision` 可记录执行代码版本。
 
-S6 接入时还需在调用层筛出 Active Skill、显式创建 `dynamic_skill` 上下文，并保留新旧快照/版本历史。当前检索器不按状态过滤，`render_context` / `run_static_task` 固定为静态模式，不能直接将其输出当作动态运行记录。
+S6 已在调用层筛出 Active Skill、显式创建 `dynamic_skill` 上下文，并保留新旧快照/版本历史。S5 基础检索器不按状态过滤，`render_context` / `run_static_task` 仍固定为静态模式，不能直接将其输出当作动态运行记录。
 
-### 5.6 新版 S6：证据约束的 Skill 自进化（T6.1–T6.7 已实现，T6.8 离线材料完成、人工审查通过，PR #3 已创建）
+### 5.6 新版 S6：证据约束的 Skill 自进化（已合并验收）
 
 原 2026-11-09 逐候选 ALFWorld 配对验证、强制 Probation 晋升方案**已被 2026-11-12 的新机制替代**，旧稿仅保留作历史记录。唯一详细规格见 [`S6_IMPLEMENTATION_SPEC.md`](S6_IMPLEMENTATION_SPEC.md)，正式开发任务见 [`TASKS/004`](TASKS/004-S6-SKILL-EVOLUTION.md)。
 
@@ -189,7 +189,7 @@ TaskRun → Experience → 当前及历史相关 Experience（Top-5）
 | `skillevo.evolution_loop` | `S6Settings`、Proposal/修订/冲突重生成、L0/L1/L2/Gate、PREPARE/COMMIT/RECOVER 更新器、`UpdateBudget` 持久计数/熔断与固定顺序的 `LearningSession` 闭环 |
 | `skillevo.api_budget` | 三角色共享会话级真实请求/Token/费用预留账本；缺失配置拒绝真实调用，未知用量不退还，重启/人工恢复不重置 |
 
-T6.7 已补齐冲突重生成编排、持久请求计数、暂停/恢复、连续错误熔断与阶段审计；2026-11-23 已完成 262 项容器级离线复跑；Golden Cases 人工审查已于 2026-11-25 通过，PR #3 已创建（Reviewer 赵睿哲）。
+T6.0–T6.8 已完成，人工 Golden Cases 于 2026-11-25 确认，2026-11-30 独立审查补齐恢复、历史证据和预算边界后全量 310 项通过，PR #3 已获 Approve 并由负责人合并 main（`2d167ea`）。
 
 - 生成器复用 S5 ExperienceStore，使用当前 Experience + 最多五条历史经验；按 task_instance_id 去重，不读取未来任务。
 - LLM 负责提出 Proposal 和质量维度判断，确定性代码负责操作合法性、版本分配、三分类决策和最终发布。每任务最多一份逻辑 Proposal。
@@ -203,10 +203,10 @@ T6.7 已补齐冲突重生成编排、持久请求计数、暂停/恢复、连�
 - 离线测试真实 API 请求必须为 0；真实 DeepSeek/ALFWorld 冒烟需另行授权。S6 不验证实际成功率提升。
 - 真实入口的预算保护已于 2026-11-30 审查补齐：显式配置 `global_api_budget` 的角色用量/价格上界，先持久预留再请求；模型/上界/价格需在真实授权时核对。旧离线配置与检查点兼容，见 [D030](DECISIONS.md#d030s6-会话级真实调用预算保护2026-11-30) 和 [模块说明](modules/api_budget.md)。
 
-## 6. 实施前核对事项
+## 6. 后续接入与复现核对
 
 - S4/S5 公共契约以实际 main 源码和 `docs/modules/` 为准；2026-11-16 已静态核对公开入口及七个模块的接口表与 `__all__`，并完成 T6.0 字段映射审计（见 [T6.0 记录](reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md)）。T6.0 同时在 WSL Linux 环境运行 S4/S5 回归；不把静态检查当作运行验证。
-- S6：T6.0 G1 已于 2026-11-18 通过，字段映射、历史排序稳定规则与侧车 Schema 已冻结；T6.1–T6.7 已实现会话、Active 视图、运行溯源、历史检索、Proposal/L0、Quality Gate/一次修订、确定性五操作与原子提交、固定任务顺序的 Naive/Gated 多任务闭环，以及持久预算、熔断、暂停/恢复和冲突重生成。T6.8 已完成离线验收材料、Golden Cases 审查表与真实 Reviewer 校准模板（2026-11-18 为 257 项；2026-11-25 加入校准工具后全量 272 项通过），人工审查已于 2026-11-25 通过，PR #3 已创建（Reviewer 赵睿哲），**不允许复活已取消的逐候选实证门控**。
-- TASK 004 已进入 In Review（PR #3，Reviewer 赵睿哲）；S6 离线交付以 0 次真实 API 为基线，2026-11-23 可选门控校准试点已另行执行 12 次请求；后续真实 API 权限与全局费用预算仍需单独确认，不沿用 S4 的付费授权。
+- S6：TASK 004 / T6.8 Done。实现模块覆盖会话/Active、证据与 Top-5 历史、Proposal/L0/L1/L2、一次修订、五种逻辑更新、原子发布、持久预算和恢复；公共接口及审查修复已经 PR #3 合并。**不允许复活已取消的逐候选实证门控**。
+- 后续真实 API 权限与模型/价格/用量预算仍需单独确认，不沿用 S4 授权。S6 离线审查真实 API 0；2026-11-23 可选校准试点 12 次单列，不能据此宣称真实多任务效果已验证。
 
 如需修改已批准公共契约或演化规则，先更新 `DECISIONS.md` 并审查兼容性；无实测不能描述为已实现。

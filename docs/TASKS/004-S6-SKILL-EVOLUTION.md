@@ -1,16 +1,16 @@
 # TASK 004 — S6 自动 Skill 自进化与证据质量门控
 
-> **状态：In Review。** 主负责人：**李子坤**；实施分支 `feat/s6-skill-evolution`（2026-11-16 从 `main@39d93ae` 建立）。新版机制与参数已由项目负责人逐项确认，具体以 [`S6 实施规格 v1.1`](../S6_IMPLEMENTATION_SPEC.md) 为准。T6.0 G1 审查已于 2026-11-18 通过，T6.1–T6.7 已实现并通过离线测试；T6.8 离线验收材料已完成，2026-11-23 补充 5 项 Golden Cases 针对性回归（S6 模块 122 项通过），并在 Docker Desktop 4.99.0 / Python 3.11.18 容器内完成 **262 项**离线全量复跑（加入校准工具测试后全量 272 项通过），Golden Cases 人工审查已于 2026-11-25 由项目负责人确认通过；PR #3 已创建（Reviewer：赵睿哲），等待审查与合并。真实 API 门控校准试点已另行执行（12 次请求，G07 按 A 处理），S6 离线交付仍以 0 次真实 API 为基线。
+> **状态：Done（2026-11-30）。** 主负责人：**李子坤**。独立审查修复 `e023e7d` 经 Approve 后，由项目负责人通过 PR #3 合并 main，合并 SHA `2d167ea`；最终禁网全量 310 项通过、真实 API 0。按负责人合并后的收尾指示同步本状态。历史实施分支 `feat/s6-skill-evolution` 已清理，提交与原始记录保留。规格、质量阈值及真实校准边界不变，见 [实施规格](../S6_IMPLEMENTATION_SPEC.md) 和 [合并收尾记录](../reviews/S6-MERGE-CLOSEOUT-2026-11-30.md)。
 >
 > **历史变更：** 2026-11-09 的“LLM 初筛 + 逐候选 ALFWorld 配对实证门控、强制 Probation”旧草案已被 2026-11-12 的“确定性证据校验 + LLM 五维质量评审”机制取代。旧讨论稿保留于 `docs/reviews/S6-PLANNING-2026-11-09.md`，不能作为当前实施依据。
 
 ## 1. 基本信息（项目负责人维护）
 
 - 对应 ROADMAP：S6；主负责人：**李子坤**（不因细分任务而更改）。
-- 实施分支：`feat/s6-skill-evolution`，2026-11-16 从最新 `main@39d93ae` 建立；文档发布分支不作为 S6 实施分支。
-- 前置依赖：TASK 003（S5）已验收并经 PR #1 合并；S6 实施基线为 `main@39d93ae`（PR #2 合并提交）。S4/S5 公共接口基线静态核对通过，T6.0 正在完成字段映射与运行回归。
+- 历史实施分支：`feat/s6-skill-evolution`，2026-11-16 从 `main@39d93ae` 建立；2026-11-30 随 PR #3 合并后已清理本地/远端引用。后续从最新 main 开新任务分支。
+- 前置依赖：TASK 003（S5）已验收并经 PR #1 合并；S6 实施基线 `main@39d93ae`（PR #2）。T6.0 字段映射和回归已完成，G1 于 2026-11-18 通过。
 - 唯一正式开发任务：**TASK 004**；下述 T6.0–T6.8 是同一 TASK 内的子任务，不创建会与既有编号冲突的新阶段 TASK。
-- 当前状态：`In Review`（2026-11-25）。项目负责人已批准按计划开始执行；T6.0 G1 审查于 2026-11-18 通过，T6.1–T6.7 已完成，T6.8 离线验收材料已完成并于 2026-11-23 补充 5 项针对性回归；人工 Golden Cases 审查已于 2026-11-25 确认通过；PR #3 已创建，Reviewer 赵睿哲，等待审查与合并。PR 和合并按 `TEAM_WORKFLOW.md`。
+- 当前状态：**Done（2026-11-30）**。人工 Golden Cases 审查于 2026-11-25 通过；独立审查完成 38 项新增负例与修复，全量 310 项通过，PR #3 的 Approve 绑定 `e023e7d`；项目负责人合并 `2d167ea` 并要求阶段收尾。S7 不因本任务完成而自动开工。
 - 真实 API：S6 离线交付以 **0 次真实 API** 为验收基线；2026-11-23 的可选门控校准试点另行执行 12 次真实请求，见 [校准结果](../reviews/S6-GATE-CALIBRATION-RESULT-2026-11-23.md)。
 - T6.0 审计记录：[`reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md`](../reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md)（仅审计，不改变已批准机制）。
 - T6.0 G1 结论：[`reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md`](../reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md)（2026-11-18 通过，接口冻结）。
@@ -185,19 +185,21 @@
 | T6.5 | Done（2026-11-18） | `SkillUpdater`、`PreparedUpdate`、`RecoverResult`、`EvolutionRecord`、`SnapshotMeta`、`PendingPrepare`；五操作、不可变快照、PREPARE/COMMIT/RECOVER、单写者锁、幂等/冲突/崩溃窗口；15 项新增测试；过期提案重生成编排与持久计数已由 T6.7 补齐并验证；Commit `0183642` |
 | T6.6 | Done（2026-11-18） | `LearningSession`/`TaskOutcome`/`SessionOutcome`；固定顺序、Active 冻结、技术失败跳过、Naive/Gated 共用生命周期、多任务 ADD/REVISE/RETIRE/NO_CHANGE 闭环；4 项新增测试；Commit `89e418e` |
 | T6.7 | Done（2026-11-18） | `TaskBudgetState`/`PauseState`/`UpdateBudget`/`StageRecord`/`generate_conflict_proposal`；持久计数、单次冲突重生成、UPDATE_ERROR/RUN_ERROR 熔断、硬预算耗尽/配置失败暂停、暂停/恢复、重启跳过与证据恢复、阶段审计；14 项新增测试；Commit `21908e9` |
-| T6.8 | In Review（PR #3，Reviewer 赵睿哲） | 257 项全量回归、真实 API 0、五操作/多任务/故障注入/幂等恢复证据；[T6.8 验收记录](../reviews/S6-T6.8-OFFLINE-ACCEPTANCE-2026-11-18.md) 与真实 Reviewer 校准模板已归档（`62b7494`）；2026-11-23 新增 5 项 Golden Cases 针对性测试，S6 模块 122 项通过（Commit `37b5953`）；2026-11-23 容器内 262 项离线全量通过（Docker 4.99.0 / Python 3.11.18），加入校准工具测试后全量 272 项通过，2026-11-25 再次全量复跑 272 项通过；Golden Cases 第二轮核查定向复跑 24 项通过；新增可选真实 API 门控校准工具（dry-run + 10 项测试，不改变 Done），并执行三轮真实试点（12 次请求，G01–G04 符合预注册，G07 未达 ACCEPT，按 A 处理）；2026-11-25 项目负责人确认 Golden Cases 人工审查通过；PR #3 已创建，等待审查/合并 |
+| T6.8 | Done（2026-11-30） | 257 项全量回归、真实 API 0、五操作/多任务/故障注入/幂等恢复证据；[T6.8 验收记录](../reviews/S6-T6.8-OFFLINE-ACCEPTANCE-2026-11-18.md) 与真实 Reviewer 校准模板已归档（`62b7494`）；2026-11-23 新增 5 项 Golden Cases 针对性测试，S6 模块 122 项通过（Commit `37b5953`）；2026-11-23 容器内 262 项离线全量通过（Docker 4.99.0 / Python 3.11.18），加入校准工具测试后全量 272 项通过，2026-11-25 再次全量复跑 272 项通过；Golden Cases 第二轮核查定向复跑 24 项通过；新增可选真实 API 门控校准工具（dry-run + 10 项测试，不改变 Done），并执行三轮真实试点（12 次请求，G01–G04 符合预注册，G07 未达 ACCEPT，按 A 处理）；2026-11-25 项目负责人确认 Golden Cases 人工审查通过；2026-11-30 独立审查修复后全量 310 项通过，Approve 绑定 `e023e7d`，项目负责人经 PR #3 合并 `2d167ea` 并要求阶段收尾；修复提交 `dd5d472` / `95ff793` / `e023e7d` |
 
 ## 8. 最终审查与交接
 
-- **2026-11-30 最终本地复验**：38 项新增审查回归（9 项基础修复 + 14 项边界恢复 + 15 项会话预算）；禁网容器全量 **310 项通过，0 失败/跳过，24.976s**。`pip check` 无损坏依赖；Reviewer 校准 dry-run 5/5，4 次脚本模拟请求，本次真实 API **0**。已完成本地代码审查与缺陷复验，准备推送并提交 PR Approve；不替代 GitHub 审查记录、合并和项目负责人最终验收。TASK 仍为 In Review。修复 Commit `dd5d472`、`95ff793`；全局预算的第三次提交见本节所在提交历史。
+- **合并验收归档（2026-11-30）**：项目负责人已手动合并 PR #3 并要求清理旧分支、同步文档；TASK 004 / T6.8 为 Done。合并 SHA：`2d167eaa2c2f764f476c2462574788fb4dfa8802`；[Approve 记录](https://github.com/Celestial-ZRZ/Skill-Self-Evolution-for-LLM-Agents/pull/3#pullrequestreview-6107842112)。合并 tree 与已测试的 `e023e7d` 一致，历史分支已清理。下方第一/二轮记录保留其当时状态，不能当成当前尚未验收。
+
+- **2026-11-30 最终本地复验**：38 项新增审查回归（9 项基础修复 + 14 项边界恢复 + 15 项会话预算）；禁网容器全量 **310 项通过，0 失败/跳过，24.976s**。`pip check` 无损坏依赖；Reviewer 校准 dry-run 5/5，4 次脚本模拟请求，本次真实 API **0**。最终修复已推送并获 Approve，项目负责人随后合并 PR #3，TASK 004 / T6.8 已归档为 Done。修复 Commit `dd5d472`、`95ff793`；全局预算修复 Commit `e023e7d`。
 - **交接限制**：真实 Reviewer 的语义可靠性、真实 ALFWorld 多任务学习效果未在本次验证；历史 G07 按 A 处理不变。真实客户端需新的授权与 `global_api_budget`，价格/用量上界必须确认。S7 未实施。详见 [审查记录](../reviews/S6-PR3-REVIEW-2026-11-30.md)。
 
 - **2026-11-30 第二轮审查**：补齐实际历史正文和 ExperienceStore、冲突候选续跑、稳定逻辑身份/质量修订次数、发布前持久化屏障、幂等身份校验及熔断计数恢复。新增 14 项边界测试，禁网全量 295 项通过，真实 API 0。第一轮 Commit `dd5d472`；项目负责人同意继续补齐原规格要求的会话级真实调用预算保护，尚未批准 PR。
 
 - **2026-11-30 独立审查第一轮**：原始 272 项通过仍不足以覆盖恢复边界；补充 9 项负例，修复预算硬上限、鉴权立即暂停、Reviewer 共享重试计数、离线许可检查、Active 侧车验证、遗漏提交事件补写及已保存 Proposal 续跑。禁网容器全量 281 项通过，真实 API 0。审查继续，TASK 保持 In Review，未合并、未验收；见 [审查记录](../reviews/S6-PR3-REVIEW-2026-11-30.md)。
 
-- PR：#3（https://github.com/Celestial-ZRZ/Skill-Self-Evolution-for-LLM-Agents/pull/3）；审查者：赵睿哲；验收结论：未验收；合并 SHA：待记录。T6.8 Golden Cases 人工审查已于 2026-11-25 由项目负责人确认通过；分支已于 2026-11-25 推送至 origin。
-- PR 范围：`feat/s6-skill-evolution` 的 S6 T6.1–T6.8 源码、测试、配置与文档；验证 272 项全量通过（262 项离线交付 + 10 项校准工具测试，含 2026-11-23 与 2026-11-25 容器级离线复跑）、S6 离线交付真实 API 0（校准试点 12 次另行记录）。人工 Golden Cases 审查已于 2026-11-25 通过；Reviewer 真实校准仍属单独授权范围，不在本次 PR 的强制范围。
-- 交付/验收顺序：T6.8 离线证据与人工 Golden Cases 审查完成（2026-11-25）→ 分支已推送、PR #3 已创建（Reviewer 赵睿哲）→ 非主要实现者审查 → PR 合并 → 项目负责人确认验收 → T6.8/TASK 004 Done。PR 创建本身不等于阶段完成。
+- PR：[已合并的 #3](https://github.com/Celestial-ZRZ/Skill-Self-Evolution-for-LLM-Agents/pull/3)；审查者账号：`Celestial-ZRZ`（赵睿哲授权 Codex 执行检查与 Approve）；验收结论：S6 离线阶段通过，Done；合并 SHA：`2d167eaa2c2f764f476c2462574788fb4dfa8802`。人工 Golden Cases 于 2026-11-25 确认，独立审查修复与合并于 2026-11-30 完成。
+- PR 范围：S6 T6.1–T6.8 源码、测试、配置与文档，包含审查后的恢复/证据/预算修复。最终 310 项全量通过；离线真实 API 0，历史校准试点 12 次另行记录。真实 Reviewer 语义能力与真实多任务效果不属于本轮已验证结论。
+- 交付流程已完成：离线材料与人工 Golden Cases → 独立审查及修复 → Approve → 负责人合并确认 → TASK 004 / T6.8 Done。组员使用最新 main，先阅读 [S6 交接清单](../S6_CODEX_HANDOFF.md)；S7 的目标细化、负责人、数据划分及预算另行批准。
 - 阶段负责人负责实现与交接，其他两位成员可以分担评审/数据/测试；**仍为一阶段一名主负责人**。
 - 本任务设计变更记录见 [`DECISIONS.md`](../DECISIONS.md)，详细约束见 [`S6_IMPLEMENTATION_SPEC.md`](../S6_IMPLEMENTATION_SPEC.md)。
