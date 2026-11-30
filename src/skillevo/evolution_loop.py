@@ -17,6 +17,7 @@ import yaml
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from skillevo.agent import AgentLoop
+from skillevo.api_budget import BudgetedClient, SessionAPIBudget, SessionAPISettings
 from skillevo.contracts import TaskRun, TaskSpec
 from skillevo.dynamic_skill import (
     EMPTY_VIEW_DIGEST,
@@ -178,6 +179,7 @@ class S6Settings(BaseModel):
     )
     budget: BudgetSettings = BudgetSettings()
     allow_paid_api: bool = False
+    global_api_budget: SessionAPISettings | None = None
 
 
 def load_settings(path: Path = _DEFAULT_CONFIG) -> S6Settings:
@@ -1611,8 +1613,8 @@ class SkillUpdater:
             expected_base, expected_digest = _active_base(active)
             if (proposal.base_snapshot_id, proposal.base_snapshot_digest) != (expected_base, expected_digest):
                 raise UpdateConflictError(
-                    "提案基线已被其他更新改变", expected_base=expected_base,
-                    actual_base=proposal.base_snapshot_id,
+                    "提案基线已被其他更新改变", expected_base=proposal.base_snapshot_id,
+                    actual_base=expected_base,
                 )
             if checkpoint.pending_prepare is not None:
                 pending = checkpoint.pending_prepare
@@ -1734,8 +1736,8 @@ class SkillUpdater:
             expected_base, expected_digest = _active_base(active)
             if (prepared.base_snapshot_id, prepared.base_snapshot_digest) != (expected_base, expected_digest):
                 raise UpdateConflictError(
-                    "POST-PREPARE 基线已被改变", expected_base=expected_base,
-                    actual_base=prepared.base_snapshot_id,
+                    "POST-PREPARE 基线已被改变", expected_base=prepared.base_snapshot_id,
+                    actual_base=expected_base,
                 )
             try:
                 meta = self.store.read_snapshot_meta(prepared.snapshot_id)
@@ -2066,6 +2068,14 @@ class LearningSession:
             experiment_id=settings.experiment_id,
         )
         self.updater = SkillUpdater(store)
+        api_budget = SessionAPIBudget(store, settings.global_api_budget)
+        if settings.allow_paid_api:
+            if self.loop.client.description.provider != 'mock':
+                self.loop.client = BudgetedClient(self.loop.client, api_budget, role='action')
+            if self.generator.description.provider != 'mock':
+                self.generator = BudgetedClient(self.generator, api_budget, role='generator')
+            if self.reviewer is not None and self.reviewer.description.provider != 'mock':
+                self.reviewer = BudgetedClient(self.reviewer, api_budget, role='reviewer')
         self.experience_store = ExperienceStore(store.session_dir)
         self._experiences: dict[str, Experience] = {}
         self._runs: dict[str, TaskRun] = {}
@@ -2222,6 +2232,9 @@ class LearningSession:
         budget: TaskBudgetState | None = None,
         now: datetime,
     ) -> SessionOutcome:
+        existing_pause = self.store.checkpoint().pause
+        if existing_pause is not None:
+            code, message = existing_pause.code, existing_pause.message
         if task is not None and not any(
             item.task_index == index for item in self._read_outcomes()
         ):
@@ -2345,6 +2358,13 @@ class LearningSession:
                 outcomes=tuple(outcomes), paused=True,
                 pause_reason=checkpoint.pause.message,
             )
+        try:
+            for client in clients:
+                if isinstance(client, BudgetedClient):
+                    client.validate()
+        except (ModelCallError, OSError, RuntimeError, ValueError):
+            return self._pause(0, None, "CONFIG_ERROR", "真实客户端预算配置或账本无法校验",
+                               now=created_at or datetime.now(timezone.utc))
         if checkpoint.task_budget is not None:
             budget = checkpoint.task_budget
             if budget.task_index in processed:

@@ -19,7 +19,7 @@ S6 演化的纯数据契约：会话元数据、独立 Active 指针、会话检
 | `RunProvenance` | `session_id`、`experience_id`、`run_id`、`task_instance_id`、`dataset_split`、`base_snapshot_id`、`base_snapshot_digest`、`injected_skills`、`context_source`、`created_at` | 每任务的侧车溯源；只接受 train |
 | `SessionMetadata` | `library_mode`（`seed`/`empty`）、`origin`（`human_seed`/`empty`）、种子快照 ID/digest/目录、`created_at` | 创建时固定库来源；种子内容只读共享 |
 | `ActivePointer` | `snapshot_id`、`snapshot_digest`、`snapshot_dir`、`update_id`、父快照 ID/digest、`committed_at` | 每会话独立；空库时三个快照字段均为空 |
-| `SessionCheckpoint` | `active_snapshot_id/digest`、`next_task_sequence`、`last_processed_task_sequence`、`processed_task_instance_ids`、`pending_prepare`、`task_budget`、`consecutive_update_errors`、`consecutive_run_errors`、`pause`、`updated_at` | 任务序号单调递增；已处理实例去重后排序；持久保存预算、熔断计数与暂停状态 |
+| `SessionCheckpoint` | `active_snapshot_id/digest`、`next_task_sequence`、`last_processed_task_sequence`、`processed_task_instance_ids`、`pending_prepare`、`task_budget`、`consecutive_update_errors`、`consecutive_run_errors`、`api_request_count`、`pause`、`updated_at` | 任务序号单调递增；已处理实例去重后排序；持久保存预算、熔断计数与暂停状态；`api_request_count` 默认 0，与真实 API 预留账本交叉核验 |
 | `HistoryEntry` | `task_sequence`、`task_instance_id`、`run_id`、`experience_id`、`task_text`、`task_type`、`dataset_split`、`success`、`termination_reason`、`step_count`、`base_snapshot_id/digest`、`injected_skills`、`committed_at` | 会话历史索引；保留运行当时的快照与注入版本 |
 | `SkillDraft` | `skill_id`、名称、描述、适用条件、步骤、陷阱、关键词、任务类型、`source_experience_ids` | Generator 草稿；不含正式 `version`/`status` |
 | `Observation` | `claim_id`、`kind`（`task_result`/`action_occurred`/`environment_feedback`/`task_requirement`/`skill_reference`）、`source_ids`、`text`、`data` | 可定位的原始事实声明；`data` 存放 L1 可核验的结构化字段 |

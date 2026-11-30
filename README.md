@@ -10,6 +10,8 @@ S5 的 Experience、Skill 快照、确定性检索、静态注入与证据归档
 
 S6 已从最新 `main@39d93ae` 建立 `feat/s6-skill-evolution`，TASK 004 为 **In Review**（PR #3，Reviewer 赵睿哲）；T6.0 G1 审查于 2026-11-18 通过，T6.1–T6.7 已实现（会话/Active/溯源、历史检索、Proposal/L0、Quality Gate/一次修订、原子更新器、多任务闭环、持久预算/熔断与冲突重生成），T6.8 离线验收材料与 Golden Cases 审查表已完成，2026-11-23 补充 5 项针对性回归并在容器内完成 262 项全量复跑（加入校准工具后全量 272 项）；Golden Cases 人工审查已于 2026-11-25 确认通过，PR #3 已创建；S6 离线交付仍为 0 次真实 API，门控校准试点另行记录。计划与验收见 [TASK 004](docs/TASKS/004-S6-SKILL-EVOLUTION.md)，设计见 [S6 实施规格](docs/S6_IMPLEMENTATION_SPEC.md)，G1 结论见 [审查清单](docs/reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md)。
 
+2026-11-30 PR #3 独立审查已完成修复与本地复验：禁网全量 **310 项通过**，校准 dry-run 5/5，真实 API 0；补齐恢复、历史证据与会话级预算边界。详见 [审查记录](docs/reviews/S6-PR3-REVIEW-2026-11-30.md)。TASK 保持 In Review，等待 PR 合并及负责人最终验收。
+
 ALFWorld Text-only 已在 Linux x86_64 容器中跑通。以下命令从仓库根目录构建镜像、准备一个官方训练关卡，并验证环境反馈。当前进度见 [`docs/PROGRESS.md`](docs/PROGRESS.md)。
 
 ```sh

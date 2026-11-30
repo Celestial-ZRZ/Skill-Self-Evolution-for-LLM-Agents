@@ -32,6 +32,7 @@ service   static_skill.py, evidence.py, evolution_loop.py 静态运行、证据�
 | `skillevo.evolution_store` | [evolution_store.md](evolution_store.md) | infra | 每会话独立目录、Active 指针、检查点、历史与溯源 |
 | `skillevo.dynamic_skill` | [dynamic_skill.md](dynamic_skill.md) | domains | 只注入 Active 的动态上下文、运行溯源与历史检索 |
 | `skillevo.evolution_loop` | [evolution_loop.md](evolution_loop.md) | service | S6 配置、Proposal 生成、格式修复/重试与共同 L0 |
+| `skillevo.api_budget` | [api_budget.md](api_budget.md) | service | S6 三角色共享持久化真实请求/Token/费用预留预算 |
 
 ## 与 S4 的边界
 

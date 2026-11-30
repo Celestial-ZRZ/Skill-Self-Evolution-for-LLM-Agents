@@ -562,6 +562,7 @@ class SessionCheckpoint(BaseModel):
     task_budget: TaskBudgetState | None = None
     consecutive_update_errors: int = Field(default=0, ge=0, strict=True)
     consecutive_run_errors: int = Field(default=0, ge=0, strict=True)
+    api_request_count: int = Field(default=0, ge=0, strict=True)
     pause: PauseState | None = None
     updated_at: AwareDatetime
 

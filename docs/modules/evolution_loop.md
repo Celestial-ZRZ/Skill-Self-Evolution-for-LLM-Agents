@@ -13,6 +13,7 @@ S6 演化服务入口：读取离线配置、生成单份 `SkillUpdateProposal`�
 - `SkillUpdater` 确定性执行 ADD/REVISE/RETIRE/NO_CHANGE/REVISE+RETIRE；PREPARE 写入不可变快照与 `PendingPrepare`，COMMIT 在单写者锁内复核基线后原子切换 Active；RECOVER 不自动激活孤立 Prepared。
 - `LearningSession` 按固定任务顺序执行：任务开始时冻结 Active → 运行动作循环 → 生成 Experience/Provenance/历史 → 检索 Top-5 → 生成/评审/修订 → Updater 提交 → 下一任务读取新 Active。技术失败（model_error/environment_error/interrupted）不进入学习证据；NO_CHANGE 仍记录 UNCHANGED，不创建快照。
 - 所有更新相关模型请求先经过 `UpdateBudget` 持久化计数；额度跨重启保留，预算耗尽、连续故障或状态不可核验时暂停，只有人工 `resume` 才继续。基线冲突最多重生成一次并完整重审。
+- 获准真实调用还必须配置 `S6Settings.global_api_budget`：动作、Generator、Reviewer 共享请求/Token/费用持久配额，客户端自动包装，预算不因 `resume` 清零。缺失配置默认拒绝，细节见 [api_budget](api_budget.md)。
 
 ## 2. 数据结构
 

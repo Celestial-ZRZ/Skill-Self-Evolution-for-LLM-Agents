@@ -187,6 +187,7 @@ TaskRun → Experience → 当前及历史相关 Experience（Top-5）
 | `skillevo.evolution_store` | 每会话目录、Active/检查点/历史/溯源、预算与暂停状态、outcomes/stages 记录、不可变会话快照、updates 日志与 fcntl 单写者锁 |
 | `skillevo.dynamic_skill` | 只注入 active 的动态上下文、空库合成视图、`RunProvenance` 构造与 Top-5 历史检索 |
 | `skillevo.evolution_loop` | `S6Settings`、Proposal/修订/冲突重生成、L0/L1/L2/Gate、PREPARE/COMMIT/RECOVER 更新器、`UpdateBudget` 持久计数/熔断与固定顺序的 `LearningSession` 闭环 |
+| `skillevo.api_budget` | 三角色共享会话级真实请求/Token/费用预留账本；缺失配置拒绝真实调用，未知用量不退还，重启/人工恢复不重置 |
 
 T6.7 已补齐冲突重生成编排、持久请求计数、暂停/恢复、连续错误熔断与阶段审计；2026-11-23 已完成 262 项容器级离线复跑；Golden Cases 人工审查已于 2026-11-25 通过，PR #3 已创建（Reviewer 赵睿哲）。
 
@@ -200,6 +201,7 @@ T6.7 已补齐冲突重生成编排、持久请求计数、暂停/恢复、连�
 - 更新相关请求共享每任务持久预算：总请求 12 次、技术重试 2 次、格式修复 1 次、质量修订 1 次、冲突重生成 1 次；连续 3 次 UPDATE_ERROR 或 2 次 RUN_ERROR 暂停，人工 `resume` 后才继续。可信阶段记录可续跑；缺乏已确认环境终局的任务必须人工核验/放弃，不重放动作。
 - 2026-11-30 审查补齐：`evolution_loop` 通过公开 `ExperienceStore` 保存并验证正文，历史提示同时提供所选 Experience/TaskRun；`ProposalContext` 增加对应字段。S5 模块不变；新物理快照 ID 包含基线摘要以隔离冲突候选，逻辑 update_id 保持稳定，详见 [D029](DECISIONS.md#d029pr-3-恢复与证据链兼容修复2026-11-30)。
 - 离线测试真实 API 请求必须为 0；真实 DeepSeek/ALFWorld 冒烟需另行授权。S6 不验证实际成功率提升。
+- 真实入口的预算保护已于 2026-11-30 审查补齐：显式配置 `global_api_budget` 的角色用量/价格上界，先持久预留再请求；模型/上界/价格需在真实授权时核对。旧离线配置与检查点兼容，见 [D030](DECISIONS.md#d030s6-会话级真实调用预算保护2026-11-30) 和 [模块说明](modules/api_budget.md)。
 
 ## 6. 实施前核对事项
 

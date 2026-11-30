@@ -40,3 +40,5 @@ budget:
   max_consecutive_update_errors: 3
   max_consecutive_run_errors: 2
 allow_paid_api: false
+# 真实调用须另行批准；缺失会话预算或角色用量/价格上界时拒绝真实客户端。
+global_api_budget: null

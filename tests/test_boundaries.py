@@ -21,11 +21,12 @@ ALLOWED = {
 
 # S6 模块独立依赖表；不把 S6 service 需要的 llm/environment 放宽到 S5 表。
 S6_ALLOWED = {
+    "api_budget": {"contracts", "evolution", "evolution_store", "llm"},
     "evolution": {"contracts", "skill"},
     "evolution_store": {"contracts", "evolution", "skill", "skill_store"},
     "dynamic_skill": {"contracts", "evolution", "experience", "retrieval", "skill"},
     "evolution_loop": {
-        "agent", "contracts", "dynamic_skill", "environment", "evolution",
+        "agent", "api_budget", "contracts", "dynamic_skill", "environment", "evolution",
         "evolution_store", "experience", "experience_store", "llm", "retrieval", "runlog", "skill",
     },
 }
@@ -45,6 +46,7 @@ FORBIDDEN = {"alfworld_env", "baseline", "environment", "llm", "runlog_internal"
 
 # S6 service 可以合法调用 llm/environment 协议；仍不得在导入期依赖具体环境实现。
 FORBIDDEN_BY_MODULE = {
+    "api_budget": {"alfworld_env", "baseline", "environment", "runlog_internal"},
     "evolution_loop": {"alfworld_env", "baseline", "runlog_internal"},
     "gate_calibration": {"alfworld_env", "baseline", "runlog_internal"},
 }
