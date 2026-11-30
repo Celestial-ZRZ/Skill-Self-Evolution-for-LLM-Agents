@@ -197,7 +197,8 @@ T6.7 已补齐冲突重生成编排、持久请求计数、暂停/恢复、连�
 - RETIRE 独立停用需两个不同任务实例的真实来源与可定位问题；合并是单提案原子 REVISE+RETIRE，完全重复 NO_CHANGE。
 - 默认以五条 S5 人工种子初始化，允许空库测试；发布后新 Skill 直接 Active；保留 candidate/probation 字段兼容但 S6 不主动进入这些状态。
 - 每个 Episode 使用固定快照；新版本只在任务边界提交，旧版本、原始来源和审核记录不可变。通过 PREPARE/COMMIT/RECOVER、update_id 和单写者锁保证发布/恢复幂等。
-- 更新相关请求共享每任务持久预算：总请求 12 次、技术重试 2 次、格式修复 1 次、质量修订 1 次、冲突重生成 1 次；连续 3 次 UPDATE_ERROR 或 2 次 RUN_ERROR 暂停，人工 `resume` 后才继续，未完成任务必须显式放弃。
+- 更新相关请求共享每任务持久预算：总请求 12 次、技术重试 2 次、格式修复 1 次、质量修订 1 次、冲突重生成 1 次；连续 3 次 UPDATE_ERROR 或 2 次 RUN_ERROR 暂停，人工 `resume` 后才继续。可信阶段记录可续跑；缺乏已确认环境终局的任务必须人工核验/放弃，不重放动作。
+- 2026-11-30 审查补齐：`evolution_loop` 通过公开 `ExperienceStore` 保存并验证正文，历史提示同时提供所选 Experience/TaskRun；`ProposalContext` 增加对应字段。S5 模块不变；新物理快照 ID 包含基线摘要以隔离冲突候选，逻辑 update_id 保持稳定，详见 [D029](DECISIONS.md#d029pr-3-恢复与证据链兼容修复2026-11-30)。
 - 离线测试真实 API 请求必须为 0；真实 DeepSeek/ALFWorld 冒烟需另行授权。S6 不验证实际成功率提升。
 
 ## 6. 实施前核对事项

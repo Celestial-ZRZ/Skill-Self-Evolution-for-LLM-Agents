@@ -93,6 +93,8 @@ S6 会话目录的持久化：创建/打开独立会话，维护 Active 指针�
 
 ## 4. 最小可运行示例
 
+S6 发布前对 `manifest.json`、`skills.jsonl`、`s6_meta.json` 及相关目录执行持久化屏障；Linux 文件系统同步失败不作为成功发布。物理快照 ID 由逻辑更新 ID 与基线摘要确定，冲突重生保留旧 Prepared，旧指针命名仍可读取。
+
 ```python
 from pathlib import Path
 

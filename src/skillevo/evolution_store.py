@@ -60,7 +60,9 @@ def _fsync_dir(path: Path) -> None:
     try:
         descriptor = os.open(path, os.O_RDONLY)
     except OSError:
-        return
+        if os.name == 'nt':
+            return
+        raise
     try:
         os.fsync(descriptor)
     finally:
@@ -506,7 +508,12 @@ class SessionStore:
         try:
             staging.rmdir()
             save_snapshot(snapshot, staging)
+            # S5 save_snapshot 保持兼容；S6 在发布 Active 前补齐持久性屏障。
+            for filename in ('manifest.json', 'skills.jsonl'):
+                with (staging / filename).open('rb') as handle:
+                    os.fsync(handle.fileno())
             _write_json(staging / _META_FILE, meta)
+            _fsync_dir(staging)
             _fsync_dir(self.snapshots_dir)
             return staging
         except Exception:

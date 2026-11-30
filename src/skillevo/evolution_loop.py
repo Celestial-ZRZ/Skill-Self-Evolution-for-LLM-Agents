@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import uuid
 from datetime import datetime, timezone
@@ -53,6 +54,7 @@ from skillevo.evolution import (
 )
 from skillevo.evolution_store import SessionStore, SessionStoreError
 from skillevo.experience import Experience, build_experience
+from skillevo.experience_store import ExperienceStore
 from skillevo.llm import ErrorCode, LLMClient, Message, ModelCallError
 from skillevo.retrieval import RetrievalConfig
 from skillevo.runlog import run_logged_task
@@ -223,6 +225,8 @@ class ProposalContext(BaseModel):
     current_run: TaskRun
     current_experience: Experience
     history: tuple[HistoryHit, ...] = ()
+    history_experiences: tuple[Experience, ...] = ()
+    history_runs: tuple[TaskRun, ...] = ()
     snapshot: SkillSnapshot | None = None
 
     @property
@@ -263,6 +267,24 @@ class ProposalContext(BaseModel):
                 raise ValueError("history 不属于当前会话")
             if hit.entry.task_instance_id == self.current_run.task.task_id:
                 raise ValueError("history 不能包含当前任务实例")
+        experiences = {item.experience_id: item for item in self.history_experiences}
+        runs = {str(item.run_id): item for item in self.history_runs}
+        if (len(experiences) != len(self.history_experiences) or len(runs) != len(self.history_runs)
+                or set(experiences) != {hit.entry.experience_id for hit in self.history}
+                or set(runs) != {hit.entry.run_id for hit in self.history}):
+            raise ValueError("历史索引必须对应完整且唯一的 Experience/TaskRun，不能附加检索外证据")
+        for hit in self.history:
+            entry = hit.entry
+            exp, run = experiences[entry.experience_id], runs[entry.run_id]
+            if (exp.run_id != str(run.run_id) or exp.task_id != entry.task_instance_id
+                    or run.task.task_id != entry.task_instance_id
+                    or exp.dataset_split != 'train' or run.task.dataset_split != 'train'
+                    or exp.success != run.result.success or exp.success != entry.success
+                    or exp.termination_reason != run.result.termination_reason
+                    or exp.termination_reason != entry.termination_reason
+                    or exp.step_count != run.result.step_count or exp.step_count != entry.step_count
+                    or run.result.termination_reason in NON_TASK_FAILURES):
+                raise ValueError("历史索引、Experience 和 TaskRun 的事实不一致或来源无效")
         return self
 
 
@@ -393,6 +415,8 @@ def build_proposal_messages(
     active_snapshot = context.snapshot if base_snapshot_id is None else base_snapshot
     active_id = context.base_snapshot_id if base_snapshot_id is None else base_snapshot_id
     active_digest = context.base_snapshot_digest if base_snapshot_digest is None else base_snapshot_digest
+    history_experiences = {item.experience_id: item for item in context.history_experiences}
+    history_runs = {str(item.run_id): item for item in context.history_runs}
     payload = {
         "prompt_version": prompt_version,
         "session_id": context.session_id,
@@ -408,6 +432,8 @@ def build_proposal_messages(
         "history": [
             {
                 "entry": hit.entry.model_dump(mode="json"),
+                "experience": history_experiences[hit.entry.experience_id].model_dump(mode="json"),
+                "run": history_runs[hit.entry.run_id].model_dump(mode="json"),
                 "score": hit.score,
                 "matched_task_type": hit.matched_task_type,
                 "matched_skill_ids": list(hit.matched_skill_ids),
@@ -748,6 +774,11 @@ def validate_l0(
         if run.task.dataset_split != "train":
             issues.append(_issue(
                 "SOURCE_SPLIT", f"来源 TaskRun 不是 train：{run_id}",
+                field="source_run_ids", source_id=run_id,
+            ))
+        if run.result.termination_reason in NON_TASK_FAILURES or run.cleanup_error is not None:
+            issues.append(_issue(
+                "SOURCE_TECHNICAL_FAILURE", "技术失败不能作为 Skill 学习证据",
                 field="source_run_ids", source_id=run_id,
             ))
 
@@ -1317,7 +1348,7 @@ def generate_conflict_proposal(
     base_digest = (
         latest_snapshot.digest if latest_snapshot is not None else EMPTY_VIEW_DIGEST
     )
-    return generate_proposal(
+    regenerated = generate_proposal(
         client, context, budget=budget, prompt_version=prompt_version,
         proposal_id=proposal_id, update_id=previous_proposal.update_id,
         created_at=created_at, tracker=tracker,
@@ -1336,6 +1367,14 @@ def generate_conflict_proposal(
             ),
         },
     )
+    if (not set(regenerated.source_experience_ids) <= set(previous_proposal.source_experience_ids)
+            or not set(regenerated.source_run_ids) <= set(previous_proposal.source_run_ids)):
+        raise ProposalGenerationError("冲突重生成不能扩大证据集", code="evidence_expansion", attempts=1)
+    return SkillUpdateProposal.model_validate({
+        **regenerated.model_dump(),
+        "revision_attempt": previous_proposal.revision_attempt,
+        "revision_of": previous_proposal.revision_of,
+    })
 
 
 RecoverStatus = Literal["ACTIVE_ONLY", "PREPARED", "COMMITTED", "ORPHANED", "PAUSED"]
@@ -1389,8 +1428,9 @@ def _active_base(active: ActivePointer) -> tuple[str, str]:
     return active.snapshot_id, active.snapshot_digest
 
 
-def _stable_snapshot_id(update_id: str) -> str:
-    return "s6-" + update_id.replace(":", "-")
+def _stable_snapshot_id(update_id: str, base_digest: str) -> str:
+    # 同一逻辑更新冲突重生后采用不同物理路径；保留旧 Prepared，避免覆盖。
+    return "s6-" + hashlib.sha256(f"{update_id}:{base_digest}".encode()).hexdigest()
 
 
 def _skill_from_draft(draft: SkillDraft, *, version: int, status: str, sources: Iterable[str]) -> Skill:
@@ -1472,7 +1512,7 @@ def _updated_snapshot(
 
     return build_snapshot(
         tuple(skills.values()),
-        snapshot_id=_stable_snapshot_id(proposal.update_id),
+        snapshot_id=_stable_snapshot_id(proposal.update_id, proposal.base_snapshot_digest),
         source=f"s6-evolution:{proposal.update_id}",
         created_at=created_at,
     )
@@ -1485,6 +1525,15 @@ class SkillUpdater:
         if not isinstance(store, SessionStore):
             raise TypeError(f"store 必须是 SessionStore，实际为 {type(store).__name__}")
         self.store = store
+
+    @staticmethod
+    def _validate_gate(proposal: SkillUpdateProposal, gate_result: GateResult) -> None:
+        if (gate_result.proposal_id != proposal.proposal_id
+                or gate_result.update_id != proposal.update_id
+                or gate_result.revision_attempt != proposal.revision_attempt):
+            raise ValueError("GateResult 与 Proposal 的身份/修订次数不一致")
+        if gate_result.decision == "ACCEPT" and not gate_result.l0.passed:
+            raise ValueError("L0 未通过不能提交 ACCEPT")
 
     @staticmethod
     def _event(
@@ -1546,8 +1595,7 @@ class SkillUpdater:
             raise TypeError(f"gate_result 必须是 GateResult，实际为 {type(gate_result).__name__}")
         if gate_result.decision != "ACCEPT":
             raise ValueError("只有 ACCEPT 才能 PREPARE")
-        if gate_result.proposal_id != proposal.proposal_id:
-            raise ValueError("GateResult 不属于该 Proposal")
+        self._validate_gate(proposal, gate_result)
         if proposal.operation == "NO_CHANGE":
             raise ValueError("NO_CHANGE 不产生新快照")
         if created_at is not None and not isinstance(created_at, datetime):
@@ -1568,7 +1616,7 @@ class SkillUpdater:
                 )
             if checkpoint.pending_prepare is not None:
                 pending = checkpoint.pending_prepare
-                if pending.update_id != proposal.update_id:
+                if pending.update_id != proposal.update_id or pending.proposal_id != proposal.proposal_id:
                     raise UpdatePausedError("存在另一份未提交的 prepared update")
                 try:
                     snapshot = self.store.load_session_snapshot(pending.snapshot_id)
@@ -1639,6 +1687,19 @@ class SkillUpdater:
             checkpoint = self.store.checkpoint()
             existing = self._find_updated(prepared.update_id)
             if active.update_id == prepared.update_id:
+                try:
+                    self.store.load_active_snapshot()
+                    meta = self.store.read_snapshot_meta(prepared.snapshot_id)
+                except (SessionStoreError, RuntimeError, ValueError, OSError) as error:
+                    raise UpdatePausedError("已提交快照无法校验") from error
+                if (active.snapshot_id != prepared.snapshot_id
+                        or active.snapshot_digest != prepared.snapshot_digest
+                        or meta.update_id != prepared.update_id or meta.proposal_id != prepared.proposal_id
+                        or meta.gate_result_id != prepared.gate_result_id
+                        or meta.operation != prepared.operation
+                        or meta.parent_snapshot_id != prepared.base_snapshot_id
+                        or meta.parent_snapshot_digest != prepared.base_snapshot_digest):
+                    raise UpdatePausedError("幂等提交的身份/侧车/父链不一致")
                 if existing is None:
                     existing = EvolutionRecord(
                         event_id=f"evt:{uuid.uuid4()}", update_id=prepared.update_id,
@@ -1665,7 +1726,10 @@ class SkillUpdater:
                 return existing
             if checkpoint.pending_prepare is None:
                 raise UpdatePausedError("没有 pending_prepare，无法 COMMIT")
-            if checkpoint.pending_prepare.update_id != prepared.update_id:
+            if (checkpoint.pending_prepare.update_id != prepared.update_id
+                    or checkpoint.pending_prepare.proposal_id != prepared.proposal_id
+                    or checkpoint.pending_prepare.snapshot_id != prepared.snapshot_id
+                    or checkpoint.pending_prepare.snapshot_digest != prepared.snapshot_digest):
                 raise UpdatePausedError("pending_prepare 属于其他 update_id")
             expected_base, expected_digest = _active_base(active)
             if (prepared.base_snapshot_id, prepared.base_snapshot_digest) != (expected_base, expected_digest):
@@ -1682,6 +1746,7 @@ class SkillUpdater:
                 meta.update_id != prepared.update_id
                 or meta.proposal_id != prepared.proposal_id
                 or meta.gate_result_id != prepared.gate_result_id
+                or meta.operation != prepared.operation
                 or meta.parent_snapshot_id != prepared.base_snapshot_id
                 or meta.parent_snapshot_digest != prepared.base_snapshot_digest
                 or snapshot.digest != prepared.snapshot_digest
@@ -1724,17 +1789,19 @@ class SkillUpdater:
             raise TypeError(f"proposal 必须是 SkillUpdateProposal，实际为 {type(proposal).__name__}")
         if not isinstance(gate_result, GateResult):
             raise TypeError(f"gate_result 必须是 GateResult，实际为 {type(gate_result).__name__}")
-        if gate_result.proposal_id != proposal.proposal_id:
-            raise ValueError("GateResult 不属于该 Proposal")
+        self._validate_gate(proposal, gate_result)
         now = created_at or datetime.now(timezone.utc)
-        if gate_result.decision == "UNCHANGED":
-            record = self._event(proposal, gate_result, "UNCHANGED", now=now)
-            self.store.append_update(record)
-            return record
-        if gate_result.decision == "REJECT":
-            record = self._event(proposal, gate_result, "REJECTED", now=now)
-            self.store.append_update(record)
-            return record
+        if gate_result.decision in ("UNCHANGED", "REJECT"):
+            status = "UNCHANGED" if gate_result.decision == "UNCHANGED" else "REJECTED"
+            with self.store.session_lock():
+                prior = next((r for r in self.store.read_updates()
+                              if r.update_id == proposal.update_id and r.proposal_id == proposal.proposal_id
+                              and r.gate_result_id == gate_result.gate_result_id and r.status == status), None)
+                if prior is not None:
+                    return prior
+                record = self._event(proposal, gate_result, status, now=now)
+                self.store.append_update(record)
+                return record
         if gate_result.decision != "ACCEPT":
             raise ValueError("只有 ACCEPT/REJECT/UNCHANGED 可以进入更新器")
 
@@ -1999,6 +2066,7 @@ class LearningSession:
             experiment_id=settings.experiment_id,
         )
         self.updater = SkillUpdater(store)
+        self.experience_store = ExperienceStore(store.session_dir)
         self._experiences: dict[str, Experience] = {}
         self._runs: dict[str, TaskRun] = {}
         self._outcomes_file = "outcomes.jsonl"
@@ -2093,7 +2161,15 @@ class LearningSession:
             if record.run is not None:
                 self._runs[str(record.run.run_id)] = record.run
             if record.experience is not None:
+                self._persist_experience(record.experience)
                 self._experiences[record.experience.experience_id] = record.experience
+
+    def _persist_experience(self, experience: Experience) -> None:
+        prior = self.experience_store.get(experience.experience_id)
+        if prior is None:
+            self.experience_store.append(experience)
+        elif prior != experience:
+            raise SessionStoreError("ExperienceStore 与阶段证据不一致")
 
     def _record_outcome(self, outcome: TaskOutcome, now: datetime) -> SessionCheckpoint:
         existing = self._read_outcomes()
@@ -2209,6 +2285,10 @@ class LearningSession:
     def resume(
         self, note: str, *, discard_incomplete_task: bool = False,
     ) -> SessionCheckpoint:
+        with self.store.learning_lock():
+            return self._resume(note, discard_incomplete_task=discard_incomplete_task)
+
+    def _resume(self, note: str, *, discard_incomplete_task: bool = False) -> SessionCheckpoint:
         """人工核验后清除暂停；未完成任务需显式放弃，避免盲重放环境动作。"""
         if not isinstance(note, str) or not note.strip():
             raise ValueError("resume 需要非空的人工核验说明")
@@ -2268,7 +2348,12 @@ class LearningSession:
         if checkpoint.task_budget is not None:
             budget = checkpoint.task_budget
             if budget.task_index in processed:
-                self._write_checkpoint(task_budget=None, now=created_at or datetime.now(timezone.utc))
+                # outcome 已落盘、计数检查点未写入：恰好应用一次该终局的熔断计数。
+                outcome = next(item for item in outcomes if item.task_index == budget.task_index)
+                checkpoint = self._record_outcome(outcome, created_at or datetime.now(timezone.utc))
+                if checkpoint.pause is not None:
+                    return SessionOutcome(outcomes=tuple(outcomes), paused=True,
+                                          pause_reason=checkpoint.pause.message)
             elif not any(item.task_index == budget.task_index and item.stage == "EVIDENCE" for item in stages):
                 task = (
                     self.tasks[budget.task_index]
@@ -2284,7 +2369,11 @@ class LearningSession:
         if recovery is not None and recovery.status == "PAUSED":
             return self._pause(0, None, "STATE_UNVERIFIABLE", "提交状态无法核验",
                                now=created_at or datetime.now(timezone.utc))
-        self._load_stage_evidence()
+        try:
+            self._load_stage_evidence()
+        except (OSError, RuntimeError, ValueError) as error:
+            return self._pause(0, None, "STATE_UNVERIFIABLE", str(error),
+                               now=created_at or datetime.now(timezone.utc))
         for index, task in enumerate(self.tasks):
             if index in processed:
                 continue
@@ -2335,7 +2424,7 @@ class LearningSession:
                         pause_reason=checkpoint.pause.message,
                     )
                 continue
-            if run.result.termination_reason in NON_TASK_FAILURES:
+            if run.result.termination_reason in NON_TASK_FAILURES or run.cleanup_error is not None:
                 error = run.result.error
                 if error is not None and (error.http_status in (401, 403) or error.code in (
                     ErrorCode.PAID_API_DISABLED.value, ErrorCode.MISSING_KEY.value,
@@ -2382,6 +2471,7 @@ class LearningSession:
                 self._append_stage(
                     index, task, "EVIDENCE", run=run, experience=experience, now=now,
                 )
+                self._persist_experience(experience)
                 prior = next((item for item in self.store.read_provenance()
                               if item.run_id == provenance.run_id), None)
                 if prior is None:
@@ -2408,6 +2498,8 @@ class LearningSession:
             proposal_context = ProposalContext(
                 session_id=self.store.session_id, current_run=run,
                 current_experience=experience, history=hits, snapshot=frozen_snapshot,
+                history_experiences=tuple(e for e in gate_experiences if e.experience_id != experience.experience_id),
+                history_runs=tuple(r for r in gate_runs if r.run_id != run.run_id),
             )
             try:
                 prior_proposal = saved_stage("PROPOSAL")
@@ -2551,9 +2643,19 @@ class LearningSession:
                 continue
 
             try:
-                record = self.updater.apply(final_proposal, final_gate, created_at=now)
+                prior_conflict = saved_stage("CONFLICT")
+                if prior_conflict is not None:
+                    # 恢复必须从冲突候选继续，不能重用已过期的 P0/P1。
+                    raise UpdateConflictError("恢复已保存的冲突候选",
+                                              expected_base=prior_conflict.proposal.base_snapshot_id,
+                                              actual_base=final_proposal.base_snapshot_id)
+                prior_update = saved_stage("UPDATE")
+                record = prior_update.evolution if prior_update else self.updater.apply(
+                    final_proposal, final_gate, created_at=now,
+                )
             except UpdateConflictError as error:
-                if tracker.state.conflict_regenerations >= self.settings.budget.conflict_regenerations:
+                prior_conflict = saved_stage("CONFLICT")
+                if prior_conflict is None and tracker.state.conflict_regenerations >= self.settings.budget.conflict_regenerations:
                     return self._pause(
                         index, task, "CONFLICT", str(error), run=run,
                         experience=experience, proposal_id=final_proposal.proposal_id,
@@ -2562,7 +2664,11 @@ class LearningSession:
                     )
                 try:
                     latest_snapshot = self.store.load_active_snapshot()
-                    conflict_proposal = generate_conflict_proposal(
+                    if prior_conflict is not None:
+                        base_id = prior_conflict.proposal.base_snapshot_id
+                        latest_snapshot = (None if base_id == dynamic_view_id(self.store.session_id)
+                                           else self.store.load_run_snapshot(base_id))
+                    conflict_proposal = prior_conflict.proposal if prior_conflict else generate_conflict_proposal(
                         self.generator, proposal_context,
                         previous_proposal=final_proposal, conflict=error,
                         latest_snapshot=latest_snapshot, tracker=tracker,
@@ -2574,7 +2680,8 @@ class LearningSession:
                         index, task, "CONFLICT", run=run, experience=experience,
                         proposal=conflict_proposal, now=now,
                     )
-                    conflict_gate = gate_proposal(
+                    prior_gate = saved_stage("GATE", conflict_proposal.proposal_id)
+                    conflict_gate = prior_gate.gate_result if prior_gate else gate_proposal(
                         conflict_proposal, session_id=self.store.session_id,
                         current_experience_id=experience.experience_id,
                         snapshot=latest_snapshot, experiences=gate_experiences,
@@ -2589,7 +2696,10 @@ class LearningSession:
                         gate=conflict_gate, now=now,
                     )
                     if conflict_gate.decision in ("ACCEPT", "UNCHANGED", "REJECT"):
-                        record = self.updater.apply(conflict_proposal, conflict_gate, created_at=now)
+                        prior_update = saved_stage("UPDATE")
+                        record = prior_update.evolution if prior_update else self.updater.apply(
+                            conflict_proposal, conflict_gate, created_at=now,
+                        )
                         final_proposal = conflict_proposal
                     elif conflict_gate.decision is None:
                         if conflict_gate.technical_error is not None and conflict_gate.technical_error.code == "auth_error":

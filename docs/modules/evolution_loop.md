@@ -77,7 +77,7 @@ LearningSession：
 | `BudgetSettings` | 预算与熔断阈值 | `**fields` | `BudgetSettings` | `pydantic.ValidationError` |
 | `LearningSession` | 固定顺序多任务学习闭环 | `store`；`environment`；`action_client`；`generator_client`；`tasks`；`settings`；`output_dir`；`reviewer_client` | 实例 | `TypeError`；`ValueError` |
 | `ProposalBudget` | 单次生成尝试上限 | `max_attempts`；`technical_retries`；`format_repairs` | `ProposalBudget` | `pydantic.ValidationError` |
-| `ProposalContext` | Generator 只读上下文 | `session_id`；`current_run`；`current_experience`；`history`；`snapshot` | `ProposalContext` | `pydantic.ValidationError` |
+| `ProposalContext` | Generator 只读上下文 | `session_id`；`current_run`；`current_experience`；`history`；`history_experiences`；`history_runs`；`snapshot` | `ProposalContext` | `pydantic.ValidationError` |
 | `PreparedUpdate` | PREPARE 返回的待提交快照 | `update_id`；`proposal_id`；`gate_result_id`；`operation`；父/新快照字段；`created_at` | `PreparedUpdate` | `pydantic.ValidationError` |
 | `ProposalGenerationError` | 生成失败诊断 | `message`；`code`；`attempts`；`last_error` | 异常实例 | — |
 | `RecoverResult` | RECOVER 判定结果 | `status`；`active`；`checkpoint`；`record`；`orphaned_snapshot_ids` | `RecoverResult` | `pydantic.ValidationError` |
@@ -125,6 +125,8 @@ L0 流程：基线快照 → 来源数量/存在性/拆分/事实一致性 → �
 2026-11-30 恢复补充：没有显式暂停且 EVIDENCE 已可靠落盘时，`run()` 复用原 TaskRun/Experience、冻结快照及保存的 Proposal/Gate/Revision，继续尚未完成的更新阶段；不会重做环境动作或清零预算。不存在可信 EVIDENCE 时仍需人工核验。整次 `run()` 持有独立学习锁，Reviewer 的技术重试与格式修复也消费同一任务预算；配置不得提高批准上限。离线配置在动作执行前拒绝非 Mock 客户端。
 
 ## 4. 最小可运行示例
+
+历史提示包含所选 Top-5 对应的完整 Experience 与 TaskRun，索引/正文的 ID、实例、拆分和结果必须一致，不允许额外注入未检索的来源。`LearningSession` 在会话目录复用 S5 `ExperienceStore` 保存正文；阶段日志保留原始运行。冲突候选恢复保持逻辑 update_id、修订次数、证据集合和已耗预算；拒绝/NO_CHANGE 事件也幂等。终局已落盘而计数未更新时，重启先补齐熔断计数。恢复算法及旧会话兼容性见 [D029](../DECISIONS.md#d029pr-3-恢复与证据链兼容修复2026-11-30)。
 
 ```python
 from pathlib import Path

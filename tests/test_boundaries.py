@@ -26,7 +26,7 @@ S6_ALLOWED = {
     "dynamic_skill": {"contracts", "evolution", "experience", "retrieval", "skill"},
     "evolution_loop": {
         "agent", "contracts", "dynamic_skill", "environment", "evolution",
-        "evolution_store", "experience", "llm", "retrieval", "runlog", "skill",
+        "evolution_store", "experience", "experience_store", "llm", "retrieval", "runlog", "skill",
     },
 }
 

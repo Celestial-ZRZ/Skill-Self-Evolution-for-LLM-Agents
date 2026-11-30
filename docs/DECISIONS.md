@@ -261,6 +261,15 @@
 - **影响**：T6.8 继续按离线证据与人工审查收尾；G07 结果作为真实发现保留在结果记录与 PROGRESS；S6 阶段 PR 不包含 G07 调参或机制修改。
 - **验证证据**：见 [真实校准结果](reviews/S6-GATE-CALIBRATION-RESULT-2026-11-23.md)、[预注册](reviews/S6-GATE-CALIBRATION-PREREG-2026-11-23.md) 与 [PROGRESS](PROGRESS.md) 2026-11-25 记录；三轮 12 次请求、0 技术错误。
 
+## D029：PR #3 恢复与证据链兼容修复（2026-11-30）
+
+- **背景**：独立负例发现部分阶段检查点未用于续跑、历史提示只有索引，以及冲突后逻辑身份和物理快照路径的处理不完整。
+- **实施细化**：恢复从已保存 EVIDENCE/Proposal/Gate/Revision/Conflict/Update 继续，复用原运行与预算；只有无法确认环境终局的任务才走人工暂停/放弃。此条澄清 D026 的“未完成任务”边界，不允许重放未知动作。
+- **兼容性**：`ProposalContext` 增加 `history_experiences/history_runs`，使用历史索引时必须传入完全对应的正文与运行证据；无历史调用不变。服务复用原 S5 `ExperienceStore`，原 S5 源码及接口保持不变；旧会话可从已有阶段证据补齐 ExperienceStore。
+- **身份与发布**：P0/P1/冲突候选共享 `update_id`，冲突不重置质量修订次数或扩大证据集；新物理快照 ID 按 `update_id + base_digest` 哈希生成，旧 Prepared 保留，禁止覆盖。已发布旧格式快照仍按原指针读取，无需迁移。Gate 的 update/proposal/revision 身份必须一致，幂等提交仍核对侧车和摘要；S6 发布前同步落盘完整快照文件。
+- **不变项**：最多一次冲突重生；重生后仍需质量修订则保守暂停，沿用 D026。L0/L1/L2 阈值、Golden Cases 人工结论及 G07 的 A 决策不变。
+- **验证**：第一轮 281 项全量通过；第二轮新增 14 项阶段崩溃及证据回归，定向 138 项通过。最终全量结果见 [审查记录](reviews/S6-PR3-REVIEW-2026-11-30.md)。本次真实 API 请求 0。
+
 ## 新决策模板
 
 ```text
