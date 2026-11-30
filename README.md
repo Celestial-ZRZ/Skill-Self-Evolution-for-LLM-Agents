@@ -6,7 +6,11 @@
 
 S4 无 Skill Agent Loop 与执行日志已验收并合并 main，TASK 002 为 Done。33 项离线测试通过，DeepSeek 在一个训练关卡上完成了真实多步执行。阶段记录见 [TASK 002](docs/TASKS/002-S4-AGENT-LOOP.md)。
 
-S5 的 Experience、Skill 快照、确定性检索、静态注入与证据归档已在 `feat/s5-static-skill` 实现，TASK 003 为 **In Review（负责人审核通过，待 PR 合并）**。2026-11-09 已修复审查发现的 R1–R8，139 项测试全部通过，并完成真实 train 关卡的离线 Mock/oracle 复验；使用者确认审核通过并授权推送，修复已推送至功能分支。功能和调用方式见 [S5 交接单](docs/HANDOFF-S5.md)，验证与提交见 [审查记录](docs/reviews/S5-2026-11-09.md#7-后续修复记录)。合并后才标记 Done；S6 仍为 Draft，已确认先 Mock 开发、真实预算另行批准。
+S5 的 Experience、Skill 快照、确定性检索、静态注入与证据归档已实现，TASK 003 为 **Done**，PR #1 合并提交 `0d8d50c`。功能和调用方式见 [S5 交接单](docs/HANDOFF-S5.md)，历史验证见 [审查记录](docs/reviews/S5-2026-11-09.md#7-后续修复记录)。
+
+S6 已从最新 `main@39d93ae` 建立 `feat/s6-skill-evolution`，TASK 004 为 **In Review**（PR #3，Reviewer 赵睿哲）；T6.0 G1 审查于 2026-11-18 通过，T6.1–T6.7 已实现（会话/Active/溯源、历史检索、Proposal/L0、Quality Gate/一次修订、原子更新器、多任务闭环、持久预算/熔断与冲突重生成），T6.8 离线验收材料与 Golden Cases 审查表已完成，2026-11-23 补充 5 项针对性回归并在容器内完成 262 项全量复跑（加入校准工具后全量 272 项）；Golden Cases 人工审查已于 2026-11-25 确认通过，PR #3 已创建；S6 离线交付仍为 0 次真实 API，门控校准试点另行记录。计划与验收见 [TASK 004](docs/TASKS/004-S6-SKILL-EVOLUTION.md)，设计见 [S6 实施规格](docs/S6_IMPLEMENTATION_SPEC.md)，G1 结论见 [审查清单](docs/reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md)。
+
+2026-11-30 PR #3 独立审查已完成修复与本地复验：禁网全量 **310 项通过**，校准 dry-run 5/5，真实 API 0；补齐恢复、历史证据与会话级预算边界。详见 [审查记录](docs/reviews/S6-PR3-REVIEW-2026-11-30.md)。TASK 保持 In Review，等待 PR 合并及负责人最终验收。
 
 ALFWorld Text-only 已在 Linux x86_64 容器中跑通。以下命令从仓库根目录构建镜像、准备一个官方训练关卡，并验证环境反馈。当前进度见 [`docs/PROGRESS.md`](docs/PROGRESS.md)。
 
@@ -25,6 +29,12 @@ docker compose -f docker-compose.yml -f docker-compose.offline.yml run --rm --pu
 ```
 
 S5 的轨迹读取、上下文类型和日志恢复见[架构第 5 节](docs/ARCHITECTURE.md#5-s4--s5--s6-责任边界)。真实模型的环境变量、调用上限和单关卡验收步骤见[环境说明第 7 节](docs/ENVIRONMENT.md#7-s4-离线运行与真实模型验收)。
+
+S6 另提供**可选**的真实 API 门控校准工具（加法，不改变 T6.8 Done/交付条件，不改变 S7 计划）。默认 dry-run，不调用真实 API；真实调用需项目负责人授权、`--allow-paid-api` 和 `DEEPSEEK_API_KEY`。说明见 [GATE_CALIBRATION.md](docs/GATE_CALIBRATION.md)，预注册见 [校准预注册](docs/reviews/S6-GATE-CALIBRATION-PREREG-2026-11-23.md)。2026-11-23 已完成三轮试点（12 次请求）；G07 按 A 处理，见 [校准结果](docs/reviews/S6-GATE-CALIBRATION-RESULT-2026-11-23.md)。
+
+```sh
+docker compose run --rm -T app python scripts/run_s6_gate_calibration.py --dry-run
+```
 
 ## 已选定的第一阶段方案
 

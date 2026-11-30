@@ -4,16 +4,22 @@
 
 ## 当前阶段
 
-- 阶段：S0 至 S5 已验收，S5 已通过 PR #1 合并 main；2026-11-16 已刷新远端并核实合并提交 `0d8d50c73eea55c84af01157dc3dcdea90cb8b32`。S6 TASK 004 按项目负责人本次明确授权由 Draft 更新为 **Ready**，尚未实施或验收。
+- **2026-11-30 PR #3 最终本地复验通过**：修复审查中复现的预算、鉴权、阶段恢复、冲突与历史正文问题，并按负责人批准补齐全局真实请求/Token/费用保护。新增 38 项回归，禁网全量 **310 项通过、0 失败/跳过（24.976s）**；`pip check` 通过，校准工具 dry-run 5/5。第一、二轮 Commit `dd5d472` / `95ff793`；本次真实 API **0**。本地审查无剩余阻断项，准备推送并提交 Approve；GitHub 审查状态以 PR #3 为准，尚未合并，TASK 仍为 In Review。接口与限制见 [审查记录](reviews/S6-PR3-REVIEW-2026-11-30.md) 和 [全局预算说明](modules/api_budget.md)。
+
+- 2026-11-30 第二轮审查修复：历史提示补齐 Experience/TaskRun 正文并复用 ExperienceStore；冲突恢复保持逻辑身份及修订次数；修复发布幂等校验、重复终局事件、崩溃后丢失熔断计数及物理快照路径冲突。新增 14 项边界回归，禁网全量 **295 项通过**，真实 API 0。第一轮修复 Commit `dd5d472`；会话级真实调用预算保护已获负责人同意补齐，完成前仍不批准 PR。
+
+- 2026-11-30 PR #3 独立审查修复中：原始分支 `66bd2c6` 的 272 项离线测试通过，但新增负例发现预算配置可越过硬上限、鉴权失败未立即暂停、Reviewer 缺少受预算约束的重试、持久阶段未续跑及提交事件恢复缺口。第一轮修复和 9 项回归已完成，禁网容器全量 281 项通过；冲突恢复与历史证据链继续检查，尚未批准 PR。详见 [审查记录](reviews/S6-PR3-REVIEW-2026-11-30.md)。本次真实 API 请求为 0。
+
+- 阶段：S0 至 S5 已验收，S5 已通过 PR #1 合并 main；2026-11-16 已核实合并提交 `0d8d50c`，并合并 S6 文档 PR #2（`39d93ae`）。S6 TASK 004 进入 **In Review**（PR #3，Reviewer 赵睿哲）；T6.0 G1 审查已于 2026-11-18 通过，T6.1–T6.7 已实现并通过离线测试，T6.8 离线验收材料已完成，2026-11-23 补充 5 项 Golden Cases 针对性回归、在容器内完成 **262 项**全量复跑、完成 Golden Cases 第二轮核查，并新增可选真实 API 门控校准工具（dry-run + 10 项测试，全量 **272 项**通过）且执行三轮真实试点（12 次请求，G07 未达预注册 ACCEPT，按 A 处理）；不改变 Done 条件；Golden Cases 人工审查已于 2026-11-25 通过，分支已推送、PR #3 已创建；S6 尚未验收。
 - 仓库根目录：以当前开发者本地 Git clone 为准；无固定绝对路径。
-- 本次文档发布基线：本地 `main` 与刷新后的 `origin/main` 均为 `0d8d50c`，包含 S5 修复 `bfe27af`、复验文档 `b8a98ee` 和审核推送记录 `35825ff`。文档分支为 `codex/docs-s6-reviewer-calibration`，按 PR 流程提交审查；不直接合并 main。
-- Docker Desktop 与 WSL：Docker Desktop 4.98.0 已运行，WSL2 Linux 容器验证通过。
-- Docker 容器环境：`app` 服务通过构建与启动检查，Python 3.11.18。
+- 当前 `main` / `origin/main` 为 `39d93ae`（S6 文档 PR #2 合并提交）；S6 实施分支 `feat/s6-skill-evolution` 已于 2026-11-25 推送至 origin，PR #3 已创建（Reviewer 赵睿哲）。PR #2 之前的文档基线为 `0d8d50c`，包含 S5 修复 `bfe27af`、复验文档 `b8a98ee` 和审核推送记录 `35825ff`。
+- Docker Desktop 与 WSL：Docker Desktop 4.99.0（Engine 29.9.3，Compose v5.7.0）已运行，WSL2 Linux 容器验证通过；程序与数据盘存放位置属个人设置，未写入仓库。
+- Docker 容器环境：`app` 服务于 2026-11-23 重新构建并通过启动检查，Python 3.11.18，`pip check` 无损坏依赖；离线 compose 全量 262 项离线交付测试通过，加入校准工具测试后全量 272 项通过。
 - ALFWorld Text-only：0.4.2，TextWorld 1.7.0。真实训练关卡的成功与限步终止均已验证。
 - Agent Loop：S4 的 T4.1–T4.4 已通过离线测试和真实模型验证，负责人于 2026-11-06 确认验收通过，随后批准 Done、直接合并与推送。合并后 33 项离线测试通过。
 - DeepSeek API：`deepseek-flash` 已在现有训练关卡执行两轮，分别为两步限步、七步成功，共 9 次请求。
 - TASK 002 已获项目负责人批准。2026-11-06 进一步授权 S4 按需要进行真实 API 调用，无需逐次请示，实际用量逐次记录。
-- 任务管理：S4 赵睿哲、S5 蒋豪、S6 李子坤。TASK 004 Ready 表示已批准且可开始离线开发；T6.0–T6.8 均未开始。本次仅发布文档，真实 API 另行授权，后续阶段仍按 ROADMAP 管理。
+- 任务管理：S4 赵睿哲、S5 蒋豪、S6 李子坤。TASK 004 已进入 In Review（PR #3，Reviewer 赵睿哲）；T6.0 G1 通过，T6.1–T6.7 完成，T6.8 离线材料完成且容器内 262 项通过，Golden Cases 人工审查已于 2026-11-25 通过；真实 API 另行授权，后续阶段仍按 ROADMAP 管理。
 
 ## 已确定的方案（不是开发完成项）
 
@@ -25,7 +31,7 @@
 - [x] 统一项目路径可移植性要求。
 - [x] 确定团队采用阶段负责人制、TASK 集中管理、阶段末 PR 审查；见 `DECISIONS.md` D011–D013。
 - [x] 确定 S4–S5 数据契约方向。S4 已合并；S5 的 Experience、Skill、静态快照、检索和证据归档已实现，历史审查问题见下。
-- [x] 确定 S6 新版机制：历史 Experience Top-5、保守增量 Proposal、L0/L1/L2 证据质量门控、一次修订、原子快照发布及分级容错。**设计已批准、尚未实现；真实 API 另行授权**。
+- [x] 确定 S6 新版机制：历史 Experience Top-5、保守增量 Proposal、L0/L1/L2 证据质量门控、一次修订、原子快照发布及分级容错。**设计已批准，TASK 004 In Review（PR #3，Reviewer 赵睿哲）；T6.0 G1 通过，T6.1–T6.7 已实现；T6.8 离线材料完成且容器内 262 项通过，人工审查已于 2026-11-25 通过；真实 API 另行授权**。
 
 ## 阶段清单
 
@@ -35,7 +41,7 @@
 - [x] S3：安装并实测 ALFWorld Text-only 环境。
 - [x] S4：负责人验收通过，已合并 main，TASK 002 Done（赵睿哲）。
 - [x] S5：Experience / Skill Library / 静态 Skill（TASK 003 Done，PR #1 已合并 main，合并提交 `0d8d50c`；蒋豪）。
-- [ ] S6：动态 Skill 演化与混合质量门控（TASK 004 Ready，尚未实施；李子坤）。
+- [ ] S6：动态 Skill 演化与混合质量门控（TASK 004 In Review，PR #3，Reviewer 赵睿哲；T6.0 G1 通过、T6.1–T6.7 完成，T6.8 离线材料完成、补充 5 项针对性回归并在容器内 262 项通过，人工审查已于 2026-11-25 通过；李子坤）。
 - [ ] S7：三组基础实验 + 至少一项可控变量对比实验（仅在 ROADMAP 保留目标）。
 - [ ] S8：报告、演示、引用与提交材料（仅在 ROADMAP 保留目标）。
 
@@ -46,6 +52,130 @@
 - 每个阶段原则上使用一个主要短期分支和一个最终 PR；阶段内可有多个本地 Commit。
 - S4 本次按负责人明确指示直接合并到 main 并标记 Done，个案记录见 D013 与 TASK 002 第 8 节。
 - S0–S3 的原始验证记录与 Commit Hash 保留如下；其完成不因为本次协作规范调整而重新开始。
+
+## 2026-11-25 — S6 T6.8 人工审查通过与 G07 校准裁定（仅文档）
+
+- 项目负责人确认已检查 T6.8 Golden Cases，并授权将人工审查项标记为通过；审查人：项目负责人，日期：2026-11-25，结论：通过。
+- G07 裁定：项目负责人选择 **A**——保留预注册期望，接受三轮 `REQUEST_REVISION` 为真实发现；不修改预注册标准，不调整 L2 Prompt/五维阈值，不继续调参凑 ACCEPT。
+- 本次文档更新已提交为 `493db80` 并推送至 `origin/feat/s6-skill-evolution`；PR #3 已创建（Reviewer 赵睿哲）。
+- 提交 PR 前检查：容器内离线全量复跑 `Ran 272 tests in 27.588s`，0 失败/跳过；`pip check` 无损坏依赖；校准工具 dry-run 5/5 匹配预注册；真实 API 0。
+- TASK 004 进入 In Review，S6 不标记 Done（待审查/合并/验收）。
+- 真实 API 门控校准现状：三轮 12 次请求，G01–G04 符合预注册，G07 0/3 达到预注册 ACCEPT；详见 [校准结果](reviews/S6-GATE-CALIBRATION-RESULT-2026-11-23.md)。
+
+## 2026-11-23 — S6 真实 API 门控校准试点（加法）
+
+- 使用可选校准工具执行三轮真实试点，共 **12 次请求、24,693 输入 / 7,869 输出 Token**，0 技术错误；模型 `deepseek-flash`，thinking disabled，temperature 0，max_tokens 1024。
+- G01/G02/G03/G04 三轮均符合预注册：G01 L1 `CONTRADICTED` → `REJECT`；G02/G03 `REQUEST_REVISION`，L2 明确指出过度泛化/位置记忆；G04 L0 `RETIRE_SOURCE_COUNT` → `REJECT`，且不调用 L2。
+- G07 三轮均 `REQUEST_REVISION`，未达到预注册 `ACCEPT`：第一轮根因是夹具只有单步 `look` 却要求多步 Skill；修复后第二/三轮 Reviewer 继续指出证据广度、步骤顺序和适用条件问题。停止继续调参，避免对案例过拟合。
+- 结果与建议见 [真实校准结果](reviews/S6-GATE-CALIBRATION-RESULT-2026-11-23.md)；预注册标准未回溯修改。
+- 定位仍为加法验证：**不改变 T6.8/TASK 004 Done/交付条件，不改变 S7 计划**；容器全量 272 项通过。Commit Hash：`701959f`。
+
+## 2026-11-23 — S6 可选真实 API 门控校准工具（加法）
+
+- 新增 `src/skillevo/gate_calibration.py`、`scripts/run_s6_gate_calibration.py`、`configs/s6-gate-calibration.example.yaml`、[工具说明](GATE_CALIBRATION.md)、[预注册材料](reviews/S6-GATE-CALIBRATION-PREREG-2026-11-23.md) 与 `tests/test_s6_gate_calibration.py`（10 项离线测试）。
+- dry-run 覆盖 G01/G02/G03/G04/G07：4 次模拟 L2 请求，5/5 匹配预注册允许决策；G04 不调用 L2；G02/G03 分别映射 `REQUEST_REVISION`/`REJECT`；G07 `ACCEPT`。
+- 容器全量回归：`docker compose -f docker-compose.yml -f docker-compose.offline.yml run --rm --pull never -T app python -m unittest discover -s tests -v` → **272 项通过、0 失败/跳过，23.398s**（原 262 + 新增 10）。
+- 定位：加法工具，**不改变 T6.8/TASK 004 Done/交付条件**，**不改变 S7 计划**；默认 dry-run，真实调用需项目负责人授权、`--allow-paid-api` 与 `DEEPSEEK_API_KEY`。当前真实 API 调用 0，等待密钥。Commit Hash：`56073b4`。
+
+## 2026-11-23 — S6 T6.8 合规与边界自查（仅文档）
+
+- 新增 [合规自查记录](reviews/S6-T6.8-COMPLIANCE-AUDIT-2026-11-23.md)：依据 `AGENTS.md`、课程要求、团队流程、D018/D019/D027、TASK 004 与 PROGRESS/ENVIRONMENT，核对本轮测试、Docker 迁移、容器复跑和真实 API 评估。
+- 未发现产品方向、阶段边界或验收标准层面的越界；真实 API 调用 0，未推送/创建 PR，T6.8 保持 In Progress。
+- 自查整改：删除此前在 WSL Ubuntu-22.04 中临时安装的测试依赖目录；修正 PROGRESS “旧 Ubuntu 保留未动”的不准确表述；在 ENVIRONMENT 中补回 2026-11-05 的历史版本记录。Commit Hash：`1969fa3`。
+
+## 2026-11-23 — Golden Cases 第二轮核查（仅文档）
+
+- 核对 T6.8 审查表全部 35 个 `test_*` 引用：均能在 `tests/` 找到对应方法（其中 6 个非方法 token 为模块名）。容器内按引用定向复跑 **24 项**（22 项 Golden Cases + 补充 2 项）→ **全部通过、0 失败/跳过**。
+- 收紧 G02/G03 的“预期可核验事实”表述：明确是 Mock 注入的 L2 状态，代码只做决策映射，不自行判定过度泛化或“记忆 vs 可迁移规则”；G07 补充 `test_gated_runs_l1_and_l2`，G08 补充 `test_revision_cannot_expand_evidence`；补充 G01 阻断分支为决策表负例、G04 快照不创建为组合验证的说明。
+- 人工 Golden Cases 逐条确认仍未完成，T6.8 保持 In Progress。真实 API 调用 0。Commit Hash：`fbe2d2e`。
+
+## 2026-11-23 — Docker 环境恢复与 T6.8 容器级全量复跑
+
+- 使用者安装并迁移 Docker Desktop 至本机 D 盘个人目录（具体路径属个人设置，未写入仓库）。实际版本：Docker Desktop 4.99.0、Engine/CLI 29.9.3、Compose v5.7.0，WSL2 后端、Linux x86_64；WSL 2.5.10.0，内核 6.6.87.2-1。旧 `docker-desktop` 发行版与数据盘随重装重建于 D 盘；旧 Ubuntu/Ubuntu-22.04 发行版保留未卸载，其用户数据未删除。此前为本地测试在 Ubuntu-22.04 中临时安装的依赖目录已清理。
+- `docker compose config --quiet` 与 `docker compose build` 成功；`app` 镜像约 724.9MB。容器内 `python --version` → **Python 3.11.18**；`python -m pip check` → **No broken requirements found.**。
+- 离线 compose（`docker-compose.offline.yml`，`network_mode: none`）执行 `python -m unittest discover -s tests -v` → **262 项通过、0 失败/跳过，28.980s**（原 257 + 新增 5 项 Golden Cases 回归）。S4/S5/S6 与模块契约全部通过；TextWorld 上游 `ResourceWarning` 未出现失败。
+- 本次 Docker 镜像构建与全量测试真实 API 调用 0；未使用 `DEEPSEEK_API_KEY`。此前的“未做网络隔离容器复跑”限制已关闭。
+- T6.8 仍保持 In Progress：Golden Cases 人工逐条确认与阶段 PR 未完成。Commit Hash：`893f28a`。
+
+## 2026-11-23 — S6 T6.8 Golden Cases 证据补强（仅测试与文档）
+
+- 针对人工预审发现的证据缺口，新增 5 项离线回归：G01 失败运行被 Proposal 声称成功（`test_contradicts_success_claim_after_failed_run`）；G04 同一任务多次 Run 不计为两个退役实例（`test_l0_does_not_count_same_task_runs_twice_for_retire`）与 RETIRE 被拒绝时不创建快照（`test_rejected_retire_creates_no_snapshot`）；G05 双实例 RETIRE 在 L2 全 PASS 时被接受（`test_retire_with_two_instances_all_pass_accepts`）；G06 锁定生成器 Prompt 的 NO_CHANGE 优先策略（`test_prompt_locks_conservative_no_change_policy`）。
+- 环境说明：当前 shell 无 Docker CLI，宿主机与 WSL 默认环境均无项目完整依赖；本次使用 WSL Ubuntu 22.04 + Python 3.10.12 + 用户目录临时依赖与 `typing.Self`/`enum.StrEnum` 兼容 shim。S6 全模块命令：`PYTHONPATH=$HOME/skillevo-test-deps:src python3 -m unittest discover -s tests -p 'test_s6_*.py' -v` → **122 项通过、0 失败/跳过，9.887s**（原 117 + 新增 5）；Gate/Proposal/Updater 三模块 75 项通过，含 POSIX `fcntl` 更新器测试。生产代码未改动。
+- 全量 262 项（原 257 + 新增 5）当时未在容器复跑；同日 Docker 环境恢复后已在容器内完成，见上一节。S4/S5 代码与测试未改动。真实 API 调用 0。
+- Golden Cases 人工逐条确认仍未完成，T6.8 保持 In Progress。Commit Hash：`37b5953`。
+
+## 2026-11-18 — S6 T6.8 离线验收材料与 Golden Cases 审查表
+
+- 新增 [T6.8 离线验收记录](reviews/S6-T6.8-OFFLINE-ACCEPTANCE-2026-11-18.md)：记录验收环境、命令、257 项全量结果、T6.8 验收矩阵、Golden Cases 逐案预期事实/允许决策/理由、真实 API 0 证据与限制。
+- 新增 [真实 Reviewer 校准记录模板](S6_REVIEWER_CALIBRATION.md#6-真实-reviewer-校准记录模板2026-11-23-已执行小规模试点)：定义运行元数据、单案例结果、误接受/误拒绝/修订效果指标与结论边界；未执行真实调用。
+- 覆盖验证：完整多任务闭环、五种逻辑更新、主动 NO_CHANGE、退役后不注入、不可变快照、超时/非法 JSON/冲突/中断/熔断、幂等恢复与崩溃窗口；S6 模块测试 117 项。
+- 真实 API 调用 0：`DEEPSEEK_API_KEY` 未设置，`configs/s6-mock.yaml` 为 `allow_paid_api: false`，S6 测试全部使用 Mock/Recording 客户端；未做网络隔离容器复跑（当前 shell 无 `docker`）。
+- **未完成**：Golden Cases 人工逐条确认、阶段 PR 的推送/创建。T6.8 保持 In Progress，S6 不标记验收完成。Commit Hash：`62b7494`。
+
+## 2026-11-18 — S6 T6.7 持久预算、熔断、暂停恢复与冲突重生成
+
+- 新增 `TaskBudgetState`、`PauseState`、`PauseCode`；`SessionCheckpoint` 增加 `task_budget`、`consecutive_update_errors`、`consecutive_run_errors` 与 `pause`，计数跨重启保留。
+- 新增 `UpdateBudget`/`UpdateBudgetExceeded`：总请求 12 次、技术重试 2 次、格式修复 1 次、质量修订 1 次、冲突重生成 1 次；每次消费先在 `session_lock` 内写检查点，再允许模型请求。
+- 冲突重生成基于最新 Active、保留原运行证据并完整重跑 Gate，最多一次；二次冲突、重生成后仍要求修订或预算耗尽均暂停。
+- 连续 3 次 `UPDATE_ERROR`/`CONFLICTED` 或 2 次 `RUN_ERROR` 熔断；正常完成/NO_CHANGE/REJECT 清零连续计数；所有暂停需人工 `resume`，未完成任务必须显式放弃。
+- 新增 `StageRecord` 与 `stages.jsonl`，EVIDENCE 阶段先于历史持久化 TaskRun/Experience，随后记录 Proposal/GateResult/发布结果；重启时恢复已处理任务证据，`outcomes.jsonl` 支持跳过已完成任务，最终 `UPDATE_ERROR` 不自动补做。
+- 测试：WSL Ubuntu 22.04 + Python 3.11.18，`PYTHONPATH=src ALFWORLD_DATA="$PWD/data/alfworld" python -m unittest discover -s tests` → **257 项通过、无失败/跳过，105.551s**。新增 T6.7 14 项；S4/S5 与 T6.1–T6.6 保持通过。真实 DeepSeek API 请求 0。
+- 本次未修改 S4/S5 源码、未调用真实模型、未创建 PR。Commit Hash：`21908e9`。
+
+## 2026-11-18 — S6 T6.6 固定顺序多任务闭环
+
+- 新增 `LearningSession`、`TaskOutcome`、`SessionOutcome`；按传入任务顺序执行，每个任务开始时冻结当前 Active，动态上下文只注入该快照的 active Skill。
+- 每任务闭环：`run_logged_task` → Experience/Provenance/HistoryEntry → Top-5 检索 → Proposal → L0/Gate（Gated 加 L1/L2）→ 最多一次质量修订 → Updater 提交 → 下一任务读取新 Active。
+- 技术失败（`model_error`/`environment_error`/`interrupted`）不形成学习经验、不推进学习序号；`step_limit` 等真实任务失败仍形成经验。
+- Naive 与 Gated 共用运行、检索、生成、L0、更新和发布生命周期；Gated 仅额外调用 L1/L2。
+- 多任务 Mock 闭环覆盖 ADD → REVISE → RETIRE → NO_CHANGE，验证新 Skill 在后续任务注入、退役后不再注入、历史 Top-5 使用已提交序号。
+- 测试：WSL Ubuntu 22.04 + Python 3.11.18，`PYTHONPATH=src ALFWORLD_DATA="$PWD/data/alfworld" python -m unittest discover -s tests` → **243 项通过、无失败/跳过，133.927s**。新增 T6.6 4 项；S4/S5 与 T6.1–T6.5 保持通过。真实 DeepSeek API 请求 0。
+- 冲突重生成编排、持久预算/检查点与熔断留 T6.7；本次未修改 S4/S5 源码、未调用真实模型、未创建 PR。Commit Hash：`89e418e`。
+
+## 2026-11-18 — S6 T6.5 核心更新器与原子快照提交
+
+- 新增 `SkillUpdater`、`PreparedUpdate`、`RecoverResult`、`EvolutionRecord`、`SnapshotMeta`、`PendingPrepare`；`SessionCheckpoint` 增加 `pending_prepare`。
+- 确定性执行 ADD、REVISE、RETIRE、NO_CHANGE、原子 REVISE+RETIRE；新快照 ID 稳定映射自 `update_id`，每个快照写 `manifest.json`、`skills.jsonl` 与 `s6_meta.json` 父链。
+- PREPARE 在隐藏暂存目录写完整快照并原子发布，只写 `pending_prepare`；COMMIT 在 fcntl 单写者锁内复核基线、pending 和侧车摘要，先写 `active.json` 再写 checkpoint 与 `updates.jsonl`；RECOVER 区分 COMMITTED/PREPARED/ORPHANED/PAUSED，不自动激活孤立 Prepared。
+- 已提交 `update_id` 的重复 prepare/commit 幂等；基线冲突抛 `UpdateConflictError`，不静默覆盖；快照摘要被篡改时暂停。
+- 过期提案重生成编排与持久计数统一留到 T6.7；本次先提供冲突检测和稳定身份。
+- 测试：WSL Ubuntu 22.04 + Python 3.11.18，`PYTHONPATH=src ALFWORLD_DATA="$PWD/data/alfworld" python -m unittest discover -s tests` → **239 项通过、无失败/跳过，104.206s**。新增 T6.5 15 项；S4/S5 与 T6.1–T6.4 保持通过。真实 DeepSeek API 请求 0。
+- 本次未修改 S4/S5 源码、未调用真实模型、未创建 PR。Commit Hash：`0183642`。
+
+## 2026-11-18 — S6 T6.4 Quality Gate 与一次修订
+
+- 扩展 `Observation.data`；L1 支持 `task_result`、`action_occurred`、`environment_feedback`、`task_requirement`、`skill_reference` 五类结构化事实，无法唯一核验时返回 `UNVERIFIED`。
+- L2 独立 Reviewer 读取真实 TaskRun/Experience、冻结快照与 L1；`GateResult` 记录 D1–D5、L1、确定性决策或独立 `technical_error`。
+- 决策表：L0 失败 REJECT；NO_CHANGE UNCHANGED；Naive 跳过 L1/L2；Gated 可修复问题在未修订时 REQUEST_REVISION、已修订则 REJECT；不可修复 FAIL 或阻断矛盾 REJECT；全部 PASS ACCEPT。
+- P1 定向修订：`revision_attempt=1`、`revision_of=P0`、复用 `update_id`，可改变操作类型或转 NO_CHANGE，但不得扩大来源证据集；P0/P1 的 GateResult 分开保留。
+- 新增 [Golden Cases 离线映射](reviews/S6-T6.4-GOLDEN-CASES-2026-11-18.md)，区分 Mock 可验证的决策流程与需单独授权的真实 Reviewer 语义能力。
+- 测试：WSL Ubuntu 22.04 + Python 3.11.18，`PYTHONPATH=src ALFWORLD_DATA="$PWD/data/alfworld" python -m unittest discover -s tests` → **224 项通过、无失败/跳过，91.474s**。新增 T6.4 32 项；S4/S5 与 T6.1–T6.3 保持通过。真实 DeepSeek API 请求 0。
+- 本次未修改 S4/S5 源码、未调用真实模型、未创建 PR。Commit Hash：`0672454`。
+
+## 2026-11-18 — S6 T6.3 Proposal 生成与共同 L0
+
+- 新增 `skillevo.evolution_loop` 服务与 `configs/s6-mock.yaml`；配置模型 `S6Settings`/`RoleSettings`/`BudgetSettings`，默认 `gate_mode=naive`、`provider=mock`、`allow_paid_api=false`。
+- 扩展 `skillevo.evolution`：`SkillDraft`、`Observation`、`Inference`、`SkillUpdateProposal`、`L0Issue`、`L0Result`；支持 ADD/REVISE/RETIRE/NO_CHANGE/REVISE_RETIRE 与字段级操作约束。
+- Generator 只接收可信内容载荷；`proposal_id`/`update_id`/基线快照/模型与 Prompt 版本/时间由运行器补齐。首次请求后最多一次格式修复、两次技术重试，所有尝试共享 12 次硬上限；401/403、缺少密钥、付费 API 未启用与 Mock 耗尽立即停止。
+- L0 覆盖基线快照、来源数量/存在性/train 拆分/事实一致性、当前 Experience、目标版本/状态、ADD 重复 ID、退役双实例与具体原因、observation 来源与 inference claim 引用；Naive 与 Quality-Gated 共用。
+- 测试：WSL Ubuntu 22.04 + Python 3.11.18，`PYTHONPATH=src ALFWORLD_DATA="$PWD/data/alfworld" python -m unittest discover -s tests` → **192 项通过、无失败/跳过，109.592s**。新增 T6.3 23 项；S4/S5 与 T6.1/T6.2 保持通过。真实 DeepSeek API 请求 0。
+- 本次未修改 S4/S5 源码、未调用真实模型、未创建 PR。Commit Hash：`a20954b`。
+
+## 2026-11-18 — S6 T6.0 G1 通过与 T6.1/T6.2 实施
+
+- 使用者确认按 [G1 清单](reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md) 的建议结论继续实施；T6.0 接口冻结，T6.1/T6.2 进入实施。
+- 新增 `skillevo.evolution`（`RunProvenance`、`HistoryEntry`、`SessionMetadata`、`ActivePointer`、`SessionCheckpoint`）、`skillevo.evolution_store`（每会话目录、Active 指针、检查点、历史与溯源）、`skillevo.dynamic_skill`（只注入 active 的动态上下文、空库合成视图、`RunProvenance`、历史 Top-5 检索）。
+- T6.1：seed-v1 五条人工种子与空库初始化、每会话独立 Active 指针、动态执行只注入 active、空库合成视图、运行溯源校验；负例覆盖 retired/candidate/probation、伪造注入与重复版本。
+- T6.2：会话 `HistoryEntry` 索引、按相关 Skill/task_type/问题特征确定性排序、同一 `task_instance_id` 去重、未来任务/测试集/当前实例边界；排序不依赖 `created_at`。
+- 测试：WSL Ubuntu 22.04 + Python 3.11.18，`PYTHONPATH=src ALFWORLD_DATA="$PWD/data/alfworld" python -m unittest discover -s tests` → **169 项通过、无失败/跳过，79.366s**。新增 T6.1 20 项、T6.2 9 项，另有模块分类边界 1 项；S4/S5 原有 139 项保持通过。真实 DeepSeek API 请求 0。
+- 本次未修改 S4/S5 源码或既有快照语义，未创建 PR；`configs/s6-mock.yaml` 随 T6.3 服务层配置模型落地。Commit Hash：`54eec43`（T6.0 G1 记录与 T6.1/T6.2 同一次提交）。
+
+## 2026-11-16 — S6 开工与 T6.0 接口审计
+
+- 项目负责人指示按既定计划开始执行；从 `main@39d93ae` 建立本地分支 `feat/s6-skill-evolution`，尚未推送。
+- TASK 004 由 `Ready` 更新为 `In Progress`；T6.0 接口/字段审计记录已写入 [T6.0 审计记录](reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md)，待 G1 审查后进入 T6.1/T6.2。
+- 基线测试：WSL Ubuntu 22.04 + Python 3.11.18，`python -m unittest discover -s tests -v` → **139 项通过、无失败/跳过、124.378s**。首次运行因新克隆缺少 ALFWorld 冒烟数据出现 7 个数据缺失失败；补取官方数据后重跑通过，不是代码回归。
+- 本次未实现 S6 业务代码、未调用真实 LLM API、未修改 S4/S5 源码或测试；真实 API 与费用预算仍需另行授权。
 
 ## 2026-11-16 — S6 文档发布核对与 Ready 批准（仅文档）
 

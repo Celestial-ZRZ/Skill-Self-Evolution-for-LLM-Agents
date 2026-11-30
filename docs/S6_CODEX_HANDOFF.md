@@ -1,6 +1,6 @@
 # S6 Codex 交接与开工检查清单（仅文档）
 
-> **TASK 004 已于 2026-11-16 按项目负责人明确授权更新为 Ready，尚未实施。** 主负责人仍为李子坤。文档 PR 合并后从最新 main 创建 `feat/s6-skill-evolution`，实际开始 T6.0 时同步 In Progress；本次只发布文档。真实 API 尚未授权，不沿用 S4 许可。唯一正式任务是 [`TASKS/004-S6-SKILL-EVOLUTION.md`](TASKS/004-S6-SKILL-EVOLUTION.md)，准入依据见 [发布记录](reviews/S6-DOCS-PUBLISH-2026-11-16.md)。
+> **TASK 004 进入 In Review（PR #3，Reviewer 赵睿哲）；T6.0 G1 于 2026-11-18 通过，T6.1–T6.7 已完成，T6.8 离线验收材料完成，Golden Cases 人工审查已于 2026-11-25 通过。** 主负责人仍为李子坤。实施分支 `feat/s6-skill-evolution` 从 `main@39d93ae` 建立；T6.0 审计见 [T6.0 记录](reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md)，G1 结论见 [G1 清单](reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md)。S6 离线交付以 0 次真实 API 为基线；2026-11-23 可选门控校准试点已另行执行 12 次请求（G07 按 A 处理），后续真实调用仍需单独授权，不沿用 S4 许可。唯一正式任务是 [`TASKS/004-S6-SKILL-EVOLUTION.md`](TASKS/004-S6-SKILL-EVOLUTION.md)，准入依据见 [发布记录](reviews/S6-DOCS-PUBLISH-2026-11-16.md)。
 
 ## 阅读次序
 
@@ -33,6 +33,10 @@
 | 4 | T6.5 更新器 | 不可变版本、提交幂等、原子合并、崩溃窗口 |
 | 5 | T6.6–T6.7 编排/恢复 | 连续任务、12 次硬预算、分类熔断、检查点 |
 | 6 | T6.8 离线验收 | Golden Cases 的离线流程断言、校准模板、故障注入、完整闭环、真实 API 0 |
+
+迭代 0–5 已于 2026-11-18 提交实现；迭代 6 的 Golden Cases 人工确认与 PR 创建已于 2026-11-25 完成。2026-11-30 对 PR #3 独立审查并修复恢复、证据和预算边界，详见 [审查记录](reviews/S6-PR3-REVIEW-2026-11-30.md)；TASK 仍为 In Review，未合并、未标记 Done。
+
+接手时同时阅读 [D029/D030](DECISIONS.md#d029pr-3-恢复与证据链兼容修复2026-11-30) 与 [会话预算接口](modules/api_budget.md)。已有离线调用保持兼容；提供历史索引的手工 `ProposalContext` 调用必须同时提供所选 Experience/TaskRun 正文。真实入口需要单独授权并配置 `global_api_budget`，不得仅打开 `allow_paid_api`。
 
 ## 完成一项子任务时必须记录
 

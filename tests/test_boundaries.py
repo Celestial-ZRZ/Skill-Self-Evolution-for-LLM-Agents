@@ -19,8 +19,39 @@ ALLOWED = {
     "evidence": {"contracts", "experience", "experience_store", "runlog", "skill", "skill_store"},
 }
 
+# S6 模块独立依赖表；不把 S6 service 需要的 llm/environment 放宽到 S5 表。
+S6_ALLOWED = {
+    "api_budget": {"contracts", "evolution", "evolution_store", "llm"},
+    "evolution": {"contracts", "skill"},
+    "evolution_store": {"contracts", "evolution", "skill", "skill_store"},
+    "dynamic_skill": {"contracts", "evolution", "experience", "retrieval", "skill"},
+    "evolution_loop": {
+        "agent", "api_budget", "contracts", "dynamic_skill", "environment", "evolution",
+        "evolution_store", "experience", "experience_store", "llm", "retrieval", "runlog", "skill",
+    },
+}
+
+# 可选真实 API 校准工具；service 级，不进入 S5/S6 公共模块契约。
+TOOL_ALLOWED = {
+    "gate_calibration": {
+        "contracts", "evolution", "evolution_loop", "experience", "llm", "skill",
+    },
+}
+
+# S4 既有实现模块；不在 S5/S6 依赖表中，但必须被显式分类。
+S4_MODULES = {"agent", "alfworld_env", "baseline", "contracts", "environment", "llm", "runlog"}
+
 # S5 之外、S5 不允许触碰的实现模块。
 FORBIDDEN = {"alfworld_env", "baseline", "environment", "llm", "runlog_internal"}
+
+# S6 service 可以合法调用 llm/environment 协议；仍不得在导入期依赖具体环境实现。
+FORBIDDEN_BY_MODULE = {
+    "api_budget": {"alfworld_env", "baseline", "environment", "runlog_internal"},
+    "evolution_loop": {"alfworld_env", "baseline", "runlog_internal"},
+    "gate_calibration": {"alfworld_env", "baseline", "runlog_internal"},
+}
+
+ALL_TABLES = {**ALLOWED, **S6_ALLOWED, **TOOL_ALLOWED}
 
 
 def imports_of(path: Path) -> tuple[set[str], set[str], list[ast.stmt]]:
@@ -46,8 +77,12 @@ def imports_of(path: Path) -> tuple[set[str], set[str], list[ast.stmt]]:
 
 
 class DependencyDirectionTests(unittest.TestCase):
+    def test_every_module_is_classified(self):
+        modules = {path.stem for path in SRC.glob("*.py") if path.name != "__init__.py"}
+        self.assertEqual(modules - S4_MODULES - set(ALL_TABLES), set())
+
     def test_no_unauthorized_imports(self):
-        for module, allowed in ALLOWED.items():
+        for module, allowed in ALL_TABLES.items():
             path = SRC / f"{module}.py"
             imported, _, _ = imports_of(path)
             imported.discard(module)
@@ -59,29 +94,33 @@ class DependencyDirectionTests(unittest.TestCase):
                 )
 
     def test_core_does_not_import_infra_or_upper_layers(self):
-        for module in ("experience", "skill"):
+        for module in ("experience", "skill", "evolution"):
             imported, _, _ = imports_of(SRC / f"{module}.py")
             with self.subTest(module=module):
                 self.assertEqual(
-                    imported & {"experience_store", "skill_store", "retrieval", "static_skill", "evidence"},
+                    imported & {
+                        "experience_store", "skill_store", "retrieval", "static_skill", "evidence",
+                        "evolution_store", "dynamic_skill", "evolution_loop",
+                    },
                     set(),
                 )
 
     def test_no_private_symbols_cross_modules(self):
-        for module in ALLOWED:
+        for module in ALL_TABLES:
             _, private, _ = imports_of(SRC / f"{module}.py")
             with self.subTest(module=module):
                 self.assertEqual(private, set(), f"{module}.py 导入了私有名字 {sorted(private)}")
 
     def test_new_modules_do_not_import_environment_implementations(self):
-        for module in ALLOWED:
+        for module in ALL_TABLES:
             imported, _, _ = imports_of(SRC / f"{module}.py")
+            forbidden = FORBIDDEN_BY_MODULE.get(module, FORBIDDEN)
             with self.subTest(module=module):
-                self.assertEqual(imported & FORBIDDEN, set())
+                self.assertEqual(imported & forbidden, set())
 
     def test_alfworld_is_only_a_lazy_runtime_dependency(self):
         """任何新模块都不应在导入期依赖 alfworld/ALFWorld 适配器。"""
-        for module in ALLOWED:
+        for module in ALL_TABLES:
             path = SRC / f"{module}.py"
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
             top_level = {

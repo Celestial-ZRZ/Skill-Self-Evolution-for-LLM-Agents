@@ -1,6 +1,6 @@
 # 系统架构与执行接口
 
-> TASK 001/S4 的历史验收见原记录；S5 修复与接口见 [S5 审查记录](reviews/S5-2026-11-09.md)。2026-11-16 已核实 S5 PR #1 合并 main（`0d8d50c`）。**新版 S6 TASK 004 已按负责人明确授权更新为 Ready，尚未实施**，详见 [S6 实施规格](S6_IMPLEMENTATION_SPEC.md) 和 [发布核对记录](reviews/S6-DOCS-PUBLISH-2026-11-16.md)。
+> TASK 001/S4 的历史验收见原记录；S5 修复与接口见 [S5 审查记录](reviews/S5-2026-11-09.md)。2026-11-16 已核实 S5 PR #1 合并 main（`0d8d50c`）。**S6 TASK 004 In Review；T6.0 G1 审查于 2026-11-18 通过，T6.1–T6.7 已实现，T6.8 离线材料完成、Golden Cases 人工审查已于 2026-11-25 通过，PR #3 已创建（Reviewer 赵睿哲）**，详见 [S6 实施规格](S6_IMPLEMENTATION_SPEC.md)、[T6.0 审计记录](reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md) 与 [G1 清单](reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md)。
 
 ## 1. 目标
 
@@ -166,7 +166,7 @@ S5 CLI 的 `max_steps` / `experiment_id` 按 CLI > S5 配置生效，S4 任务�
 
 S6 接入时还需在调用层筛出 Active Skill、显式创建 `dynamic_skill` 上下文，并保留新旧快照/版本历史。当前检索器不按状态过滤，`render_context` / `run_static_task` 固定为静态模式，不能直接将其输出当作动态运行记录。
 
-### 5.6 新版 S6：证据约束的 Skill 自进化（设计已确认，待实现）
+### 5.6 新版 S6：证据约束的 Skill 自进化（T6.1–T6.7 已实现，T6.8 离线材料完成、人工审查通过，PR #3 已创建）
 
 原 2026-11-09 逐候选 ALFWorld 配对验证、强制 Probation 晋升方案**已被 2026-11-12 的新机制替代**，旧稿仅保留作历史记录。唯一详细规格见 [`S6_IMPLEMENTATION_SPEC.md`](S6_IMPLEMENTATION_SPEC.md)，正式开发任务见 [`TASKS/004`](TASKS/004-S6-SKILL-EVOLUTION.md)。
 
@@ -179,6 +179,18 @@ TaskRun → Experience → 当前及历史相关 Experience（Top-5）
   → 下一 Episode 注入新发布的 Active Skill
 ```
 
+**已实现模块（2026-11-18）**：
+
+| 模块 | 职责 |
+|---|---|
+| `skillevo.evolution` | `RunProvenance`、`HistoryEntry`、`SessionMetadata`、`ActivePointer`、`SessionCheckpoint`、`TaskBudgetState`、`PauseState` 纯数据契约 |
+| `skillevo.evolution_store` | 每会话目录、Active/检查点/历史/溯源、预算与暂停状态、outcomes/stages 记录、不可变会话快照、updates 日志与 fcntl 单写者锁 |
+| `skillevo.dynamic_skill` | 只注入 active 的动态上下文、空库合成视图、`RunProvenance` 构造与 Top-5 历史检索 |
+| `skillevo.evolution_loop` | `S6Settings`、Proposal/修订/冲突重生成、L0/L1/L2/Gate、PREPARE/COMMIT/RECOVER 更新器、`UpdateBudget` 持久计数/熔断与固定顺序的 `LearningSession` 闭环 |
+| `skillevo.api_budget` | 三角色共享会话级真实请求/Token/费用预留账本；缺失配置拒绝真实调用，未知用量不退还，重启/人工恢复不重置 |
+
+T6.7 已补齐冲突重生成编排、持久请求计数、暂停/恢复、连续错误熔断与阶段审计；2026-11-23 已完成 262 项容器级离线复跑；Golden Cases 人工审查已于 2026-11-25 通过，PR #3 已创建（Reviewer 赵睿哲）。
+
 - 生成器复用 S5 ExperienceStore，使用当前 Experience + 最多五条历史经验；按 task_instance_id 去重，不读取未来任务。
 - LLM 负责提出 Proposal 和质量维度判断，确定性代码负责操作合法性、版本分配、三分类决策和最终发布。每任务最多一份逻辑 Proposal。
 - **Generator 与 Reviewer 采用逻辑独立的调用上下文和 Prompt**，默认可配置同一基础模型，接口上允许以后替换 Reviewer；L2 独立读取任务原始证据，不能仅信任 Generator 的解释。Golden Cases 离线验证程序行为；真实 Reviewer 的可靠性评估需要另行授权。具体见 [`S6_REVIEWER_CALIBRATION.md`](S6_REVIEWER_CALIBRATION.md)。
@@ -186,12 +198,15 @@ TaskRun → Experience → 当前及历史相关 Experience（Top-5）
 - RETIRE 独立停用需两个不同任务实例的真实来源与可定位问题；合并是单提案原子 REVISE+RETIRE，完全重复 NO_CHANGE。
 - 默认以五条 S5 人工种子初始化，允许空库测试；发布后新 Skill 直接 Active；保留 candidate/probation 字段兼容但 S6 不主动进入这些状态。
 - 每个 Episode 使用固定快照；新版本只在任务边界提交，旧版本、原始来源和审核记录不可变。通过 PREPARE/COMMIT/RECOVER、update_id 和单写者锁保证发布/恢复幂等。
+- 更新相关请求共享每任务持久预算：总请求 12 次、技术重试 2 次、格式修复 1 次、质量修订 1 次、冲突重生成 1 次；连续 3 次 UPDATE_ERROR 或 2 次 RUN_ERROR 暂停，人工 `resume` 后才继续。可信阶段记录可续跑；缺乏已确认环境终局的任务必须人工核验/放弃，不重放动作。
+- 2026-11-30 审查补齐：`evolution_loop` 通过公开 `ExperienceStore` 保存并验证正文，历史提示同时提供所选 Experience/TaskRun；`ProposalContext` 增加对应字段。S5 模块不变；新物理快照 ID 包含基线摘要以隔离冲突候选，逻辑 update_id 保持稳定，详见 [D029](DECISIONS.md#d029pr-3-恢复与证据链兼容修复2026-11-30)。
 - 离线测试真实 API 请求必须为 0；真实 DeepSeek/ALFWorld 冒烟需另行授权。S6 不验证实际成功率提升。
+- 真实入口的预算保护已于 2026-11-30 审查补齐：显式配置 `global_api_budget` 的角色用量/价格上界，先持久预留再请求；模型/上界/价格需在真实授权时核对。旧离线配置与检查点兼容，见 [D030](DECISIONS.md#d030s6-会话级真实调用预算保护2026-11-30) 和 [模块说明](modules/api_budget.md)。
 
 ## 6. 实施前核对事项
 
-- S4/S5 公共契约以实际 main 源码和 `docs/modules/` 为准；本次已静态核对公开入口及七个模块的接口表与 `__all__`，确认 S5 合并提交 `0d8d50c`。运行回归及 S6 字段映射仍需在 T6.0 执行，不把静态检查当作运行验证。
-- S6：先完成 TASK 004/T6.0 的字段映射、历史排序稳定规则、提案和 GateResult Schema 版本、文件原子性/跨进程互斥设计。上述属于实现细化，**不允许复活已取消的逐候选实证门控**。
-- TASK 004 已获明确 Ready 授权，但尚未实施；S6 的真实 API 权限与全局费用预算仍需单独确认，不沿用 S4 的付费授权。
+- S4/S5 公共契约以实际 main 源码和 `docs/modules/` 为准；2026-11-16 已静态核对公开入口及七个模块的接口表与 `__all__`，并完成 T6.0 字段映射审计（见 [T6.0 记录](reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md)）。T6.0 同时在 WSL Linux 环境运行 S4/S5 回归；不把静态检查当作运行验证。
+- S6：T6.0 G1 已于 2026-11-18 通过，字段映射、历史排序稳定规则与侧车 Schema 已冻结；T6.1–T6.7 已实现会话、Active 视图、运行溯源、历史检索、Proposal/L0、Quality Gate/一次修订、确定性五操作与原子提交、固定任务顺序的 Naive/Gated 多任务闭环，以及持久预算、熔断、暂停/恢复和冲突重生成。T6.8 已完成离线验收材料、Golden Cases 审查表与真实 Reviewer 校准模板（2026-11-18 为 257 项；2026-11-25 加入校准工具后全量 272 项通过），人工审查已于 2026-11-25 通过，PR #3 已创建（Reviewer 赵睿哲），**不允许复活已取消的逐候选实证门控**。
+- TASK 004 已进入 In Review（PR #3，Reviewer 赵睿哲）；S6 离线交付以 0 次真实 API 为基线，2026-11-23 可选门控校准试点已另行执行 12 次请求；后续真实 API 权限与全局费用预算仍需单独确认，不沿用 S4 的付费授权。
 
 如需修改已批准公共契约或演化规则，先更新 `DECISIONS.md` 并审查兼容性；无实测不能描述为已实现。

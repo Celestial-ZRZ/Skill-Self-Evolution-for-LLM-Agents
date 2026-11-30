@@ -1,16 +1,17 @@
-# 模块公开面索引（S5）
+# 模块公开面索引（S5/S6）
 
-> 本目录是 S5 新增模块的**接口契约**，只写"对外承诺"，不写实现思路。
+> 本目录是 S5/S6 新增模块的**接口契约**，只写"对外承诺"，不写实现思路。
 > 每个模块必须：在源码中声明 `__all__`；在本目录有同名文档；文档的接口表与 `__all__` 双向一致。
 > 自动校验见 `tests/test_module_api.py`。
 
 ## 分层与依赖方向
 
 ```text
-core      experience.py, skill.py                 纯数据契约，只依赖 pydantic 与 S4 contracts
-infra     experience_store.py, skill_store.py     JSON/JSONL 持久化与快照冻结
-domains   retrieval.py                            确定性关键词检索与上下文渲染
-service   static_skill.py, evidence.py             静态运行入口与实验证据归档（只依赖下层公开面）
+core      experience.py, skill.py, evolution.py          纯数据契约，只依赖 pydantic 与 S4 contracts
+infra     experience_store.py, skill_store.py, evolution_store.py
+                                                         JSON/JSONL 持久化、快照冻结与会话目录
+domains   retrieval.py, dynamic_skill.py                 确定性检索、动态 Active 视图与历史检索
+service   static_skill.py, evidence.py, evolution_loop.py 静态运行、证据归档与 S6 Proposal/L0 服务
 ```
 
 依赖只能自下而上：`core ← infra ← domains ← service`。
@@ -27,9 +28,15 @@ service   static_skill.py, evidence.py             静态运行入口与实验�
 | `skillevo.retrieval` | [retrieval.md](retrieval.md) | domains | 关键词排序（确定性 tie-break）与 `InjectedContext` 渲染 |
 | `skillevo.static_skill` | [static_skill.md](static_skill.md) | service | 静态模式一次性运行，产出 `TaskRun` |
 | `skillevo.evidence` | [evidence.md](evidence.md) | service | 汇总运行/经验/快照为可交付证据包 |
+| `skillevo.evolution` | [evolution.md](evolution.md) | core | S6 会话、Active、检查点、历史与溯源契约 |
+| `skillevo.evolution_store` | [evolution_store.md](evolution_store.md) | infra | 每会话独立目录、Active 指针、检查点、历史与溯源 |
+| `skillevo.dynamic_skill` | [dynamic_skill.md](dynamic_skill.md) | domains | 只注入 Active 的动态上下文、运行溯源与历史检索 |
+| `skillevo.evolution_loop` | [evolution_loop.md](evolution_loop.md) | service | S6 配置、Proposal 生成、格式修复/重试与共同 L0 |
+| `skillevo.api_budget` | [api_budget.md](api_budget.md) | service | S6 三角色共享持久化真实请求/Token/费用预留预算 |
 
 ## 与 S4 的边界
 
-- S5 只读 S4 的 `TaskRun` 与公共接口（`run_logged_task`、`InjectedContext`），**不修改** `agent.py` / `contracts.py` / `runlog.py`。
+- S5/S6 只读 S4 的 `TaskRun` 与公共接口（`run_logged_task`、`InjectedContext`），**不修改** `agent.py` / `contracts.py` / `runlog.py`。
 - 成功与否以环境反馈 `won` 为准；Experience 的分析性结论必须标注来源与验证状态。
 - S5 不实现动态演化：`Skill.status` 的 `candidate/probation/retired` 仅为 S6 预留，S5 只产出 `active` 快照。
+- S6 的动态执行只注入冻结快照中的 `status="active"` Skill；`static_skill` / `render_context` 的静态语义保持不变。
