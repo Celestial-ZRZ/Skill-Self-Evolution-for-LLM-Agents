@@ -96,24 +96,34 @@ __all__ = [
     "validate_l0",
 ]
 
-PROPOSAL_PROMPT_VERSION = "s6-proposal-json-v1"
+PROPOSAL_PROMPT_VERSION = "s6-proposal-json-v2"
 REVIEWER_PROMPT_VERSION = "s6-review-v1"
 _DEFAULT_CONFIG = Path("configs/s6-mock.yaml")
 _MAX_SOURCES = 6  # 当前 Experience + 最多 5 条历史
 
 GENERATOR_SYSTEM = (
-    "You are the S6 Skill proposal generator. Return exactly one JSON object, with no markdown or extra text. "
-    "Required fields: operation, target_skill_id, target_version, skill_draft, retire_skill_ids, retire_reason, "
+    "You are the S6 Skill proposal generator. Return exactly one JSON object, with no markdown or extra text, "
+    "and follow the exact schema below without adding extra fields. "
+    "Top-level fields: operation, target_skill_id, target_version, skill_draft, retire_skill_ids, retire_reason, "
     "source_experience_ids, source_run_ids, observations, inferences, rationale. "
     "operation is one of ADD, REVISE, RETIRE, NO_CHANGE, REVISE_RETIRE. "
+    "skill_draft is required for ADD/REVISE/REVISE_RETIRE and null otherwise. A skill_draft object has exactly these "
+    "fields and nothing else: skill_id (string), skill_name (string), description (string), "
+    "applicable_conditions (array of strings), procedure (array of strings), pitfalls (array of strings), "
+    "keywords (array of strings), task_types (array of strings), source_experience_ids (non-empty array of strings). "
+    "Do NOT put version or status inside skill_draft. "
+    "Each observation object has exactly: claim_id (string), kind (one of task_result, action_occurred, "
+    "environment_feedback, task_requirement, skill_reference), source_ids (non-empty array of strings), "
+    "text (string), data (object, optional). kind and source_ids are TOP-LEVEL fields, not inside data. "
+    "data holds kind-specific fields: task_result {success, termination_reason, step_count}; "
+    "action_occurred {step_index, action}; environment_feedback {step_index, observation_after, done, won}; "
+    "task_requirement {requirement}; skill_reference {skill_id, version}. If a claim cannot be structured, use data={}. "
+    "Each inference object has inference_id, text, based_on_claim_ids (array of observation claim_id values). "
     "Conservative policy: prefer NO_CHANGE when existing active skills already cover the evidence; prefer REVISE for a "
     "minimal improvement; use ADD only for genuinely independent reusable knowledge; RETIRE or REVISE_RETIRE require a "
     "specific locatable problem and at least two distinct task instances. "
     "Keep observations (facts with source_ids) strictly separate from inferences (causal or generalization judgments "
-    "that reference observation claim_id values). For each observation include a data object with the kind-specific "
-    "fields: task_result {success, termination_reason, step_count}; action_occurred {step_index, action}; "
-    "environment_feedback {step_index, observation_after, done, won}; task_requirement {requirement}; "
-    "skill_reference {skill_id, version}. If a claim cannot be structured, omit data so it is treated as UNVERIFIED. "
+    "that reference observation claim_id values). "
     "Do not include proposal_id, update_id, base_snapshot_id, base_snapshot_digest, generator_model_id, "
     "generator_prompt_version, or timestamps; the deterministic runner adds them. Use only the provided source IDs "
     "and active snapshot skills. If a conflict object is present, active_snapshot is the latest proposal base and "
