@@ -46,6 +46,10 @@ S7_ALLOWED = {
 # S4 既有实现模块；不在 S5/S6 依赖表中，但必须被显式分类。
 S4_MODULES = {"agent", "alfworld_env", "baseline", "contracts", "environment", "llm", "runlog"}
 
+# S7 运行时/编排模块：像 baseline 一样合法接触 alfworld_env / llm / runlog，
+# 不入 docs/modules 契约体系，但必须被显式分类。
+S7_RUNTIME_MODULES = {"alfworld_pool"}
+
 # S5 之外、S5 不允许触碰的实现模块。
 FORBIDDEN = {"alfworld_env", "baseline", "environment", "llm", "runlog_internal"}
 
@@ -84,7 +88,7 @@ def imports_of(path: Path) -> tuple[set[str], set[str], list[ast.stmt]]:
 class DependencyDirectionTests(unittest.TestCase):
     def test_every_module_is_classified(self):
         modules = {path.stem for path in SRC.glob("*.py") if path.name != "__init__.py"}
-        self.assertEqual(modules - S4_MODULES - set(ALL_TABLES), set())
+        self.assertEqual(modules - S4_MODULES - S7_RUNTIME_MODULES - set(ALL_TABLES), set())
 
     def test_no_unauthorized_imports(self):
         for module, allowed in ALL_TABLES.items():
