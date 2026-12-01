@@ -5,15 +5,35 @@
 
 from __future__ import annotations
 
+import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
+
+import yaml
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from skillevo.agent import AgentLoop
-from skillevo.contracts import TaskRun, TaskSpec
-from skillevo.dynamic_skill import build_dynamic_context
-from skillevo.evolution_loop import LearningSession, S6Settings, SessionOutcome
+from skillevo.contracts import GenerationParameters, ModelDescription, TaskRun, TaskSpec
+from skillevo.dynamic_skill import HistoryRetrievalConfig, build_dynamic_context
+from skillevo.evolution_loop import (
+    PROPOSAL_PROMPT_VERSION,
+    REVIEWER_PROMPT_VERSION,
+    BudgetSettings,
+    LearningSession,
+    RoleSettings,
+    S6Settings,
+    SessionOutcome,
+)
 from skillevo.evolution_store import SessionStore
-from skillevo.llm import LLMClient
+from skillevo.llm import (
+    Completion,
+    DeepSeekClient,
+    DeepSeekParameters,
+    LLMClient,
+    MockClient,
+)
 from skillevo.retrieval import KeywordRetriever, RetrievalConfig
 from skillevo.runlog import run_logged_task
 from skillevo.skill import SkillSnapshot
@@ -21,12 +41,99 @@ from skillevo.static_skill import run_static_task
 
 __all__ = [
     "GroupResult",
+    "ModelSettings",
+    "MockProposalClient",
+    "MockReviewerClient",
+    "S7Settings",
+    "build_client",
     "learn_dynamic",
+    "load_s7_settings",
     "run_dynamic_eval",
     "run_no_skill",
     "run_static",
     "summarize",
+    "to_s6_settings",
 ]
+
+
+class MockProposalClient:
+    """离线 Mock：对 Proposal 请求返回合法 NO_CHANGE，不改变 Skill 库。"""
+
+    description = ModelDescription(
+        provider="mock", model_id="mock-proposal-v1", parameters=GenerationParameters(),
+    )
+
+    def complete(self, messages) -> Completion:
+        payload = json.loads(messages[-1].content)
+        return Completion(
+            content=json.dumps({
+                "operation": "NO_CHANGE", "target_skill_id": None, "target_version": None,
+                "skill_draft": None, "retire_skill_ids": [], "retire_reason": None,
+                "source_experience_ids": [payload["current_experience"]["experience_id"]],
+                "source_run_ids": [payload["current_run"]["run_id"]],
+                "observations": [], "inferences": [],
+                "rationale": "Offline no-change smoke.",
+            }, ensure_ascii=False),
+            model_id="mock-proposal-v1", finish_reason="stop",
+        )
+
+
+class MockReviewerClient:
+    """离线 Mock：对 L2 五维评审全部返回 PASS。"""
+
+    description = ModelDescription(
+        provider="mock", model_id="mock-reviewer-v1", parameters=GenerationParameters(),
+    )
+
+    def complete(self, messages) -> Completion:
+        dim = {"status": "PASS", "issues": [], "sources": [], "repairable": False, "suggestion": None}
+        return Completion(
+            content=json.dumps({"d1": dim, "d2": dim, "d3": dim, "d4": dim, "d5": dim}),
+            model_id="mock-reviewer-v1", finish_reason="stop",
+        )
+
+
+class ModelSettings(BaseModel):
+    """单个模型角色的配置；mock 无需 model_id/parameters，deepseek 两者必填。"""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    provider: Literal["mock", "mock_proposal", "mock_reviewer", "deepseek"] = "mock"
+    model_id: str | None = None
+    parameters: DeepSeekParameters | None = None
+
+    @model_validator(mode="after")
+    def _deepseek_requires_fields(self) -> "ModelSettings":
+        if self.provider == "deepseek" and (not self.model_id or self.parameters is None):
+            raise ValueError("deepseek 角色必须提供 model_id 与 parameters")
+        return self
+
+
+class S7Settings(BaseModel):
+    """S7 实验配置；A/B/C 共用路径与模型，C 组再派生 S6Settings。"""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    experiment_id: str = Field(min_length=1)
+    environment_config: Path
+    train_pool: Path
+    test_pool: Path
+    seed_snapshot_dir: Path = Path("skills/seed-v1")
+    output_dir: Path = Path("logs/s7")
+    max_steps: int = Field(default=20, ge=1)
+    seed: int = 0
+    allow_paid_api: bool = False
+    gate_mode: Literal["naive", "quality_gated"] = "quality_gated"
+    action_model: ModelSettings = ModelSettings()
+    generator_model: ModelSettings = ModelSettings()
+    reviewer_model: ModelSettings = ModelSettings()
+    generator_prompt_version: str = PROPOSAL_PROMPT_VERSION
+    reviewer_prompt_version: str = REVIEWER_PROMPT_VERSION
+    retrieval: RetrievalConfig = RetrievalConfig()
+    history: HistoryRetrievalConfig = HistoryRetrievalConfig()
+    budget: BudgetSettings = BudgetSettings()
+    session_root: Path = Path("data/s7/sessions")
+    snapshot_root: Path = Path("data/s7/snapshots")
 
 
 @dataclass(frozen=True)
@@ -129,3 +236,68 @@ def summarize(runs: tuple[TaskRun, ...]) -> dict:
             for task_type, bucket in sorted(by_type.items())
         },
     }
+
+
+def build_client(settings: ModelSettings, *, allow_paid_api: bool = False) -> LLMClient:
+    """按模型配置构造客户端；deepseek 未授权时不发起真实请求。"""
+    if settings.provider == "mock":
+        return MockClient()
+    if settings.provider == "mock_proposal":
+        return MockProposalClient()
+    if settings.provider == "mock_reviewer":
+        return MockReviewerClient()
+    if settings.provider == "deepseek":
+        model_id = settings.model_id or os.environ.get("DEEPSEEK_MODEL")
+        if not model_id:
+            raise ValueError("deepseek 需要 model_id 或环境变量 DEEPSEEK_MODEL")
+        assert settings.parameters is not None
+        return DeepSeekClient(model_id, settings.parameters, allow_paid_api=allow_paid_api)
+    raise ValueError(f"未知 provider：{settings.provider}")
+
+
+def to_s6_settings(settings: S7Settings, *, gate_mode: str, session_id: str) -> S6Settings:
+    """由 S7 配置派生 C 组学习阶段使用的 S6Settings。"""
+    if gate_mode not in ("naive", "quality_gated"):
+        raise ValueError(f"gate_mode 必须是 naive 或 quality_gated：{gate_mode}")
+    return S6Settings(
+        experiment_id=settings.experiment_id,
+        session_id=session_id,
+        library_mode="seed",
+        seed_snapshot_dir=settings.seed_snapshot_dir,
+        snapshot_root=settings.snapshot_root,
+        session_root=settings.session_root,
+        logs_dir=settings.output_dir / "dynamic",
+        max_steps=settings.max_steps,
+        retrieval=settings.retrieval,
+        history=settings.history,
+        gate_mode=gate_mode,
+        generator=RoleSettings(
+            provider="deepseek" if settings.generator_model.provider == "deepseek" else "mock",
+            model_id=settings.generator_model.model_id or "mock-generator-v1",
+            prompt_version=settings.generator_prompt_version,
+        ),
+        reviewer=RoleSettings(
+            provider="deepseek" if settings.reviewer_model.provider == "deepseek" else "mock",
+            model_id=settings.reviewer_model.model_id or "mock-reviewer-v1",
+            prompt_version=settings.reviewer_prompt_version,
+        ),
+        budget=settings.budget,
+        allow_paid_api=settings.allow_paid_api,
+    )
+
+
+def load_s7_settings(path: Path | str) -> S7Settings:
+    """读取 YAML 配置并校验字段。"""
+    path = Path(path)
+    try:
+        payload = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as error:
+        raise ValueError(f"YAML 解析失败：{path}") from error
+    if payload is None:
+        payload = {}
+    if not isinstance(payload, dict):
+        raise ValueError(f"配置顶层必须是映射：{path}")
+    try:
+        return S7Settings.model_validate(payload)
+    except ValidationError as error:
+        raise ValueError(f"配置字段非法：{error.error_count()} 处") from error
