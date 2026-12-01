@@ -12,6 +12,7 @@
 | 002 | S4 无 Skill Agent Loop | [002-S4-AGENT-LOOP.md](002-S4-AGENT-LOOP.md) | Done | 赵睿哲 | `feat/s4-agent-loop` | 001 已验收 |
 | 003 | S5 Experience 与静态 Skill | [003-S5-STATIC-SKILL.md](003-S5-STATIC-SKILL.md) | Done（PR #1，`0d8d50c`） | 蒋豪 | `feat/s5-static-skill` | 002 合并验收 |
 | 004 | S6 动态 Skill 自进化（新版设计已确认） | [004-S6-SKILL-EVOLUTION.md](004-S6-SKILL-EVOLUTION.md) | In Review（PR #3，Reviewer 赵睿哲） | 李子坤 | `feat/s6-skill-evolution` | 003 合并验收；公共接口基线已核对 |
+| 005 | S7 实验与分析（三组基础 + 质量门控对比） | [005-S7-EXPERIMENTS.md](005-S7-EXPERIMENTS.md) | Draft | 待指定 | `feat/s7-experiments` | 004 合并验收；任务池与真实 API 预算获批 |
 
 - `001` 已用于已完成的 S0–S3 环境初始化，故 S4 自 `002` 开始；保留历史编号，不重排。
 - TASK 003 于 2026-11-09 完成 R1–R8 修复审查及 139 项离线回归，随后用户确认 S5 已合并；2026-11-16 刷新远端核实 [PR #1](https://github.com/Celestial-ZRZ/Skill-Self-Evolution-for-LLM-Agents/pull/1) 合并提交为 `0d8d50c73eea55c84af01157dc3dcdea90cb8b32`。历史审查见 [S5 记录](../reviews/S5-2026-11-09.md#7-后续修复记录)。
