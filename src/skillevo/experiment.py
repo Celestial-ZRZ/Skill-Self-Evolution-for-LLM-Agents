@@ -15,6 +15,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from skillevo.agent import AgentLoop
+from skillevo.api_budget import SessionAPISettings
 from skillevo.contracts import GenerationParameters, ModelDescription, TaskRun, TaskSpec
 from skillevo.dynamic_skill import HistoryRetrievalConfig, build_dynamic_context
 from skillevo.evolution_loop import (
@@ -134,6 +135,7 @@ class S7Settings(BaseModel):
     budget: BudgetSettings = BudgetSettings()
     session_root: Path = Path("data/s7/sessions")
     snapshot_root: Path = Path("data/s7/snapshots")
+    global_api_budget: SessionAPISettings | None = None
 
 
 @dataclass(frozen=True)
@@ -283,6 +285,7 @@ def to_s6_settings(settings: S7Settings, *, gate_mode: str, session_id: str) -> 
         ),
         budget=settings.budget,
         allow_paid_api=settings.allow_paid_api,
+        global_api_budget=settings.global_api_budget,
     )
 
 

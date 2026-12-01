@@ -24,7 +24,7 @@ generator_model:
   model_id: deepseek-flash
   parameters:
     thinking: disabled
-    max_tokens: 1024
+    max_tokens: 4096
     timeout_seconds: 60
     temperature: 0
 reviewer_model:
@@ -32,10 +32,10 @@ reviewer_model:
   model_id: deepseek-flash
   parameters:
     thinking: disabled
-    max_tokens: 1024
+    max_tokens: 4096
     timeout_seconds: 60
     temperature: 0
-generator_prompt_version: s6-proposal-json-v1
+generator_prompt_version: s6-proposal-json-v2
 reviewer_prompt_version: s6-review-v1
 retrieval:
   top_k: 3
@@ -62,3 +62,29 @@ budget:
   max_consecutive_run_errors: 2
 session_root: data/s7-deepseek/sessions
 snapshot_root: data/s7-deepseek/snapshots
+global_api_budget:
+  max_requests: 2000
+  max_tokens: 50000000
+  max_cost: "50.00"
+  currency: USD
+  action:
+    provider: deepseek
+    model_id: deepseek-flash
+    input_token_reservation: 20000
+    output_token_reservation: 128
+    input_price_per_million: "0.15"
+    output_price_per_million: "0.60"
+  generator:
+    provider: deepseek
+    model_id: deepseek-flash
+    input_token_reservation: 200000
+    output_token_reservation: 4096
+    input_price_per_million: "0.15"
+    output_price_per_million: "0.60"
+  reviewer:
+    provider: deepseek
+    model_id: deepseek-flash
+    input_token_reservation: 200000
+    output_token_reservation: 4096
+    input_price_per_million: "0.15"
+    output_price_per_million: "0.60"
