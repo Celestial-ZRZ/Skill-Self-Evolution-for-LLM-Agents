@@ -38,6 +38,11 @@ TOOL_ALLOWED = {
     },
 }
 
+# S7 实验模块依赖表。
+S7_ALLOWED = {
+    "taskpool": {"contracts"},
+}
+
 # S4 既有实现模块；不在 S5/S6 依赖表中，但必须被显式分类。
 S4_MODULES = {"agent", "alfworld_env", "baseline", "contracts", "environment", "llm", "runlog"}
 
@@ -51,7 +56,7 @@ FORBIDDEN_BY_MODULE = {
     "gate_calibration": {"alfworld_env", "baseline", "runlog_internal"},
 }
 
-ALL_TABLES = {**ALLOWED, **S6_ALLOWED, **TOOL_ALLOWED}
+ALL_TABLES = {**ALLOWED, **S6_ALLOWED, **TOOL_ALLOWED, **S7_ALLOWED}
 
 
 def imports_of(path: Path) -> tuple[set[str], set[str], list[ast.stmt]]:
