@@ -96,7 +96,7 @@ __all__ = [
     "validate_l0",
 ]
 
-PROPOSAL_PROMPT_VERSION = "s6-proposal-json-v4"
+PROPOSAL_PROMPT_VERSION = "s6-proposal-json-v5"
 REVIEWER_PROMPT_VERSION = "s6-review-v1"
 _DEFAULT_CONFIG = Path("configs/s6-mock.yaml")
 _MAX_SOURCES = 6  # 当前 Experience + 最多 5 条历史
@@ -129,10 +129,24 @@ GENERATOR_SYSTEM = (
     "action_occurred {step_index, action}; environment_feedback {step_index, observation_after, done, won}; "
     "task_requirement {requirement}; skill_reference {skill_id, version}. If a claim cannot be structured, use data={}. "
     "Each inference object has inference_id, text, based_on_claim_ids (array of observation claim_id values). "
+    "Cross-field rules, also enforced by the validator: every operation except NO_CHANGE needs at least one "
+    "observation; skill_draft.source_experience_ids must be a non-empty SUBSET of source_experience_ids and must "
+    "never introduce an id that is absent from source_experience_ids; every based_on_claim_ids entry must equal a "
+    "claim_id you defined in observations; no array may contain duplicate values. "
     "target_version must equal the CURRENT version of target_skill_id exactly as listed in active_snapshot "
     "(the runner will assign the incremented version); do NOT invent a new version number. "
     "Use only the exact experience_id and run_id values that appear in the context for source_experience_ids, "
     "source_run_ids, skill_draft.source_experience_ids, and every observation.source_ids; never invent identifiers. "
+    "Canonical shape for an ADD proposal (copy the structure, replace placeholders with real ids): "
+    "{\"operation\":\"ADD\",\"target_skill_id\":null,\"target_version\":null,\"skill_draft\":{\"skill_id\":\"kebab-case-id\","
+    "\"skill_name\":\"Short name\",\"description\":\"What the skill achieves.\",\"applicable_conditions\":[\"When to use it.\"],"
+    "\"procedure\":[\"Step one.\"],\"pitfalls\":[],\"keywords\":[\"term\"],\"task_types\":[\"pick_and_place_simple\"],"
+    "\"source_experience_ids\":[\"exp:REAL_ID\"]},\"retire_skill_ids\":[],\"retire_reason\":null,"
+    "\"source_experience_ids\":[\"exp:REAL_ID\"],\"source_run_ids\":[\"REAL_RUN_ID\"],"
+    "\"observations\":[{\"claim_id\":\"c1\",\"kind\":\"task_result\",\"source_ids\":[\"exp:REAL_ID\"],"
+    "\"text\":\"The run succeeded.\",\"data\":{\"success\":true,\"termination_reason\":\"success\",\"step_count\":3}}],"
+    "\"inferences\":[{\"inference_id\":\"i1\",\"text\":\"Reusable.\",\"based_on_claim_ids\":[\"c1\"]}],"
+    "\"rationale\":\"Why this update is warranted.\"} "
     "Conservative policy: prefer NO_CHANGE when existing active skills already cover the evidence; prefer REVISE for a "
     "minimal improvement; use ADD only for genuinely independent reusable knowledge; RETIRE or REVISE_RETIRE require a "
     "specific locatable problem and at least two distinct task instances. "
@@ -576,8 +590,11 @@ _REPAIR_RULES = (
     "retire_reason required; "
     "REVISE_RETIRE -> target_skill_id, target_version, skill_draft required, retire_skill_ids non-empty and "
     "excluding the target, retire_reason required. "
-    "Also re-check that skill_draft contains no version or status field, that every observation has TOP-LEVEL "
-    "claim_id, kind, source_ids and text, and that every identifier is copied from the context rather than invented."
+    "Also re-check these cross-field rules: every operation except NO_CHANGE needs at least one observation; "
+    "skill_draft.source_experience_ids must be a non-empty subset of source_experience_ids and must not introduce "
+    "new ids; every based_on_claim_ids entry must be a claim_id you defined; no array may contain duplicates; "
+    "every observation needs TOP-LEVEL claim_id, kind, source_ids and text; skill_draft must contain no version or "
+    "status field; and every identifier must be copied from the context rather than invented."
 )
 
 

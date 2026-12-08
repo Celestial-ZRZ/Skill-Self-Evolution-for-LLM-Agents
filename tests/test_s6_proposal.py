@@ -226,6 +226,9 @@ class ProposalGenerationTests(unittest.TestCase):
         self.assertIn("Do not attach a draft or a target to NO_CHANGE", system)
         for rule in ("ADD ->", "REVISE ->", "RETIRE ->", "REVISE_RETIRE ->"):
             self.assertIn(rule, system)
+        self.assertIn("SUBSET of source_experience_ids", system)
+        self.assertIn("at least one observation", system)
+        self.assertIn("Canonical shape for an ADD proposal", system)
 
     def test_technical_retries_are_bounded(self):
         client = ScriptedClient([
