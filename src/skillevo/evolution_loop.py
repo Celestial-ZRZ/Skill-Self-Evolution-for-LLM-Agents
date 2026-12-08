@@ -97,7 +97,7 @@ __all__ = [
     "validate_l0",
 ]
 
-PROPOSAL_PROMPT_VERSION = "s6-proposal-json-v5"
+PROPOSAL_PROMPT_VERSION = "s6-proposal-json-v6"
 
 # Skill 文本中禁止出现的实例级命令字面量（如 'go to desk 1'）。
 # 实测：seed-v1 与 C1 快照命中 0 次；C2 快照命中 87 次，后者正是 invalid_action 的来源。
@@ -156,6 +156,10 @@ GENERATOR_SYSTEM = (
     "\"text\":\"The run succeeded.\",\"data\":{\"success\":true,\"termination_reason\":\"success\",\"step_count\":3}}],"
     "\"inferences\":[{\"inference_id\":\"i1\",\"text\":\"Reusable.\",\"based_on_claim_ids\":[\"c1\"]}],"
     "\"rationale\":\"Why this update is warranted.\"} "
+    "skill_draft text must state PRINCIPLES only. Never put instance-level action commands inside quotes, "
+    "such as 'go to desk 1' or 'examine mug 3': object and receptacle numbers differ between rooms, and "
+    "copied commands are rejected by the validator. Write \"navigate to the receptacle holding the target\" "
+    "instead of \"go to desk 1\", and \"pick up the target object\" instead of \"take mug 3 from countertop 1\". "
     "Conservative policy: prefer NO_CHANGE when existing active skills already cover the evidence; prefer REVISE for a "
     "minimal improvement; use ADD only for genuinely independent reusable knowledge; RETIRE or REVISE_RETIRE require a "
     "specific locatable problem and at least two distinct task instances. "
@@ -620,6 +624,8 @@ _REPAIR_RULES = (
     "retire_reason required; "
     "REVISE_RETIRE -> target_skill_id, target_version, skill_draft required, retire_skill_ids non-empty and "
     "excluding the target, retire_reason required. "
+    "Also re-check the STYLE rule: skill_draft text must contain principles only and never quoted instance "
+    "commands such as 'go to desk 1'. "
     "Also re-check these cross-field rules: every operation except NO_CHANGE needs at least one observation; "
     "skill_draft.source_experience_ids must be a non-empty subset of source_experience_ids and must not introduce "
     "new ids; every based_on_claim_ids entry must be a claim_id you defined; no array may contain duplicates; "

@@ -15,7 +15,7 @@ generator_model:
   provider: mock_proposal
 reviewer_model:
   provider: mock_reviewer
-generator_prompt_version: s6-proposal-json-v5
+generator_prompt_version: s6-proposal-json-v6
 reviewer_prompt_version: s6-review-v2
 retrieval:
   top_k: 3
