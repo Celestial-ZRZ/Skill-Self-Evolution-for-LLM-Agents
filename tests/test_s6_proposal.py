@@ -201,6 +201,32 @@ class ProposalGenerationTests(unittest.TestCase):
         self.assertEqual(raised.exception.attempts, 2)
         self.assertEqual(len(client.calls), 2)
 
+    def test_repair_message_restates_operation_field_contract(self):
+        """真实模型会给出 NO_CHANGE + skill_draft；修复消息必须重申各操作字段规则。"""
+        invalid = self._payload(
+            operation="NO_CHANGE", target_skill_id="alpha", target_version=1,
+            skill_draft=self._draft("alpha"),
+        )
+        client = ScriptedClient([json.dumps(invalid), json.dumps(self._payload())])
+        proposal = generate_proposal(
+            client, self.context, proposal_id="prop:strict", update_id="upd:strict", created_at=T0,
+        )
+        self.assertEqual(proposal.operation, "ADD")
+        repair = client.calls[1][-1].content
+        self.assertIn("schema validator", repair)
+        for rule in ("NO_CHANGE ->", "ADD ->", "REVISE ->", "RETIRE ->", "REVISE_RETIRE ->"):
+            self.assertIn(rule, repair)
+
+    def test_system_prompt_states_operation_field_contract(self):
+        client = ScriptedClient([json.dumps(self._payload())])
+        generate_proposal(
+            client, self.context, proposal_id="prop:contract", update_id="upd:contract", created_at=T0,
+        )
+        system = client.calls[0][0].content
+        self.assertIn("Do not attach a draft or a target to NO_CHANGE", system)
+        for rule in ("ADD ->", "REVISE ->", "RETIRE ->", "REVISE_RETIRE ->"):
+            self.assertIn(rule, system)
+
     def test_technical_retries_are_bounded(self):
         client = ScriptedClient([
             ModelCallError(ErrorCode.TIMEOUT),
