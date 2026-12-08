@@ -119,15 +119,14 @@ S6 已交付完整的"动态 Skill 自进化"工程闭环（Proposal → L0/L1/L
 | 命令或方法 | 实际结果 | 证据 / 限制 |
 |---|---|---|
 | `python -m unittest discover -s tests`（容器内） | 328 项通过，0 失败 | 含新增 `test_taskpool`、`test_alfworld_pool`、`test_experiment` |
-| `scripts/run_s7_experiment.py`（真实 DeepSeek，第二轮） | A/B/C1/C2 四组均完成评估（48 关） | 原始日志在 gitignore 的 `logs/s7-deepseek-r2`，结论见 [S7 结果记录](../reviews/S7-EXPERIMENT-RESULT-2026-12-08.md) |
+| `scripts/run_s7_experiment.py`（真实 DeepSeek，第二轮） | A 54.2% / B 58.3% / C1 64.6% / C2 52.1%，四组均 48 关 | 原始日志在 gitignore 的 `logs/s7-deepseek-r2`，结论见 [S7 结果记录](../reviews/S7-EXPERIMENT-RESULT-2026-12-08.md) |
 
 ### 已知问题 / 阻塞
 
-- **C1/C2 提示词版本不一致**：C2 因生成失败先后修复到 v4/v5，而 A/B/C1 使用 v3；严格对比需同版本重跑 C1。
-- 生成器仍有残留不稳定性：C1 有 5 次、C2 有 3 次 `UPDATE_ERROR`，各 1 次 `RUN_ERROR`。
-- 成功率差异（A 54.2% vs B/C1 58.3%、C2 56.2%）在 48 关样本下不显著，未做显著性检验。
-- 每组仅一轮，未做多次重复与跨抽样稳健性检查。
+- 每组仅一轮，未做多次重复；48 关下单次统计噪声约 ±7pp，本轮 +10.4pp（C1 vs A）与 −12.5pp（C2 vs C1）均接近判别边界。
+- 未做显著性检验。
 - 课程要求的「典型成功/失败案例」尚未单独归档。
+- 提示词在 S7 期间由 v1 迭代到生成器 v5 / Reviewer v2，属 Schema 合规性修复；校准预注册记录保持 v1 不变。
 
 ## 9. 最终 PR 与验收（项目负责人确认）
 

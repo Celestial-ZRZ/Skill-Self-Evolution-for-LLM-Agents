@@ -279,6 +279,15 @@
 - **接口**：`S6Settings.global_api_budget` 为可选的新配置；缺失时离线不受影响，真实客户端在动作执行前被拒绝。`SessionCheckpoint.api_request_count` 默认为 0，旧离线检查点兼容。S4/S5 源码和公开契约不变。
 - **证据**：15 项本地 Fake 回归，覆盖跨角色共享额度、三类硬限制、超时/崩溃、重启/人工恢复、账本删除及异常用量；真实 API 0。接口与限制见 [预算说明](modules/api_budget.md)。
 
+## D031：S7 期间 Proposal/Reviewer 提示词的 Schema 合规性迭代（2026-12-08）
+
+- **背景**：S6 的 Prompt 直到 S7 首次接入真实 DeepSeek 多任务运行时才暴露结构性问题。Round 1 中 18 份提案有 15 份因 `TARGET_VERSION_MISMATCH` 被 L0 拒绝；Round 2 首轮 C2 在 task 5 因「NO_CHANGE 携带 skill_draft」连续格式失败而熔断；修复后又暴露 `skill_draft.source_experience_ids` 非子集；再修复后暴露 Reviewer 输出「PASS 携带 issues」。这些均为真实模型行为与严格校验器之间的契约不一致。
+- **决策**：仅修改提示词文本与修复消息，不改 Schema、不改 L0/L1/L2 判据、不改五维语义、不改 12 次请求上限与格式修复次数上限。生成器 `s6-proposal-json-v1 → v5`（v3 明确 `target_version` 与 `source_ids` 语义；v4 列出五操作的字段互斥；v5 补交叉字段规则并附合法示例）；Reviewer `s6-review-v1 → v2`（明确 PASS 必须 `issues=[]` 且 `repairable=false`，并附示例）。
+- **备选**：（a）放宽校验器接受 PASS+issues——否决，会使非 PASS 信号被静默吞掉，破坏闸门的可审计性；（b）提高 `format_repairs` 上限到 2——已否决，S6 已批准值 1，且存在 `test_config_cannot_raise_approved_caps` 回归专门锁定；（c）在代码里自动规范化模型输出——否决，等于让确定性代码猜测模型意图。
+- **理由**：规则本是已批准设计，问题在于提示词未把规则写清。把契约明确地告诉模型，比放宽校验或静默修复更保留可审计性。
+- **影响**：历史校准记录（2026-11-23，prompt v1）**保持原样不回溯**，`configs/s6-gate-calibration.example.yaml` 仍保留 v1 以维持预注册可复现性；D028 的「不调 L2 Prompt/阈值来凑 G07 ACCEPT」约束依然成立——本次修改目的是消除格式失败，未重新运行校准案例，也未以任何校准结果为依据。S6 的 Mock 默认配置与 S7 配置使用新版本。
+- **验证证据**：容器内 330 项测试通过（含新增的提示词契约与修复消息回归）；修复后 C2 学习阶段 36/36 完成且 0 次 `UPDATE_ERROR`（修复前同一环节连续 3 次失败即熔断）；Round 2 四组结果见 [S7 实验记录](reviews/S7-EXPERIMENT-RESULT-2026-12-08.md)。
+
 ## 新决策模板
 
 ```text
