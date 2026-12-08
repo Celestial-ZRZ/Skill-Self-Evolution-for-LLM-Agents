@@ -106,23 +106,27 @@ S6 已交付完整的"动态 Skill 自进化"工程闭环（Proposal → L0/L1/L
 
 | 子任务 | 状态 | 实现说明 | Commit |
 |---|---|---|---|
-| T7.0 数据准备 | 未开始 |  |  |
-| T7.1 实验运行器 | 未开始 |  |  |
-| T7.2 无 Skill 基线 | 未开始 |  |  |
-| T7.3 静态 Skill | 未开始 |  |  |
-| T7.4 动态 Skill（Naive/Gated） | 未开始 |  |  |
-| T7.5 统计与分析 | 未开始 |  |  |
-| T7.6 报告底稿与案例归档 | 未开始 |  |  |
+| T7.0 数据准备 | 完成 | `taskpool` 契约 + `alfworld_pool` 发现/探测 + `scripts/build_pool.py`；已建 train 36 关、test 48 关两池 | `110b0ef` `53e613f` `2b47967` |
+| T7.1 实验运行器 | 完成 | `experiment` 模块四组运行器 + `scripts/run_s7_experiment.py` 编排 | `7be14b2` `5b25cc8` |
+| T7.2 无 Skill 基线 | 完成 | 两轮真实运行（30 关 / 48 关） | `f7fa1b7`（记录） |
+| T7.3 静态 Skill | 完成 | 同上，冻结 `seed-v1` 快照 | 同上 |
+| T7.4 动态 Skill（Naive/Gated） | 部分完成 | C1 两轮完成；**C2 两轮均因生成器格式故障熔断，无评估数据** | 同上 |
+| T7.5 统计与分析 | 完成 | `scripts/analyze_s7.py` 生成成功率/类型分解/演化统计表 | `aa80bed` |
+| T7.6 报告底稿与案例归档 | 部分完成 | 已出两轮结果记录；典型成功/失败案例尚未单独归档 | `f7fa1b7` |
 
 ### 测试与验证
 
 | 命令或方法 | 实际结果 | 证据 / 限制 |
 |---|---|---|
-| 待填写 | 未执行 |  |
+| `python -m unittest discover -s tests`（容器内） | 328 项通过，0 失败 | 含新增 `test_taskpool`、`test_alfworld_pool`、`test_experiment` |
+| `scripts/run_s7_experiment.py`（真实 DeepSeek，两轮） | A/B/C1 完整；C2 未完成 | 原始日志在 gitignore 的 `logs/s7-deepseek*`，结论见 [S7 结果记录](../reviews/S7-EXPERIMENT-RESULT-2026-12-08.md) |
 
 ### 已知问题 / 阻塞
 
-- 待填写。
+- **C2（质量门控组）未完成**：两轮均在生成器连续产出不合 Schema 的 JSON 后触发 `format_repairs` 熔断（上限已从 1 放宽到 2 仍不足）。因此「质量门控是否带来增益」尚无数据。
+- C1 学习阶段存在约 14%（5/36）的 `UPDATE_ERROR`，同为生成器格式/技术故障，未触发熔断。
+- 成功率差异（A 54.2% vs B/C1 58.3%）在 48 关样本下不显著，未做显著性检验。
+- 每组仅一轮，未做多次重复与跨抽样稳健性检查。
 
 ## 9. 最终 PR 与验收（项目负责人确认）
 
