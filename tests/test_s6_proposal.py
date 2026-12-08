@@ -289,8 +289,11 @@ class ProposalGenerationTests(unittest.TestCase):
         self.assertIn("SUBSET of source_experience_ids", system)
         self.assertIn("at least one observation", system)
         self.assertIn("Canonical shape for an ADD proposal", system)
-        self.assertIn("PRINCIPLES only", system)
-        self.assertIn("go to desk 1", system)  # 反例必须出现在提示词里
+        self.assertIn("PROCEDURE FOR A TASK FAMILY", system)
+        self.assertIn("take <target> from <receptacle>", system)  # 角色占位符
+        self.assertIn("prefer fewer, broader, reusable skills", system)  # 鼓励综合型 Skill
+        self.assertIn("silently verify", system)  # 输出前自查
+        self.assertIn("desk 1, mug 3", system)  # 反例必须出现在提示词里
 
     def test_technical_retries_are_bounded(self):
         client = ScriptedClient([

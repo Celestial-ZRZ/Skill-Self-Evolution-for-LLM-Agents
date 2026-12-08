@@ -432,6 +432,63 @@ class DecisionTests(unittest.TestCase):
             decide_gate("quality_gated", make_l0(True), self.proposal)
 
 
+class RevisionInstructionTests(unittest.TestCase):
+    """修订指令必须把 Reviewer 的具体意见转成定向改写动作。"""
+
+    def setUp(self):
+        self.snapshot = make_snapshot((make_skill("alpha"),))
+        self.run, self.experience = make_evidence(self.snapshot)
+        self.proposal = make_proposal(self.snapshot, self.run, self.experience)
+        self.context = ProposalContext(
+            session_id=SESSION, current_run=self.run,
+            current_experience=self.experience, history=(), snapshot=self.snapshot,
+        )
+
+    def _gate_with_d2_partial(self):
+        dims = dict(
+            d1=make_dim(), d2=make_dim("PARTIAL", issues=("single instance only",), repairable=True),
+            d3=make_dim(), d4=make_dim(), d5=make_dim(),
+        )
+        return GateResult(
+            gate_result_id="gate:rev", proposal_id=self.proposal.proposal_id,
+            update_id=self.proposal.update_id, gate_mode="quality_gated",
+            l0=make_l0(True), l1=(make_check("VERIFIED"),), l2=make_l2(**dims),
+            decision="REQUEST_REVISION", technical_error=None,
+            revision_attempt=0, revision_of=None, created_at=T0,
+        )
+
+    def test_revision_instruction_carries_issue_and_rewrite_rules(self):
+        client = ScriptedClient([json.dumps({
+            "operation": "ADD", "target_skill_id": None, "target_version": None,
+            "skill_draft": {
+                "skill_id": "new-skill", "skill_name": "Skill new-skill",
+                "description": "Reusable guidance.", "applicable_conditions": ["When the task matches."],
+                "procedure": ["Do the matching action."], "pitfalls": [], "keywords": ["mug"],
+                "task_types": ["pick_clean_then_place_in_recep"],
+                "source_experience_ids": [self.experience.experience_id],
+            },
+            "retire_skill_ids": [], "retire_reason": None,
+            "source_experience_ids": [self.experience.experience_id],
+            "source_run_ids": [str(self.run.run_id)],
+            "observations": [{
+                "claim_id": "c1", "kind": "task_result",
+                "source_ids": [self.experience.experience_id], "text": "The run succeeded.",
+                "data": {"success": True, "termination_reason": "success", "step_count": 1},
+            }],
+            "inferences": [{"inference_id": "i1", "text": "Reusable.", "based_on_claim_ids": ["c1"]}],
+            "rationale": "Use it.",
+        })])
+        revised = generate_revision(
+            client, self.proposal, self._gate_with_d2_partial(), self.context,
+        )
+        self.assertEqual(revised.revision_attempt, 1)
+        payload = json.loads(client.calls[0][-1].content)["revision_instruction"]
+        self.assertIn("single instance only", payload)          # Reviewer 原文
+        self.assertIn("D2 generalizability is PARTIAL", payload)
+        self.assertIn("replace every concrete object or receptacle identifier with a role", payload)
+        self.assertIn("take <target> from <receptacle>", payload)
+
+
 class GateOrchestrationTests(unittest.TestCase):
     def setUp(self):
         self.snapshot = make_snapshot((make_skill("alpha"),))

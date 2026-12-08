@@ -97,7 +97,7 @@ __all__ = [
     "validate_l0",
 ]
 
-PROPOSAL_PROMPT_VERSION = "s6-proposal-json-v6"
+PROPOSAL_PROMPT_VERSION = "s6-proposal-json-v7"
 
 # Skill 文本中禁止出现的实例级命令字面量（如 'go to desk 1'）。
 # 实测：seed-v1 与 C1 快照命中 0 次；C2 快照命中 87 次，后者正是 invalid_action 的来源。
@@ -156,10 +156,28 @@ GENERATOR_SYSTEM = (
     "\"text\":\"The run succeeded.\",\"data\":{\"success\":true,\"termination_reason\":\"success\",\"step_count\":3}}],"
     "\"inferences\":[{\"inference_id\":\"i1\",\"text\":\"Reusable.\",\"based_on_claim_ids\":[\"c1\"]}],"
     "\"rationale\":\"Why this update is warranted.\"} "
-    "skill_draft text must state PRINCIPLES only. Never put instance-level action commands inside quotes, "
-    "such as 'go to desk 1' or 'examine mug 3': object and receptacle numbers differ between rooms, and "
-    "copied commands are rejected by the validator. Write \"navigate to the receptacle holding the target\" "
-    "instead of \"go to desk 1\", and \"pick up the target object\" instead of \"take mug 3 from countertop 1\". "
+    "Before returning, silently verify: (a) no field contains a \"<name> <number>\" instance; "
+    "(b) the skill would still apply to a different room of the same task type; "
+    "(c) each procedure step says how to decide, not what this run did. Rewrite if any check fails. "
+    "Write the skill as a PROCEDURE FOR A TASK FAMILY, not a report of one episode. Rules: "
+    "(1) Name roles, never instances: write \"the target object\", \"the receptacle holding it\", "
+    "\"the destination surface\"; never write an object or receptacle with a number (desk 1, mug 3), "
+    "and never put instance-level commands inside quotes. "
+    "(2) Every procedure step is conditional and role-based, in the form [condition] -> [action on a role]. "
+    "Good: \"If the target is not visible, navigate to an unvisited open surface and look.\" "
+    "Bad: \"Go to the coffeetable and look.\" "
+    "(3) Keep steps executable by using the environment action verbs with role placeholders: "
+    "take <target> from <receptacle>, heat <target> with <appliance>, put <target> in <destination>. "
+    "(4) applicable_conditions describe TASK STRUCTURE, not the episode: good \"Task requires heating an object "
+    "then placing it in a receptacle\"; bad \"The mug was on the countertop in the observed kitchen\". "
+    "(5) description states the task family the skill covers and the general goal it achieves. "
+    "(6) pitfalls describe recurring failure modes of that family, not this run's single slip. "
+    "(7) keywords are concept tokens (verbs, states, object classes) and task_types are ALFWorld task type "
+    "ids; neither may contain instance numbers or trial-specific identifiers. "
+    "(8) When one flow covers several task types, write ONE broader skill and list all of them in task_types "
+    "instead of several near-duplicate skills; prefer fewer, broader, reusable skills. "
+    "(9) If the evidence covers only one episode, still write the most general version this evidence does not "
+    "contradict, and do not invent details the evidence cannot support. "
     "Conservative policy: prefer NO_CHANGE when existing active skills already cover the evidence; prefer REVISE for a "
     "minimal improvement; use ADD only for genuinely independent reusable knowledge; RETIRE or REVISE_RETIRE require a "
     "specific locatable problem and at least two distinct task instances. "
@@ -624,8 +642,9 @@ _REPAIR_RULES = (
     "retire_reason required; "
     "REVISE_RETIRE -> target_skill_id, target_version, skill_draft required, retire_skill_ids non-empty and "
     "excluding the target, retire_reason required. "
-    "Also re-check the STYLE rule: skill_draft text must contain principles only and never quoted instance "
-    "commands such as 'go to desk 1'. "
+    "Also re-check the STYLE rules: skill_draft must be a task-family procedure, with roles instead of "
+    "instances, conditional role-based steps, role placeholders such as take <target> from <receptacle>, "
+    "no instance numbers, and no quoted instance commands such as 'go to desk 1'. "
     "Also re-check these cross-field rules: every operation except NO_CHANGE needs at least one observation; "
     "skill_draft.source_experience_ids must be a non-empty subset of source_experience_ids and must not introduce "
     "new ids; every based_on_claim_ids entry must be a claim_id you defined; no array may contain duplicates; "
@@ -1367,6 +1386,38 @@ def gate_proposal(
     )
 
 
+def _review_fix_hints(gate_result: GateResult) -> str:
+    """把 Reviewer 的具体意见与维度状态转成定向改写指令。"""
+    lines: list[str] = []
+    review = gate_result.l2
+    if review is not None:
+        for key, label in (
+            ("d1", "D1 evidence consistency"), ("d2", "D2 generalizability"),
+            ("d3", "D3 actionability"), ("d4", "D4 applicability"), ("d5", "D5 library consistency"),
+        ):
+            dimension = getattr(review, key)
+            if dimension.status == "PASS":
+                continue
+            issues = "; ".join(dimension.issues[:3])
+            lines.append(f"{label} is {dimension.status}: {issues}")
+    for check in gate_result.l1 or ():
+        if check.status != "VERIFIED":
+            lines.append(f"L1 {check.kind} check {check.claim_id} is {check.status}: {check.message}")
+    return "\n".join(lines) if lines else "No specific issue was recorded."
+
+
+_D2_REWRITE_RULES = (
+    "If D2 (generalizability) is not PASS, rewrite the skill as follows: replace every concrete object or "
+    "receptacle identifier with a role; restate each procedure step as [condition] -> [action on a role]; "
+    "use role placeholders such as take <target> from <receptacle>; move episode-specific detail out of the "
+    "skill or drop it; widen task_types only where the same flow genuinely applies. "
+    "If D3 (actionability) is not PASS, keep the environment action verbs and add the missing preconditions "
+    "instead of deleting the step. If D1 is not PASS, fix or remove the unsupported claims without adding "
+    "new sources. If D4 is not PASS, state task-structure preconditions rather than episode facts. "
+    "If D5 is not PASS, align the content with the existing active skills instead of duplicating them. "
+)
+
+
 def generate_revision(
     client: LLMClient,
     original: SkillUpdateProposal,
@@ -1419,9 +1470,10 @@ def generate_revision(
     payload["original_proposal"] = original.model_dump(mode="json")
     payload["gate_result"] = gate_result.model_dump(mode="json")
     payload["revision_instruction"] = (
-        "Return a corrected proposal JSON payload for P1. You may correct claims, change the skill content, "
-        "or legally change the operation, including NO_CHANGE. Do not add source_experience_ids or "
-        "source_run_ids beyond the original proposal."
+        "Return a corrected proposal JSON payload for P1. Fix only what the review flagged; you may correct "
+        "claims, change the skill content, or legally change the operation, including NO_CHANGE. Do not add "
+        "source_experience_ids or source_run_ids beyond the original proposal.\n"
+        "Reviewer findings:\n" + _review_fix_hints(gate_result) + "\n" + _D2_REWRITE_RULES
     )
     messages = [
         Message(
