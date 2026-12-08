@@ -30,7 +30,7 @@ generator:
 reviewer:
   provider: mock
   model_id: mock-reviewer-v1
-  prompt_version: s6-review-v1
+  prompt_version: s6-review-v2
 budget:
   max_llm_request_attempts_per_task: 12
   technical_retries: 2

@@ -74,7 +74,7 @@ LearningSession：
 | 名字 | 作用 | 参数 | 返回 | 异常 |
 |---|---|---|---|---|
 | `PROPOSAL_PROMPT_VERSION` | 默认 Proposal Prompt 版本 | — | `"s6-proposal-json-v5"` | — |
-| `REVIEWER_PROMPT_VERSION` | 默认 Reviewer Prompt 版本 | — | `"s6-review-v1"` | — |
+| `REVIEWER_PROMPT_VERSION` | 默认 Reviewer Prompt 版本 | — | `"s6-review-v2"` | — |
 | `BudgetSettings` | 预算与熔断阈值 | `**fields` | `BudgetSettings` | `pydantic.ValidationError` |
 | `LearningSession` | 固定顺序多任务学习闭环 | `store`；`environment`；`action_client`；`generator_client`；`tasks`；`settings`；`output_dir`；`reviewer_client` | 实例 | `TypeError`；`ValueError` |
 | `ProposalBudget` | 单次生成尝试上限 | `max_attempts`；`technical_retries`；`format_repairs` | `ProposalBudget` | `pydantic.ValidationError` |

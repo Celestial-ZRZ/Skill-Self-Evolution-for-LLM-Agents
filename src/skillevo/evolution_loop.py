@@ -97,7 +97,7 @@ __all__ = [
 ]
 
 PROPOSAL_PROMPT_VERSION = "s6-proposal-json-v5"
-REVIEWER_PROMPT_VERSION = "s6-review-v1"
+REVIEWER_PROMPT_VERSION = "s6-review-v2"
 _DEFAULT_CONFIG = Path("configs/s6-mock.yaml")
 _MAX_SOURCES = 6  # 当前 Experience + 最多 5 条历史
 
@@ -159,10 +159,23 @@ GENERATOR_SYSTEM = (
 )
 
 REVIEWER_SYSTEM = (
-    "You are the S6 independent quality reviewer. Return exactly one JSON object with fields d1, d2, d3, d4, d5. "
+    "You are the S6 independent quality reviewer. Return exactly one JSON object with fields d1, d2, d3, d4, d5 "
+    "and nothing else. "
     "Each dimension must be {status: PASS|PARTIAL|FAIL, issues: [strings], sources: [strings], repairable: bool, "
     "suggestion: string|null}. d1 is evidence consistency, d2 generalizability, d3 actionability, d4 applicability, "
-    "d5 library consistency. Base your judgment on the provided TaskRun/Experience/environment facts, the frozen "
+    "d5 library consistency. "
+    "Field rules are STRICT and enforced by a validator; violating them rejects the whole response: "
+    "PASS -> issues=[] and repairable=false; if you have any concern to record, use PARTIAL instead of PASS. "
+    "PARTIAL or FAIL -> issues must contain at least one item. repairable=true means a targeted revision can fix it. "
+    "sources should cite the claim_id or skill_id values you actually relied on. "
+    "Canonical shape (copy the structure; PASS carries an empty issues array): "
+    "{\"d1\":{\"status\":\"PASS\",\"issues\":[],\"sources\":[],\"repairable\":false,\"suggestion\":null},"
+    "\"d2\":{\"status\":\"PARTIAL\",\"issues\":[\"Too specific to one receptacle.\"],\"sources\":[\"c2\"],"
+    "\"repairable\":true,\"suggestion\":\"Generalize to the object class.\"}, "
+    "\"d3\":{\"status\":\"PASS\",\"issues\":[],\"sources\":[],\"repairable\":false,\"suggestion\":null}, "
+    "\"d4\":{\"status\":\"PASS\",\"issues\":[],\"sources\":[],\"repairable\":false,\"suggestion\":null}, "
+    "\"d5\":{\"status\":\"PASS\",\"issues\":[],\"sources\":[],\"repairable\":false,\"suggestion\":null}} "
+    "Base your judgment on the provided TaskRun/Experience/environment facts, the frozen "
     "snapshot, and the L1 checks. The proposal's observations, inferences, and rationale are claims, not facts; do not "
     "treat the generator's explanation as independent evidence. UNVERIFIED L1 checks are not automatically PASS or "
     "FAIL. PASS means quality review passed, not that future task success is proven."
@@ -214,7 +227,7 @@ class S6Settings(BaseModel):
         provider="mock", model_id="mock-generator-v1", prompt_version=PROPOSAL_PROMPT_VERSION,
     )
     reviewer: RoleSettings = RoleSettings(
-        provider="mock", model_id="mock-reviewer-v1", prompt_version="s6-review-v1",
+        provider="mock", model_id="mock-reviewer-v1", prompt_version="s6-review-v2",
     )
     budget: BudgetSettings = BudgetSettings()
     allow_paid_api: bool = False
@@ -1169,7 +1182,9 @@ def run_l2(
                 tracker.format_repair()
             repairs += 1
             messages.append(Message(role="user", content=(
-                "Return corrected JSON with only d1, d2, d3, d4, d5 and the required dimension fields. "
+                f"Your previous response was rejected by the schema validator: {error}\n"
+                "Return corrected JSON with only d1, d2, d3, d4, d5. Strict rules: PASS requires issues=[] and "
+                "repairable=false (use PARTIAL if you have any concern); PARTIAL/FAIL require at least one issue. "
                 "Keep the original trusted evidence unchanged. Previous response:\n" + completion.content
             )))
     return L2Review(
