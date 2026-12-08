@@ -57,7 +57,7 @@ history:
 budget:
   max_llm_request_attempts_per_task: 12
   technical_retries: 2
-  format_repairs: 2
+  format_repairs: 1
   quality_revisions: 1
   conflict_regenerations: 1
   max_consecutive_update_errors: 3
