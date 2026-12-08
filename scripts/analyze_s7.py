@@ -60,8 +60,11 @@ def _per_type_table(report: dict) -> list[str]:
 
 
 def _evolution_table(report: dict) -> list[str]:
-    lines = ["## Skill 演化统计（学习阶段）", "", "| 组 | 最终快照 | Skill 数 | ADD | REVISE | RETIRE | UNCHANGED | REJECT |",
-             "|---|---|---|---|---|---|---|---|"]
+    lines = [
+        "## Skill 演化统计（学习阶段）", "",
+        "| 组 | 最终快照 | Skill 数 | UPDATED | UNCHANGED | REJECTED | UPDATE_ERROR | RUN_ERROR |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
     for group in ("C1", "C2"):
         item = report.get("groups", {}).get(group)
         if not item or "final_snapshot" not in item:
@@ -70,9 +73,25 @@ def _evolution_table(report: dict) -> list[str]:
         counts = Counter(info.get("updates", []))
         lines.append(
             f"| {group} | {info.get('snapshot_id')} | {info.get('skill_count', 0)} | "
-            f"{counts.get('UPDATED', 0)} | {counts.get('REVISED', 0)} | {counts.get('RETIRED', 0)} | "
-            f"{counts.get('UNCHANGED', 0)} | {counts.get('REJECTED', 0)} |"
+            f"{counts.get('UPDATED', 0)} | {counts.get('UNCHANGED', 0)} | {counts.get('REJECTED', 0)} | "
+            f"{counts.get('UPDATE_ERROR', 0)} | {counts.get('RUN_ERROR', 0)} |"
         )
+    lines += [
+        "",
+        "> UPDATED 包含 ADD/REVISE/RETIRE/REVISE_RETIRE 等具体操作；操作分布见下表（仅当汇总包含 operations 时）。",
+        "",
+    ]
+    if any("operations" in report.get("groups", {}).get(g, {}).get("final_snapshot", {}) for g in ("C1", "C2")):
+        lines += ["| 组 | ADD | REVISE | RETIRE | REVISE_RETIRE |", "|---|---|---|---|---|"]
+        for group in ("C1", "C2"):
+            item = report.get("groups", {}).get(group)
+            if not item or "final_snapshot" not in item:
+                continue
+            ops = Counter(item["final_snapshot"].get("operations", []))
+            lines.append(
+                f"| {group} | {ops.get('ADD', 0)} | {ops.get('REVISE', 0)} | "
+                f"{ops.get('RETIRE', 0)} | {ops.get('REVISE_RETIRE', 0)} |"
+            )
     return lines
 
 

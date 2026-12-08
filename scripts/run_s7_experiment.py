@@ -110,6 +110,9 @@ def _run_group_c(
         "snapshot_id": final_snapshot.snapshot_id if final_snapshot else None,
         "skill_count": final_snapshot.skill_count if final_snapshot else 0,
         "updates": [record.status for record in store.read_updates()],
+        "operations": [
+            record.operation for record in store.read_updates() if record.status == "UPDATED"
+        ],
     }
     env_test, loop = _build_loop(settings, test_pool, action_client)
     try:
