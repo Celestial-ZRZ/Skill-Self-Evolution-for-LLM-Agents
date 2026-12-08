@@ -96,7 +96,7 @@ __all__ = [
     "validate_l0",
 ]
 
-PROPOSAL_PROMPT_VERSION = "s6-proposal-json-v3"
+PROPOSAL_PROMPT_VERSION = "s6-proposal-json-v4"
 REVIEWER_PROMPT_VERSION = "s6-review-v1"
 _DEFAULT_CONFIG = Path("configs/s6-mock.yaml")
 _MAX_SOURCES = 6  # 当前 Experience + 最多 5 条历史
@@ -107,6 +107,16 @@ GENERATOR_SYSTEM = (
     "Top-level fields: operation, target_skill_id, target_version, skill_draft, retire_skill_ids, retire_reason, "
     "source_experience_ids, source_run_ids, observations, inferences, rationale. "
     "operation is one of ADD, REVISE, RETIRE, NO_CHANGE, REVISE_RETIRE. "
+    "Field rules per operation are STRICT and enforced by a validator; violating them rejects the whole proposal: "
+    "NO_CHANGE -> target_skill_id=null, target_version=null, skill_draft=null, retire_skill_ids=[], "
+    "retire_reason=null. Do not attach a draft or a target to NO_CHANGE; if you want to change content, use REVISE. "
+    "ADD -> target_skill_id=null, target_version=null, skill_draft required, retire_skill_ids=[], retire_reason=null; "
+    "REVISE -> target_skill_id and target_version required, skill_draft required with the same skill_id as the target, "
+    "retire_skill_ids=[], retire_reason=null; "
+    "RETIRE -> target_skill_id and target_version required, skill_draft=null, retire_skill_ids=[], "
+    "retire_reason required; "
+    "REVISE_RETIRE -> target_skill_id, target_version and skill_draft required, retire_skill_ids non-empty and not "
+    "containing the target, retire_reason required. "
     "skill_draft is required for ADD/REVISE/REVISE_RETIRE and null otherwise. A skill_draft object has exactly these "
     "fields and nothing else: skill_id (string), skill_name (string), description (string), "
     "applicable_conditions (array of strings), procedure (array of strings), pitfalls (array of strings), "
@@ -554,11 +564,30 @@ def _build_proposal(
     )
 
 
+_REPAIR_RULES = (
+    "Re-emit the COMPLETE corrected JSON object (single object, no markdown fences, no extra keys). "
+    "Check the operation field against these strict rules first, because a violation rejects the whole response: "
+    "NO_CHANGE -> target_skill_id=null, target_version=null, skill_draft=null, retire_skill_ids=[], "
+    "retire_reason=null; "
+    "ADD -> target_skill_id=null, target_version=null, skill_draft required, retire_skill_ids=[], retire_reason=null; "
+    "REVISE -> target_skill_id and target_version required, skill_draft required (same skill_id as target), "
+    "retire_skill_ids=[], retire_reason=null; "
+    "RETIRE -> target_skill_id and target_version required, skill_draft=null, retire_skill_ids=[], "
+    "retire_reason required; "
+    "REVISE_RETIRE -> target_skill_id, target_version, skill_draft required, retire_skill_ids non-empty and "
+    "excluding the target, retire_reason required. "
+    "Also re-check that skill_draft contains no version or status field, that every observation has TOP-LEVEL "
+    "claim_id, kind, source_ids and text, and that every identifier is copied from the context rather than invented."
+)
+
+
 def _repair_message(raw: str, error: Exception) -> str:
+    previous = raw if len(raw) <= 6000 else raw[:6000] + "\n...[truncated]"
     return (
-        f"Your previous response was invalid: {error}. Return exactly one corrected JSON object with the required "
-        "fields; no markdown, no extra keys, and do not invent proposal_id/update_id/base snapshot metadata. "
-        "Previous response:\n" + raw
+        f"Your previous response was rejected by the schema validator: {error}\n"
+        + _REPAIR_RULES
+        + "\nPrevious response:\n"
+        + previous
     )
 
 
