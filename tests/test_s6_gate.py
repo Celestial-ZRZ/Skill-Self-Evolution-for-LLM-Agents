@@ -334,6 +334,44 @@ class DecisionTests(unittest.TestCase):
             "ACCEPT",
         )
 
+    def test_blocking_dimension_blocks_even_when_pass_count_reached(self):
+        """D2 为 PARTIAL 时，即使其余四维 PASS 达阈值，也必须先修订。"""
+        l2 = make_l2(d2=make_dim("PARTIAL", issues=("Too specific to one receptacle.",), repairable=True))
+        self.assertEqual(
+            decide_gate(
+                "quality_gated", make_l0(True), self.proposal, l1=(make_check("VERIFIED"),),
+                l2=l2, l2_pass_threshold=3, blocking_dimensions=("d2",),
+            ),
+            "REQUEST_REVISION",
+        )
+        self.assertEqual(
+            decide_gate(
+                "quality_gated", make_l0(True), self.proposal, l1=(make_check("VERIFIED"),),
+                l2=l2, l2_pass_threshold=3, blocking_dimensions=("d2",), revision_attempt=1,
+            ),
+            "REJECT",
+        )
+
+    def test_blocking_dimensions_default_keeps_previous_decision(self):
+        """默认不设阻断维度时，D2=PARTIAL 仍按阈值放行（回归保护）。"""
+        l2 = make_l2(d2=make_dim("PARTIAL", issues=("Too specific.",), repairable=True))
+        self.assertEqual(
+            decide_gate(
+                "quality_gated", make_l0(True), self.proposal, l1=(make_check("VERIFIED"),),
+                l2=l2, l2_pass_threshold=3,
+            ),
+            "ACCEPT",
+        )
+
+    def test_blocking_dimensions_must_be_valid_and_unique(self):
+        l2 = make_l2()
+        with self.assertRaises(ValueError):
+            decide_gate("quality_gated", make_l0(True), self.proposal,
+                        l1=(make_check("VERIFIED"),), l2=l2, blocking_dimensions=("d6",))
+        with self.assertRaises(ValueError):
+            decide_gate("quality_gated", make_l0(True), self.proposal,
+                        l1=(make_check("VERIFIED"),), l2=l2, blocking_dimensions=("d2", "d2"))
+
     def test_repairable_l1_requests_revision_then_rejects(self):
         check = make_check("CONTRADICTED", repairable=True)
         self.assertEqual(

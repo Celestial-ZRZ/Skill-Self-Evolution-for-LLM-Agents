@@ -139,6 +139,66 @@ class ProposalGenerationTests(unittest.TestCase):
             self.assertIn(policy, system.content)
         self.assertIn("Put a clean mug", user.content)
 
+    def _draft_with_text(self, **text):
+        base = dict(
+            skill_id="new-skill", skill_name="Skill new-skill",
+            description="Reusable guidance.", applicable_conditions=("When the task matches.",),
+            procedure=("Do the matching action.",), keywords=("mug",),
+            task_types=("pick_clean_then_place_in_recep",),
+            source_experience_ids=(self.experience.experience_id,),
+        )
+        base.update(text)
+        return SkillDraft(**base)
+
+    def _proposal_from_draft(self, draft):
+        return SkillUpdateProposal(
+            proposal_id="prop:style", update_id="upd:style", operation="ADD",
+            base_snapshot_id=self.snapshot.snapshot_id, base_snapshot_digest=self.snapshot.digest,
+            target_skill_id=None, target_version=None, skill_draft=draft,
+            retire_skill_ids=(), retire_reason=None,
+            source_experience_ids=(self.experience.experience_id,),
+            source_run_ids=(str(self.run.run_id),),
+            observations=(Observation(
+                claim_id="c1", kind="task_result", source_ids=(self.experience.experience_id,),
+                text="The task succeeded.",
+                data={"success": True, "termination_reason": "success", "step_count": 1},
+            ),),
+            inferences=(Inference(
+                inference_id="i1", text="Reusable.", based_on_claim_ids=("c1",),
+            ),),
+            rationale="Use the evidence.", generator_model_id="mock-generator-v1",
+            generator_prompt_version=PROPOSAL_PROMPT_VERSION, created_at=T0,
+        )
+
+    def test_instance_commands_are_rejected_only_when_enabled(self):
+        """开关开启时禁止引号包裹的实例级命令；默认关闭以保持历史行为。"""
+        draft = self._draft_with_text(procedure=("First 'go to desk 1'.",))
+        proposal = self._proposal_from_draft(draft)
+        common = dict(session_id="s6-test", current_experience_id=self.experience.experience_id,
+                      snapshot=self.snapshot, experiences=(self.experience,), runs=(self.run,))
+
+        enabled = validate_l0(proposal, forbid_instance_commands=True, **common)
+        self.assertFalse(enabled.passed)
+        self.assertIn("SKILL_INSTANCE_COMMAND", [issue.code for issue in enabled.issues])
+
+        disabled = validate_l0(proposal, **common)
+        self.assertTrue(disabled.passed)
+
+    def test_principle_wording_passes_instance_command_rule(self):
+        """纯原则描述（与真实 seed 语料一致的写法）不应被误伤。"""
+        draft = self._draft_with_text(
+            procedure=("Navigate to the receptacle holding the target object.",
+                       "Pick up the target object, then apply the required transformation."),
+            pitfalls=("Emitting an action that is not in admissible_actions terminates the run.",),
+        )
+        proposal = self._proposal_from_draft(draft)
+        result = validate_l0(
+            proposal, session_id="s6-test",
+            current_experience_id=self.experience.experience_id, snapshot=self.snapshot,
+            experiences=(self.experience,), runs=(self.run,), forbid_instance_commands=True,
+        )
+        self.assertTrue(result.passed, [issue.code for issue in result.issues])
+
     def test_prompt_locks_conservative_no_change_policy(self):
         client = ScriptedClient([json.dumps(self._payload())])
         generate_proposal(

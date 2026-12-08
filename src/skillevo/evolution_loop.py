@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -97,6 +98,14 @@ __all__ = [
 ]
 
 PROPOSAL_PROMPT_VERSION = "s6-proposal-json-v5"
+
+# Skill 文本中禁止出现的实例级命令字面量（如 'go to desk 1'）。
+# 实测：seed-v1 与 C1 快照命中 0 次；C2 快照命中 87 次，后者正是 invalid_action 的来源。
+_INSTANCE_COMMAND = re.compile(
+    r"""['"][^'"]{0,60}\b(go to|take|move|examine|use|open|close|put)\b[^'"]{0,60}['"]""",
+    re.IGNORECASE,
+)
+
 REVIEWER_PROMPT_VERSION = "s6-review-v2"
 _DEFAULT_CONFIG = Path("configs/s6-mock.yaml")
 _MAX_SOURCES = 6  # 当前 Experience + 最多 5 条历史
@@ -223,6 +232,8 @@ class S6Settings(BaseModel):
     history: HistoryRetrievalConfig = HistoryRetrievalConfig()
     gate_mode: Literal["naive", "quality_gated"] = "naive"
     l2_pass_threshold: int = Field(default=5, ge=1, le=5)
+    blocking_dimensions: tuple[Literal["d1", "d2", "d3", "d4", "d5"], ...] = ()
+    forbid_instance_commands: bool = False
     generator: RoleSettings = RoleSettings(
         provider="mock", model_id="mock-generator-v1", prompt_version=PROPOSAL_PROMPT_VERSION,
     )
@@ -232,6 +243,12 @@ class S6Settings(BaseModel):
     budget: BudgetSettings = BudgetSettings()
     allow_paid_api: bool = False
     global_api_budget: SessionAPISettings | None = None
+
+    @model_validator(mode="after")
+    def _blocking_dimensions_unique(self) -> "S6Settings":
+        if len(self.blocking_dimensions) != len(set(self.blocking_dimensions)):
+            raise ValueError("blocking_dimensions 不能重复")
+        return self
 
 
 def load_settings(path: Path = _DEFAULT_CONFIG) -> S6Settings:
@@ -783,10 +800,12 @@ def validate_l0(
     snapshot: SkillSnapshot | None,
     experiences: Iterable[Experience],
     runs: Iterable[TaskRun],
+    forbid_instance_commands: bool = False,
 ) -> L0Result:
     """共同 L0：Schema、来源、合法目标/版本、快照、退役实例与合并安全。
 
     只校验字段和引用，不做语义因果判断；L1/L2 由 T6.4 处理。
+    ``forbid_instance_commands`` 开启时额外禁止 Skill 文本携带实例级命令字面量。
     """
     if not isinstance(proposal, SkillUpdateProposal):
         raise TypeError(f"proposal 必须是 SkillUpdateProposal，实际为 {type(proposal).__name__}")
@@ -952,6 +971,19 @@ def validate_l0(
                 "INFERENCE_SOURCE_MISSING",
                 f"inference 引用了未知 claim_id：{', '.join(sorted(missing))}",
                 field="inferences.based_on_claim_ids", source_id=inference.inference_id,
+            ))
+
+    if forbid_instance_commands and proposal.skill_draft is not None:
+        draft = proposal.skill_draft
+        text = " ".join([
+            draft.description, *draft.procedure, *draft.applicable_conditions, *draft.pitfalls,
+        ])
+        found = _INSTANCE_COMMAND.search(text)
+        if found:
+            issues.append(_issue(
+                "SKILL_INSTANCE_COMMAND",
+                f"skill_draft 含实例级命令字面量 {found.group(0)[:60]!r}；改为原则描述",
+                field="skill_draft",
             ))
 
     return L0Result(passed=not issues, issues=tuple(issues))
@@ -1204,6 +1236,7 @@ def decide_gate(
     l2: L2Review | None = None,
     revision_attempt: int = 0,
     l2_pass_threshold: int = 5,
+    blocking_dimensions: tuple[str, ...] = (),
 ) -> GateDecision:
     """确定性决策表；LLM 只提供维度状态，最终分类由代码计算。"""
     if gate_mode not in ("naive", "quality_gated"):
@@ -1216,6 +1249,11 @@ def decide_gate(
         raise ValueError("revision_attempt 必须是 0 或 1")
     if type(l2_pass_threshold) is not int or not (1 <= l2_pass_threshold <= 5):
         raise ValueError("l2_pass_threshold 必须是 1..5 的整数")
+    blocking = tuple(blocking_dimensions)
+    if any(item not in ("d1", "d2", "d3", "d4", "d5") for item in blocking):
+        raise ValueError("blocking_dimensions 只能包含 d1..d5")
+    if len(blocking) != len(set(blocking)):
+        raise ValueError("blocking_dimensions 不能重复")
     if not l0.passed:
         return "REJECT"
     if proposal.operation == "NO_CHANGE":
@@ -1238,6 +1276,9 @@ def decide_gate(
         return "REJECT"
     if repairable_l1:
         return "REQUEST_REVISION" if revision_attempt == 0 else "REJECT"
+    if any(getattr(l2, key).status != "PASS" for key in blocking):
+        # 阻断维度即使未达 FAIL，也不允许被其余 PASS 求和抵消。
+        return "REQUEST_REVISION" if revision_attempt == 0 else "REJECT"
     pass_count = sum(1 for dimension in dimensions if dimension.status == "PASS")
     if pass_count >= l2_pass_threshold:
         return "ACCEPT"
@@ -1259,6 +1300,8 @@ def gate_proposal(
     created_at: datetime | None = None,
     tracker: UpdateBudget | None = None,
     l2_pass_threshold: int = 5,
+    blocking_dimensions: tuple[str, ...] = (),
+    forbid_instance_commands: bool = False,
 ) -> GateResult:
     """执行共同 L0；Gated 再执行 L1/L2，并返回结构化 GateResult。"""
     if gate_mode not in ("naive", "quality_gated"):
@@ -1274,6 +1317,7 @@ def gate_proposal(
     l0 = validate_l0(
         proposal, session_id=session_id, current_experience_id=current_experience_id,
         snapshot=snapshot, experiences=experiences, runs=runs,
+        forbid_instance_commands=forbid_instance_commands,
     )
     revision_attempt = proposal.revision_attempt
     revision_of = proposal.revision_of
@@ -1281,7 +1325,7 @@ def gate_proposal(
     if not l0.passed or gate_mode == "naive" or proposal.operation == "NO_CHANGE":
         decision = decide_gate(
             gate_mode, l0, proposal, revision_attempt=revision_attempt,
-            l2_pass_threshold=l2_pass_threshold,
+            l2_pass_threshold=l2_pass_threshold, blocking_dimensions=blocking_dimensions,
         )
         return GateResult(
             gate_result_id=gate_result_id, proposal_id=proposal.proposal_id,
@@ -1307,7 +1351,7 @@ def gate_proposal(
         )
     decision = decide_gate(
         gate_mode, l0, proposal, l1=l1, l2=l2, revision_attempt=revision_attempt,
-        l2_pass_threshold=l2_pass_threshold,
+        l2_pass_threshold=l2_pass_threshold, blocking_dimensions=blocking_dimensions,
     )
     return GateResult(
         gate_result_id=gate_result_id, proposal_id=proposal.proposal_id,
@@ -2360,6 +2404,8 @@ class LearningSession:
             gate_mode=self.settings.gate_mode, l2_client=self.reviewer,
             l2_prompt_version=self.settings.reviewer.prompt_version,
             tracker=tracker, l2_pass_threshold=self.settings.l2_pass_threshold,
+            blocking_dimensions=self.settings.blocking_dimensions,
+            forbid_instance_commands=self.settings.forbid_instance_commands,
         )
 
     def _budget_for(self, index: int, task: TaskSpec, now: datetime) -> UpdateBudget:
@@ -2791,6 +2837,8 @@ class LearningSession:
                         l2_prompt_version=self.settings.reviewer.prompt_version,
                         created_at=now, tracker=tracker,
                         l2_pass_threshold=self.settings.l2_pass_threshold,
+                        blocking_dimensions=self.settings.blocking_dimensions,
+                        forbid_instance_commands=self.settings.forbid_instance_commands,
                     )
                     decisions.append(conflict_gate.decision)
                     self._append_stage(
