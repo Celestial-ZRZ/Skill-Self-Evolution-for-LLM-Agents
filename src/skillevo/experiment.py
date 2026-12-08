@@ -126,6 +126,8 @@ class S7Settings(BaseModel):
     allow_paid_api: bool = False
     gate_mode: Literal["naive", "quality_gated"] = "quality_gated"
     l2_pass_threshold: int = Field(default=5, ge=1, le=5)
+    blocking_dimensions: tuple[Literal["d1", "d2", "d3", "d4", "d5"], ...] = ()
+    forbid_instance_commands: bool = False
     library_mode: Literal["seed", "empty"] = "seed"
     action_model: ModelSettings = ModelSettings()
     generator_model: ModelSettings = ModelSettings()
@@ -276,6 +278,8 @@ def to_s6_settings(settings: S7Settings, *, gate_mode: str, session_id: str) -> 
         history=settings.history,
         gate_mode=gate_mode,
         l2_pass_threshold=settings.l2_pass_threshold,
+        blocking_dimensions=settings.blocking_dimensions,
+        forbid_instance_commands=settings.forbid_instance_commands,
         generator=RoleSettings(
             provider="deepseek" if settings.generator_model.provider == "deepseek" else "mock",
             model_id=settings.generator_model.model_id or "mock-generator-v1",
