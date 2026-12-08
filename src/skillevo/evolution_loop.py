@@ -162,7 +162,7 @@ class BudgetSettings(BaseModel):
 
     max_llm_request_attempts_per_task: int = Field(default=12, ge=1, le=12, strict=True)
     technical_retries: int = Field(default=2, ge=0, le=2, strict=True)
-    format_repairs: int = Field(default=1, ge=0, le=1, strict=True)
+    format_repairs: int = Field(default=1, ge=0, le=2, strict=True)
     quality_revisions: int = Field(default=1, ge=0, le=1, strict=True)
     conflict_regenerations: int = Field(default=1, ge=0, le=1, strict=True)
     max_consecutive_update_errors: int = Field(default=3, ge=1, le=3, strict=True)
@@ -222,7 +222,7 @@ class ProposalBudget(BaseModel):
 
     max_attempts: int = Field(default=12, ge=1, le=12, strict=True)
     technical_retries: int = Field(default=2, ge=0, le=2, strict=True)
-    format_repairs: int = Field(default=1, ge=0, le=1, strict=True)
+    format_repairs: int = Field(default=1, ge=0, le=2, strict=True)
 
     @classmethod
     def from_settings(cls, settings: BudgetSettings) -> "ProposalBudget":
