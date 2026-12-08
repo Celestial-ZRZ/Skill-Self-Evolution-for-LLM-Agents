@@ -88,10 +88,10 @@ def _run_group_c(
     gate_mode: str,
 ):
     session_id = f"s7-{group.lower()}"
-    store = SessionStore.create(
-        settings.session_root, session_id, library_mode="seed",
-        seed_snapshot_dir=settings.seed_snapshot_dir,
-    )
+    store_kwargs: dict = {"library_mode": settings.library_mode}
+    if settings.library_mode == "seed":
+        store_kwargs["seed_snapshot_dir"] = settings.seed_snapshot_dir
+    store = SessionStore.create(settings.session_root, session_id, **store_kwargs)
     s6 = to_s6_settings(settings, gate_mode=gate_mode, session_id=session_id)
     env_train = PooledAlfworldEnvironment(settings.environment_config, train_pool)
     try:

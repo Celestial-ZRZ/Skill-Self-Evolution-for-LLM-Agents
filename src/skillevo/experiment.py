@@ -125,6 +125,8 @@ class S7Settings(BaseModel):
     seed: int = 0
     allow_paid_api: bool = False
     gate_mode: Literal["naive", "quality_gated"] = "quality_gated"
+    l2_pass_threshold: int = Field(default=5, ge=1, le=5)
+    library_mode: Literal["seed", "empty"] = "seed"
     action_model: ModelSettings = ModelSettings()
     generator_model: ModelSettings = ModelSettings()
     reviewer_model: ModelSettings = ModelSettings()
@@ -264,7 +266,7 @@ def to_s6_settings(settings: S7Settings, *, gate_mode: str, session_id: str) -> 
     return S6Settings(
         experiment_id=settings.experiment_id,
         session_id=session_id,
-        library_mode="seed",
+        library_mode=settings.library_mode,
         seed_snapshot_dir=settings.seed_snapshot_dir,
         snapshot_root=settings.snapshot_root,
         session_root=settings.session_root,
@@ -273,6 +275,7 @@ def to_s6_settings(settings: S7Settings, *, gate_mode: str, session_id: str) -> 
         retrieval=settings.retrieval,
         history=settings.history,
         gate_mode=gate_mode,
+        l2_pass_threshold=settings.l2_pass_threshold,
         generator=RoleSettings(
             provider="deepseek" if settings.generator_model.provider == "deepseek" else "mock",
             model_id=settings.generator_model.model_id or "mock-generator-v1",

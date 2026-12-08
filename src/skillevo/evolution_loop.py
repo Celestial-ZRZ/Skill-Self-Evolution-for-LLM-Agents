@@ -96,7 +96,7 @@ __all__ = [
     "validate_l0",
 ]
 
-PROPOSAL_PROMPT_VERSION = "s6-proposal-json-v2"
+PROPOSAL_PROMPT_VERSION = "s6-proposal-json-v3"
 REVIEWER_PROMPT_VERSION = "s6-review-v1"
 _DEFAULT_CONFIG = Path("configs/s6-mock.yaml")
 _MAX_SOURCES = 6  # 当前 Experience + 最多 5 条历史
@@ -119,6 +119,10 @@ GENERATOR_SYSTEM = (
     "action_occurred {step_index, action}; environment_feedback {step_index, observation_after, done, won}; "
     "task_requirement {requirement}; skill_reference {skill_id, version}. If a claim cannot be structured, use data={}. "
     "Each inference object has inference_id, text, based_on_claim_ids (array of observation claim_id values). "
+    "target_version must equal the CURRENT version of target_skill_id exactly as listed in active_snapshot "
+    "(the runner will assign the incremented version); do NOT invent a new version number. "
+    "Use only the exact experience_id and run_id values that appear in the context for source_experience_ids, "
+    "source_run_ids, skill_draft.source_experience_ids, and every observation.source_ids; never invent identifiers. "
     "Conservative policy: prefer NO_CHANGE when existing active skills already cover the evidence; prefer REVISE for a "
     "minimal improvement; use ADD only for genuinely independent reusable knowledge; RETIRE or REVISE_RETIRE require a "
     "specific locatable problem and at least two distinct task instances. "
@@ -181,6 +185,7 @@ class S6Settings(BaseModel):
     retrieval: RetrievalConfig = RetrievalConfig()
     history: HistoryRetrievalConfig = HistoryRetrievalConfig()
     gate_mode: Literal["naive", "quality_gated"] = "naive"
+    l2_pass_threshold: int = Field(default=5, ge=1, le=5)
     generator: RoleSettings = RoleSettings(
         provider="mock", model_id="mock-generator-v1", prompt_version=PROPOSAL_PROMPT_VERSION,
     )
@@ -1137,6 +1142,7 @@ def decide_gate(
     l1: Iterable[L1Check] | None = None,
     l2: L2Review | None = None,
     revision_attempt: int = 0,
+    l2_pass_threshold: int = 5,
 ) -> GateDecision:
     """确定性决策表；LLM 只提供维度状态，最终分类由代码计算。"""
     if gate_mode not in ("naive", "quality_gated"):
@@ -1147,6 +1153,8 @@ def decide_gate(
         raise TypeError("proposal 必须是 SkillUpdateProposal")
     if type(revision_attempt) is not int or revision_attempt not in (0, 1):
         raise ValueError("revision_attempt 必须是 0 或 1")
+    if type(l2_pass_threshold) is not int or not (1 <= l2_pass_threshold <= 5):
+        raise ValueError("l2_pass_threshold 必须是 1..5 的整数")
     if not l0.passed:
         return "REJECT"
     if proposal.operation == "NO_CHANGE":
@@ -1167,13 +1175,12 @@ def decide_gate(
     dimensions = l2.dimensions
     if any(dimension.status == "FAIL" and not dimension.repairable for dimension in dimensions):
         return "REJECT"
-    soft_failure = any(
-        dimension.status == "PARTIAL" or (dimension.status == "FAIL" and dimension.repairable)
-        for dimension in dimensions
-    )
-    if repairable_l1 or soft_failure:
+    if repairable_l1:
         return "REQUEST_REVISION" if revision_attempt == 0 else "REJECT"
-    return "ACCEPT"
+    pass_count = sum(1 for dimension in dimensions if dimension.status == "PASS")
+    if pass_count >= l2_pass_threshold:
+        return "ACCEPT"
+    return "REQUEST_REVISION" if revision_attempt == 0 else "REJECT"
 
 
 def gate_proposal(
@@ -1190,6 +1197,7 @@ def gate_proposal(
     gate_result_id: str | None = None,
     created_at: datetime | None = None,
     tracker: UpdateBudget | None = None,
+    l2_pass_threshold: int = 5,
 ) -> GateResult:
     """执行共同 L0；Gated 再执行 L1/L2，并返回结构化 GateResult。"""
     if gate_mode not in ("naive", "quality_gated"):
@@ -1212,6 +1220,7 @@ def gate_proposal(
     if not l0.passed or gate_mode == "naive" or proposal.operation == "NO_CHANGE":
         decision = decide_gate(
             gate_mode, l0, proposal, revision_attempt=revision_attempt,
+            l2_pass_threshold=l2_pass_threshold,
         )
         return GateResult(
             gate_result_id=gate_result_id, proposal_id=proposal.proposal_id,
@@ -1237,6 +1246,7 @@ def gate_proposal(
         )
     decision = decide_gate(
         gate_mode, l0, proposal, l1=l1, l2=l2, revision_attempt=revision_attempt,
+        l2_pass_threshold=l2_pass_threshold,
     )
     return GateResult(
         gate_result_id=gate_result_id, proposal_id=proposal.proposal_id,
@@ -2288,7 +2298,7 @@ class LearningSession:
             snapshot=context.snapshot, experiences=experiences, runs=runs,
             gate_mode=self.settings.gate_mode, l2_client=self.reviewer,
             l2_prompt_version=self.settings.reviewer.prompt_version,
-            tracker=tracker,
+            tracker=tracker, l2_pass_threshold=self.settings.l2_pass_threshold,
         )
 
     def _budget_for(self, index: int, task: TaskSpec, now: datetime) -> UpdateBudget:
@@ -2719,6 +2729,7 @@ class LearningSession:
                         l2_client=self.reviewer,
                         l2_prompt_version=self.settings.reviewer.prompt_version,
                         created_at=now, tracker=tracker,
+                        l2_pass_threshold=self.settings.l2_pass_threshold,
                     )
                     decisions.append(conflict_gate.decision)
                     self._append_stage(

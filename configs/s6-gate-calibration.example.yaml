@@ -19,7 +19,7 @@ cases: [G01, G02, G03, G04, G07]
 generator:
   provider: deepseek
   model_id: deepseek-flash
-  prompt_version: s6-proposal-json-v2
+  prompt_version: s6-proposal-json-v3
   parameters:
     thinking: disabled
     temperature: 0.0

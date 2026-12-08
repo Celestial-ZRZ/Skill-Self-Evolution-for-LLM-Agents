@@ -1,16 +1,18 @@
 # S7 真实 DeepSeek 实验配置示例（不含密钥）。
 # 使用前：复制为实际配置并在 .env 中填 DEEPSEEK_API_KEY / DEEPSEEK_MODEL；
 # 运行时显式传 --allow-paid-api（须项目负责人授权预算）。
-experiment_id: s7-deepseek
+experiment_id: s7-deepseek-r2
 environment_config: configs/alfworld-pool.yaml
-train_pool: data/s7/pool-train.json
-test_pool: data/s7/pool-test.json
+train_pool: data/s7/pool-train-36.json
+test_pool: data/s7/pool-test-48.json
 seed_snapshot_dir: skills/seed-v1
-output_dir: logs/s7-deepseek
+output_dir: logs/s7-deepseek-r2
 max_steps: 20
 seed: 0
 allow_paid_api: true
 gate_mode: quality_gated
+l2_pass_threshold: 3
+library_mode: empty
 action_model:
   provider: deepseek
   model_id: deepseek-flash
@@ -35,7 +37,7 @@ reviewer_model:
     max_tokens: 4096
     timeout_seconds: 60
     temperature: 0
-generator_prompt_version: s6-proposal-json-v2
+generator_prompt_version: s6-proposal-json-v3
 reviewer_prompt_version: s6-review-v1
 retrieval:
   top_k: 3
@@ -60,8 +62,8 @@ budget:
   conflict_regenerations: 1
   max_consecutive_update_errors: 3
   max_consecutive_run_errors: 2
-session_root: data/s7-deepseek/sessions
-snapshot_root: data/s7-deepseek/snapshots
+session_root: data/s7-deepseek-r2/sessions
+snapshot_root: data/s7-deepseek-r2/snapshots
 global_api_budget:
   max_requests: 2000
   max_tokens: 50000000
