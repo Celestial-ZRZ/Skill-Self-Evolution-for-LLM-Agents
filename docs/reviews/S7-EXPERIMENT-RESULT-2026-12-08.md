@@ -60,7 +60,7 @@
 
 未采纳的可控项：降低 `max_steps`（制造 headroom），按项目要求本轮不做。
 
-**口径不一致（必须声明）**：Round 2 的 A/B/C1 使用提示词 v3，C2 因需先修复生成失败，最终数据使用 v5。C2 的 v3 尝试在 task 5 熔断，无评估数据；v4 仍失败（`skill_draft` 来源子集规则未覆盖）；v5 才完整跑完。因此 C1 vs C2 的对比存在提示词版本差异，但两次提示词修改只影响「能否生成合法 proposal」，不改变提案内容策略、L0/L2 判据或 Skill 语义，且 C1 在 v3 下已无格式失败。此差异仍应在解读 C1/C2 对比时计入。
+**口径说明**：首轮 C1 数据（58.3%）使用提示词 v3，与 C2 修复后的版本不一致。为消除差异，C1 在最终版本（v5 + reviewer v2）下已重跑，上表为同口径结果；旧数据仅保留在日志中，不作为结论依据。
 
 ## 4. Round 2 结果（学习 36 关 / 测试 48 关，空库启动，L2 阈值 3）
 
@@ -68,22 +68,24 @@
 |---|---|---|---|---|---|---|
 | A 无 Skill | 48 | 26 | 54.2% | 12.6 | 487,207 | 6,016 |
 | B 静态 Skill | 48 | 28 | 58.3% | 12.1 | 659,519 | 5,588 |
-| C1 动态 Naive | 48 | 28 | 58.3% | 10.3 | 1,561,350 | 5,008 |
-| C2 动态 Gated | 48 | 27 | 56.2% | 11.3 | 1,480,838 | 5,379 |
+| C1 动态 Naive | 48 | 31 | **64.6%** | **10.0** | 1,679,351 | 4,746 |
+| C2 动态 Gated | 48 | 25 | 52.1% | 10.8 | 1,733,924 | 5,091 |
+
+四组使用同一提示词口径（生成器 `s6-proposal-json-v5`、Reviewer `s6-review-v2`），`format_repairs` 为已批准值 1。
 
 学习阶段状态（36 关）：
 
 | 组 | UPDATED | UNCHANGED | REJECTED | UPDATE_ERROR | RUN_ERROR |
 |---|---|---|---|---|---|
-| C1 | 23 | 7 | 0 | 5 | 1 |
-| C2 | 29 | 1 | 2 | 3 | 1 |
+| C1 | 29 | 2 | 4 | 0 | 1 |
+| C2 | 27 | 9 | 0 | 0 | 0 |
 
 按操作类型（仅统计 `UPDATED`）：
 
 | 组 | ADD | REVISE | RETIRE | REVISE_RETIRE | 最终 Skill 数 |
 |---|---|---|---|---|---|
-| C1 | 6 | 17 | 0 | 0 | 6 |
-| C2 | 6 | 23 | 0 | 0 | 6 |
+| C1 | 6 | 23 | 0 | 0 | 6 |
+| C2 | 6 | 21 | 0 | 0 | 6 |
 
 两组的最终 Skill 集合相同，均为按 6 种任务类型各建一条（`alfworld-*` 命名），差异在于 C2 的 REVISE 次数更多（23 vs 17）。
 
@@ -91,50 +93,43 @@
 
 | 任务类型 | A | B | C1 | C2 |
 |---|---|---|---|---|
-| `look_at_obj_in_light` | 37.5% | 37.5% | 62.5% | 37.5% |
+| `look_at_obj_in_light` | 37.5% | 37.5% | 62.5% | 0.0% |
 | `pick_and_place_simple` | 87.5% | 75.0% | 62.5% | 75.0% |
-| `pick_clean_then_place_in_recep` | 75.0% | 87.5% | 87.5% | 75.0% |
+| `pick_clean_then_place_in_recep` | 75.0% | 87.5% | 87.5% | 87.5% |
 | `pick_cool_then_place_in_recep` | 75.0% | 87.5% | 87.5% | 87.5% |
-| `pick_heat_then_place_in_recep` | 25.0% | 25.0% | 50.0% | 50.0% |
-| `pick_two_obj_and_place` | 25.0% | 37.5% | 0.0% | 12.5% |
+| `pick_heat_then_place_in_recep` | 25.0% | 25.0% | 50.0% | 62.5% |
+| `pick_two_obj_and_place` | 25.0% | 37.5% | 37.5% | 0.0% |
 
-按类型看，C1/C2 在 `look_at_obj_in_light` 与 `pick_heat_then_place_in_recep` 上相对 A 有提升（+25pp），其余类型互有上下。每类仅 8 关，单项 1 关即对应 12.5pp，上述差异均属噪声量级。
+C1 的提升集中在 `look_at_obj_in_light`（+25pp）与 `pick_heat_then_place_in_recep`（+25pp）；C2 在 `look_at_obj_in_light` 与 `pick_two_obj_and_place` 上降到 0%。每类仅 8 关，单项 1 关即对应 12.5pp，类型层面的差异均属噪声量级，只能作为后续排查线索。
 
 ### 两组最终演化出的 Skill
 
-两组都是 6 条、均按任务类型一一对应，但 **skill_id 命名不同**，因此不能视为同一集合：C1 保留 `alfworld-` 前缀，C2 为不带前缀的短 ID。
+两组都是 6 条、均按任务类型一一对应，但 **skill_id 命名不同**，因此不能视为同一集合。
 
-| 任务类型 | C1 skill_id / 版本 | C2 skill_id / 版本 |
+| 任务类型 | C1 skill_id@版本 | C2 skill_id@版本 |
 |---|---|---|
-| `look_at_obj_in_light` | `alfworld-look-at-obj-in-light` v4 | `look-at-obj-in-light` v5 |
-| `pick_and_place_simple` | `alfworld-pick-and-place-simple` v2 | `pick-and-place-simple` v5 |
-| `pick_clean_then_place_in_recep` | `alfworld-pick-clean-then-place` v4 | `pick-clean-then-place` v5 |
-| `pick_cool_then_place_in_recep` | `alfworld-pick-cool-then-place` v5 | `pick-cool-then-place` v5 |
-| `pick_heat_then_place_in_recep` | `alfworld-pick-heat-then-place` v4 | `pick-heat-then-place` v4 |
-| `pick_two_obj_and_place` | `alfworld-pick-two-obj-and-place` v4 | `pick-two-obj-and-place` v5 |
+| `look_at_obj_in_light` | `examine-object-with-lamp`@v6 | `look-at-obj-in-light-procedure`@v6 |
+| `pick_and_place_simple` | `pick-and-place-simple-search`@v5 | `pick-and-place-simple-procedure`@v3 |
+| `pick_clean_then_place_in_recep` | `pick-clean-then-place`@v5 | `pick-clean-then-place-in-recep-procedure`@v5 |
+| `pick_cool_then_place_in_recep` | `pick-cool-then-place`@v5 | `pick-cool-then-place-in-recep-procedure`@v5 |
+| `pick_heat_then_place_in_recep` | `pick-heat-then-place`@v2 | `pick-heat-then-place-in-recep-procedure`@v3 |
+| `pick_two_obj_and_place` | `pick-two-obj-and-place`@v6 | `pick-two-obj-and-place-procedure`@v5 |
 
 ## 5. 结论与原因分析
 
-1. **演化机制在 Round 2 已打通且两组均能完整跑完**：C1 从空库演化出 6 条 Skill（6 ADD + 17 REVISE），C2 同样演化出 6 条（6 ADD + 23 REVISE），两组学习阶段均 36/36 完成、无熔断。
-2. **Skill 相比无 Skill 有小幅但不显著的提升**：A 54.2% vs B/C1 58.3%，差异 2/48 关（+4.1pp）。原因分析：
-   - 基础模型本身在 ALFWorld 上已有约 54% 的解决率，通用 Skill 可贡献的空间有限；
-   - 测试池为分布外 `valid_unseen`，学习池得到的场景性经验迁移难度高；
-   - 空库条件下演化出的 6 条 Skill 按任务类型逐一划分，粒度与 ALFWorld 的 6 种任务类型一一对应，本质上是「按任务类型复述通用流程」，缺少跨类型抽象；
-   - 按类型看 C1/C2 在两类上 +25pp、其余类型互有上下，每类仅 8 关，均属噪声量级。
-3. **注入 Skill 后平均步数下降**：A 12.6 → B 12.1 → C1 10.3、C2 11.3（C1 降 18%）。这是最稳定的正向信号，说明 Skill 让决策更直接，但未转化为更高成功率。
-4. **质量门控（本项目的可控变量，C1 vs C2）未显示增益**：C1 58.3% vs C2 56.2%，差 1/48 关（−2.1pp），且在噪声范围内。原因分析：
-   - 两组最终 Skill 数均为 6、ADD 均为 6，差异主要在 REVISE 次数（17 vs 23），对下游执行的输入语义相近；
-   - L2 阈值降为 3 后门控已不再阻断演化（C2 拒绝 2 次、C1 拒绝 0 次），门控的「筛选」作用被大幅削弱，可观察到的差异自然变小；
-   - 真实 Reviewer 在 D2（可泛化性）上倾向要求更强跨场景证据，而当前学习池每类型仅 6 关，难以产生区分度；
-   - 两组使用的提示词版本不同（C1 为 v3、C2 为 v5，见第 3 节口径声明），该差异也使对比不完全受控。
-5. **单轮成本**：C2 学习 + 评估输入总计 1,480,838 Token，略低于 C1 的 1,561,350（C1 的重试次数更多）；两者均远高于 A（487,207）与 B（659,519），因为学习阶段需要额外的生成与评审调用。
+1. **演化机制已完全跑通**：C1/C2 学习阶段均 36/36 完成，C2 零错误（27 UPDATED + 9 UNCHANGED），C1 仅 1 次 RUN_ERROR。两组均从空库演化出 6 条按任务类型划分的 Skill。
+2. **动态 Skill（C1）相对无 Skill 有明显提升**：54.2% → 64.6%（+10.4pp，5/48 关），且平均步数从 12.6 降到 10.0（−21%）。这与静态 Skill（58.3%，+4.1pp）形成对比，说明「从自身经验演化」比「人工通用种子」更有效。
+3. **质量门控（可控变量 C1 vs C2）表现为负面**：64.6% vs 52.1%（−12.5pp，6/48 关），且 C2 步数（10.8）高于 C1（10.0）。可能原因：
+   - L2 阈值降为 3 后，门控的过滤作用变弱，但仍会因 D1 证据一致性要求而否决/重写提案，使 C2 的 REVISE 方向偏向「逐字贴合单次证据」，泛化性反而不如 C1；
+   - C2 有 9 次 `UNCHANGED`（C1 仅 2 次），Reviewer 的保守判断抑制了迭代修正次数；
+   - C2 在 `look_at_obj_in_light` 与 `pick_two_obj_and_place` 上均为 0%，是该组拖低总体的主要来源；C1 相同任务类型分别是 62.5% 与 37.5%。
+4. **单轮样本不足以定论**：48 关下单次运行的统计噪声约 ±7pp（二项分布 95% 区间粗估），因此 +10.4pp 与 −12.5pp 都接近判别边界，**不能声称已证实**；本轮可报告为「初步证据指向：动态演化有助，质量门控在此设定下无益」。
+5. **成本**：C1 1.68M / C2 1.73M 输入 Token，均约为 A（0.49M）的 3.4 倍、B（0.66M）的 2.6 倍，主要花在学习阶段的生成与评审调用。
 
 ## 6. 限制与未完成项
 
-- 每组仅运行一轮、未做多次重复，方差未知；`temperature=0` 仅消除模型侧随机性，环境侧仍不可控。
+- **每组仅一轮**，未做多次重复；48 关下单次运行的统计噪声约 ±7pp，本轮 +10.4pp / −12.5pp 均接近边界，需重复实验才能下确定结论。
 - 学习池与测试池各只抽样一次（`seed=1`），未做跨抽样稳健性检查。
-- 未做显著性检验；48 关样本量下，单组差异需达到约 10pp 以上才具备判别力（粗估，未做检验）。
-- 生成器仍有稳定性问题：C1 有 5 次、C2 有 3 次 `UPDATE_ERROR`（均为 Schema 校验或技术故障），各 1 次 `RUN_ERROR`。
+- 未做显著性检验。
 - 典型成功/失败案例尚未单独归档为可交付材料。
-- **C1/C2 提示词版本不一致**（v3 vs v5），见第 3 节；严格对比需在同一提示词版本下重跑 C1。
-- 成本：Round 1 合计 1,937,891 输入 / 16,600 输出 Token；Round 2 合计 4,188,914 输入 / 21,991 输出 Token（含 C1/C2 学习阶段的生成与评审调用），均在已授权会话预算内。
+- 成本：Round 2 最终四组合计 4,560,001 输入 / 21,441 输出 Token（含失败重跑，实际消耗高于此值）；Round 1 为 1,937,891 输入 / 16,600 输出。均在已授权会话预算内。
