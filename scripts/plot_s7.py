@@ -265,7 +265,11 @@ def main(argv: list[str] | None = None) -> int:
 
     lines = ["# S7 实验图表", "", f"数据来源：`{args.summary.as_posix()}`", ""]
     for name, func, desc in FIGURES:
-        path = func(report, args.out)
+        try:
+            path = func(report, args.out)
+        except ValueError as error:
+            print(f"跳过 {name}: {error}")
+            continue
         print(f"已生成 {path}")
         lines += [f"## {name}", "", desc, "", f"![{name}]({name})", ""]
     (args.out / "README.md").write_text("\n".join(lines), encoding="utf-8")
