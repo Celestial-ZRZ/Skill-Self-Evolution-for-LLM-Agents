@@ -97,7 +97,7 @@ __all__ = [
     "validate_l0",
 ]
 
-PROPOSAL_PROMPT_VERSION = "s6-proposal-json-v8"
+PROPOSAL_PROMPT_VERSION = "s6-proposal-json-v9"
 
 # Skill 文本中禁止出现的实例级命令字面量（如 'go to desk 1'）。
 # 实测：seed-v1 与 C1 快照命中 0 次；C2 快照命中 87 次，后者正是 invalid_action 的来源。
@@ -135,7 +135,11 @@ GENERATOR_SYSTEM = (
     "environment_feedback, task_requirement, skill_reference), source_ids (non-empty array of strings), "
     "text (string), data (object, optional). kind and source_ids are TOP-LEVEL fields, not inside data. "
     "data holds kind-specific fields: task_result {success, termination_reason, step_count}; "
-    "action_occurred {step_index, action}; environment_feedback {step_index, observation_after, done, won}; "
+    "action_occurred {step_index, action} where action MUST be the exact literal command copied verbatim from the "
+    "cited run (object numbers included, e.g. \"take apple 2 from countertop 1\"); the role-placeholder form "
+    "belongs ONLY in skill_draft, never in observations. Cite exactly one run_id in source_ids for an "
+    "action_occurred or environment_feedback observation so the fact can be located unambiguously; "
+    "environment_feedback {step_index, observation_after, done, won}; "
     "task_requirement {requirement}; skill_reference {skill_id, version}. If a claim cannot be structured, use data={}. "
     "Each inference object has inference_id, text, based_on_claim_ids (array of observation claim_id values). "
     "Cross-field rules, also enforced by the validator: every operation except NO_CHANGE needs at least one "
