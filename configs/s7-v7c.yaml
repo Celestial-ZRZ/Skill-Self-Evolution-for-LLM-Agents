@@ -26,7 +26,7 @@ reviewer_model:
   provider: deepseek
   model_id: deepseek-flash
   parameters: {thinking: disabled, max_tokens: 4096, timeout_seconds: 60, temperature: 0}
-generator_prompt_version: s6-proposal-json-v7
+generator_prompt_version: s6-proposal-json-v8
 reviewer_prompt_version: s6-review-v2
 retrieval: {top_k: 3}
 history: {limit: 3}

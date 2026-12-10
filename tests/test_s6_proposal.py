@@ -199,6 +199,50 @@ class ProposalGenerationTests(unittest.TestCase):
         )
         self.assertTrue(result.passed, [issue.code for issue in result.issues])
 
+    def test_payload_carries_normalized_same_type_instances(self):
+        """同类历史实例必须以"动词+角色"形式出现，不得泄漏实例编号。"""
+        from skillevo.contracts import StepRecord
+        snapshot = make_snapshot([make_skill("alpha")])
+        current_run, current_exp = make_context(snapshot)
+        history_step = StepRecord(
+            step_index=0, observation_before="You see a counter.",
+            admissible_actions=("go to desk 1",), action="go to desk 1",
+            observation_after="You arrive at desk 1.", done=True, won=True,
+        )
+        history_run = make_dynamic_run(
+            build_dynamic_context(
+                make_task(task_id="alfworld:train/sample/2"), snapshot, session_id="s6-test"),
+            task=make_task(task_id="alfworld:train/sample/2"), run_id=RUN_ID_2, steps=(history_step,),
+        )
+        history_exp = build_experience(history_run, created_at=T0)
+        entry = make_history_entry(
+            task_sequence=0, task_instance_id="alfworld:train/sample/2",
+            run_id=RUN_ID_2, experience_id=history_exp.experience_id,
+            base_snapshot_id=snapshot.snapshot_id, base_snapshot_digest=snapshot.digest,
+        )
+        context = ProposalContext(
+            session_id="s6-test", current_run=current_run, current_experience=current_exp,
+            history=(HistoryHit(entry=entry, score=1.0, matched_task_type=True),),
+            history_experiences=(history_exp,), history_runs=(history_run,), snapshot=snapshot,
+        )
+        _, user = build_proposal_messages(context)
+        payload = json.loads(user.content)
+        instances = payload["same_type_instances"]
+        self.assertEqual(len(instances), 1)
+        self.assertEqual(instances[0]["action_kinds"], ["go to <receptacle>"])
+        self.assertNotIn("desk 1", json.dumps(instances))
+        self.assertEqual(payload["task_type_coverage"], {"pick_clean_then_place_in_recep": 1})
+
+    def test_prompt_pool_states_aggregation_rules(self):
+        client = ScriptedClient([json.dumps(self._payload())])
+        generate_proposal(
+            client, self.context, proposal_id="prop:agg", update_id="upd:agg", created_at=T0,
+        )
+        system = client.calls[0][0].content
+        self.assertIn("same_type_instances", system)
+        self.assertIn("task_type_coverage", system)
+        self.assertIn("cite them all in source_experience_ids", system)
+
     def test_prompt_locks_conservative_no_change_policy(self):
         client = ScriptedClient([json.dumps(self._payload())])
         generate_proposal(

@@ -97,7 +97,7 @@ __all__ = [
     "validate_l0",
 ]
 
-PROPOSAL_PROMPT_VERSION = "s6-proposal-json-v7"
+PROPOSAL_PROMPT_VERSION = "s6-proposal-json-v8"
 
 # Skill 文本中禁止出现的实例级命令字面量（如 'go to desk 1'）。
 # 实测：seed-v1 与 C1 快照命中 0 次；C2 快照命中 87 次，后者正是 invalid_action 的来源。
@@ -176,7 +176,15 @@ GENERATOR_SYSTEM = (
     "ids; neither may contain instance numbers or trial-specific identifiers. "
     "(8) When one flow covers several task types, write ONE broader skill and list all of them in task_types "
     "instead of several near-duplicate skills; prefer fewer, broader, reusable skills. "
-    "(9) If the evidence covers only one episode, still write the most general version this evidence does not "
+    "(9) Derive the skill from the WHOLE evidence set, not just the current run: payload.same_type_instances "
+    "lists prior instances of the same task type with their normalized action sequences. State what is COMMON "
+    "across them; treat any difference as a condition or a role, never as a fact. "
+    "(10) When two or more distinct task instances support the skill, cite them all in source_experience_ids and "
+    "source_run_ids (and reference their ids from observations.source_ids); a skill backed by several instances "
+    "is judged better than one resting on a single run. "
+    "(11) Use payload.task_type_coverage to decide coverage: if the same flow applies to several task types, list "
+    "all of them in task_types and keep ONE skill instead of near-duplicates. "
+    "(12) If the evidence covers only one episode, still write the most general version this evidence does not "
     "contradict, and do not invent details the evidence cannot support. "
     "Conservative policy: prefer NO_CHANGE when existing active skills already cover the evidence; prefer REVISE for a "
     "minimal improvement; use ADD only for genuinely independent reusable knowledge; RETIRE or REVISE_RETIRE require a "
@@ -381,6 +389,48 @@ class ProposalContext(BaseModel):
         return self
 
 
+def _reserve_same_type_hits(
+    hits: tuple[HistoryHit, ...],
+    entries: tuple[HistoryEntry, ...],
+    *,
+    task_type: str | None,
+    session_id: str,
+    current: Experience,
+    current_task_text: str,
+    current_injected_skills,
+    max_task_sequence: int,
+    config: HistoryRetrievalConfig,
+    limit: int,
+) -> tuple[HistoryHit, ...]:
+    """确保最近一条同 task_type 实例留在历史里，让 Generator 有跨实例材料可用。
+
+    若检索结果已包含同类实例则原样返回；否则用最近一条同类实例替换分数最低的一条，
+    并为它重算分数（复用 select_history 的打分口径，只放这一条候选）。
+    """
+    if not task_type or any(hit.entry.task_type == task_type for hit in hits):
+        return hits
+    same_type_entries = tuple(
+        entry for entry in entries
+        if entry.task_type == task_type and entry.task_instance_id != current.task_id
+        and entry.task_sequence <= max_task_sequence and entry.session_id == session_id
+    )
+    if not same_type_entries:
+        return hits
+    newest = max(same_type_entries, key=lambda entry: entry.task_sequence)
+    scored = select_history(
+        session_id=session_id, current=current, current_task_text=current_task_text,
+        current_injected_skills=current_injected_skills, entries=(newest,),
+        max_task_sequence=max_task_sequence, config=config,
+    )
+    if not scored:
+        return hits
+    reserved = scored[0]
+    if len(hits) < limit:
+        return (*hits, reserved)
+    kept = sorted(hits, key=lambda hit: (hit.score, -hit.entry.task_sequence))[: max(limit - 1, 0)]
+    return (*kept, reserved)
+
+
 class UpdateBudgetExceeded(RuntimeError):
     """更新相关请求超过每任务硬预算或单项重试上限。"""
 
@@ -455,6 +505,63 @@ class ProposalGenerationError(RuntimeError):
         self.code = code
         self.attempts = attempts
         self.last_error = last_error
+
+
+_ACTION_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"^(go to) (.+)$", re.I), r"\1 <receptacle>"),
+    (re.compile(r"^(take) (.+?) (from) (.+)$", re.I), r"\1 <object> \3 <receptacle>"),
+    (re.compile(r"^(move) (.+?) (to) (.+)$", re.I), r"\1 <object> \3 <receptacle>"),
+    (re.compile(r"^(put) (.+?) (in|on) (.+)$", re.I), r"\1 <object> \3 <receptacle>"),
+    (re.compile(r"^(heat|cool|clean) (.+?) (with) (.+)$", re.I), r"\1 <object> \3 <appliance>"),
+    (re.compile(r"^(examine) (.+)$", re.I), r"\1 <entity>"),
+    (re.compile(r"^(use) (.+)$", re.I), r"\1 <appliance>"),
+    (re.compile(r"^(open|close) (.+)$", re.I), r"\1 <receptacle>"),
+)
+
+
+def _normalized_action(action: str) -> str:
+    """把具体命令压成"动词 + 角色"形式，供 Generator 做泛化归纳（不泄漏实例编号）。"""
+    text = action.strip()
+    for pattern, template in _ACTION_PATTERNS:
+        if pattern.match(text):
+            return pattern.sub(template, text).lower()
+    return text.lower() if text.isalpha() else "<other>"
+
+
+def _same_type_instances(context: "ProposalContext") -> list[dict[str, object]]:
+    """同 task_type 的历史实例（按任务序号降序，最多 2 条），只给结果与动作种类序列。"""
+    wanted = context.current_run.task.task_type
+    runs = {str(item.run_id): item for item in context.history_runs}
+    picked: list[dict[str, object]] = []
+    for hit in sorted(context.history, key=lambda item: item.entry.task_sequence, reverse=True):
+        if hit.entry.task_type != wanted:
+            continue
+        run = runs.get(hit.entry.run_id)
+        if run is None:
+            continue
+        picked.append({
+            "task_instance_id": hit.entry.task_instance_id,
+            "experience_id": hit.entry.experience_id,
+            "run_id": hit.entry.run_id,
+            "outcome": {
+                "success": run.result.success,
+                "termination_reason": run.result.termination_reason,
+                "step_count": run.result.step_count,
+            },
+            "action_kinds": [_normalized_action(step.action) for step in run.steps if step.action],
+        })
+        if len(picked) == 2:
+            break
+    return picked
+
+
+def _task_type_coverage(context: "ProposalContext") -> dict[str, int]:
+    """已提交历史中各 task_type 的实例数，用于判断能否合并成更综合的 Skill。"""
+    counts: dict[str, int] = {}
+    for hit in context.history:
+        key = hit.entry.task_type or "unknown"
+        counts[key] = counts.get(key, 0) + 1
+    return dict(sorted(counts.items()))
 
 
 def _snapshot_payload(
@@ -541,6 +648,8 @@ def build_proposal_messages(
             context.snapshot, base_id=context.base_snapshot_id,
             base_digest=context.base_snapshot_digest,
         ),
+        "same_type_instances": _same_type_instances(context),
+        "task_type_coverage": _task_type_coverage(context),
         "allowed_operations": ["ADD", "REVISE", "RETIRE", "NO_CHANGE", "REVISE_RETIRE"],
     }
     if extra_payload is not None:
@@ -2657,15 +2766,25 @@ class LearningSession:
                     snapshot=frozen_snapshot, context=dynamic_context, created_at=now,
                 )
                 checkpoint = self.store.checkpoint()
+                history_entries = self.store.read_history(
+                    max_task_sequence=tracker.state.task_sequence - 1,
+                )
                 hits = select_history(
                     session_id=self.store.session_id, current=experience,
                     current_task_text=task.task_text,
                     current_injected_skills=provenance.injected_skills,
-                    entries=self.store.read_history(
-                        max_task_sequence=tracker.state.task_sequence - 1,
-                    ),
+                    entries=history_entries,
                     max_task_sequence=tracker.state.task_sequence - 1,
                     config=self.settings.history,
+                )
+                hits = _reserve_same_type_hits(
+                    hits, history_entries, task_type=task.task_type,
+                    session_id=self.store.session_id, current=experience,
+                    current_task_text=task.task_text,
+                    current_injected_skills=provenance.injected_skills,
+                    max_task_sequence=tracker.state.task_sequence - 1,
+                    config=self.settings.history,
+                    limit=self.settings.history.limit,
                 )
                 entry = build_history_entry(
                     session_id=self.store.session_id,
