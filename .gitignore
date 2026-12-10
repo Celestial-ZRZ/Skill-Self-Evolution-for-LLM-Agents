@@ -36,6 +36,7 @@ data/*
 logs/
 # S7 实验原始日志纳入版本库，供组内复核（见 docs/reviews/S7-*.md）
 !logs/
+logs/*
 !logs/s7-*/
 !logs/s7-*/**
 logs/_*.log

@@ -3,6 +3,8 @@
 Run in the offline project container from the repository root. These probes
 describe observed behavior; they are not acceptance tests or real experiments.
 Only temporary Mock logs are written. No actual experiment output is modified.
+Historical reproduction: check out 5b4e218. For repaired behavior run
+tests.test_s7_repairs and the subsequent S7 runtime regression tests instead.
 """
 
 from __future__ import annotations

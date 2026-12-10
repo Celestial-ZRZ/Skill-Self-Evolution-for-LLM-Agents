@@ -95,6 +95,7 @@ __all__ = [
     "run_l1",
     "run_l2",
     "validate_l0",
+    "prompt_metadata",
 ]
 
 PROPOSAL_PROMPT_VERSION = "s6-proposal-json-v9"
@@ -223,6 +224,30 @@ REVIEWER_SYSTEM = (
     "treat the generator's explanation as independent evidence. UNVERIFIED L1 checks are not automatically PASS or "
     "FAIL. PASS means quality review passed, not that future task success is proven."
 )
+
+
+# Exact legacy prompt bodies from S6 merge 2d167ea; current bodies are unchanged.
+_LEGACY_GENERATOR_SYSTEM = 'You are the S6 Skill proposal generator. Return exactly one JSON object, with no markdown or extra text. Required fields: operation, target_skill_id, target_version, skill_draft, retire_skill_ids, retire_reason, source_experience_ids, source_run_ids, observations, inferences, rationale. operation is one of ADD, REVISE, RETIRE, NO_CHANGE, REVISE_RETIRE. Conservative policy: prefer NO_CHANGE when existing active skills already cover the evidence; prefer REVISE for a minimal improvement; use ADD only for genuinely independent reusable knowledge; RETIRE or REVISE_RETIRE require a specific locatable problem and at least two distinct task instances. Keep observations (facts with source_ids) strictly separate from inferences (causal or generalization judgments that reference observation claim_id values). For each observation include a data object with the kind-specific fields: task_result {success, termination_reason, step_count}; action_occurred {step_index, action}; environment_feedback {step_index, observation_after, done, won}; task_requirement {requirement}; skill_reference {skill_id, version}. If a claim cannot be structured, omit data so it is treated as UNVERIFIED. Do not include proposal_id, update_id, base_snapshot_id, base_snapshot_digest, generator_model_id, generator_prompt_version, or timestamps; the deterministic runner adds them. Use only the provided source IDs and active snapshot skills. If a conflict object is present, active_snapshot is the latest proposal base and run_snapshot is evidence from the current run; do not add new evidence sources.'
+_LEGACY_REVIEWER_SYSTEM = "You are the S6 independent quality reviewer. Return exactly one JSON object with fields d1, d2, d3, d4, d5. Each dimension must be {status: PASS|PARTIAL|FAIL, issues: [strings], sources: [strings], repairable: bool, suggestion: string|null}. d1 is evidence consistency, d2 generalizability, d3 actionability, d4 applicability, d5 library consistency. Base your judgment on the provided TaskRun/Experience/environment facts, the frozen snapshot, and the L1 checks. The proposal's observations, inferences, and rationale are claims, not facts; do not treat the generator's explanation as independent evidence. UNVERIFIED L1 checks are not automatically PASS or FAIL. PASS means quality review passed, not that future task success is proven."
+
+
+def _prompt_text(role: str, version: str) -> str:
+    registry = {
+        "generator": {PROPOSAL_PROMPT_VERSION: GENERATOR_SYSTEM, "s6-proposal-json-v1": _LEGACY_GENERATOR_SYSTEM},
+        "reviewer": {REVIEWER_PROMPT_VERSION: REVIEWER_SYSTEM, "s6-review-v1": _LEGACY_REVIEWER_SYSTEM},
+    }
+    try:
+        return registry[role][version]
+    except KeyError:
+        raise ValueError("Unsupported prompt version; check out the matching historical commit") from None
+
+
+def prompt_metadata(generator_version: str, reviewer_version: str) -> dict:
+    """Return the actual registered prompt versions and content hashes, without changing text."""
+    return {
+        role: {"version": version, "sha256": hashlib.sha256(_prompt_text(role, version).encode()).hexdigest()}
+        for role, version in (("generator", generator_version), ("reviewer", reviewer_version))
+    }
 
 
 class RoleSettings(BaseModel):
@@ -431,7 +456,8 @@ def _reserve_same_type_hits(
     reserved = scored[0]
     if len(hits) < limit:
         return (*hits, reserved)
-    kept = sorted(hits, key=lambda hit: (hit.score, -hit.entry.task_sequence))[: max(limit - 1, 0)]
+    # select_history already orders by descending score, then stable tie-breaks.
+    kept = hits[: max(limit - 1, 0)]
     return (*kept, reserved)
 
 
@@ -661,7 +687,7 @@ def build_proposal_messages(
             raise TypeError("extra_payload 必须是 dict 或 None")
         payload.update(extra_payload)
     return (
-        Message(role="system", content=GENERATOR_SYSTEM),
+        Message(role="system", content=_prompt_text("generator", prompt_version)),
         Message(role="user", content=json.dumps(payload, ensure_ascii=False, sort_keys=True)),
     )
 
@@ -1320,7 +1346,7 @@ def run_l2(
         "cited_runs": [run.model_dump(mode="json") for run in cited_runs],
     }
     messages = [
-        Message(role="system", content=REVIEWER_SYSTEM),
+        Message(role="system", content=_prompt_text("reviewer", prompt_version)),
         Message(role="user", content=json.dumps(payload, ensure_ascii=False, sort_keys=True)),
     ]
     retries, repairs = 0, 0

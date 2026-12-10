@@ -71,6 +71,10 @@ LearningSession：
 
 ## 3. 接口
 
+| 名字 | 作用 |
+|---|---|
+| `prompt_metadata` | 返回实际注册的 Generator/Reviewer Prompt 版本和 SHA-256；当前 v9/v2 与历史 v1 正文分别绑定，未知版本拒绝。完整历史流程复现仍须检出对应 Git 提交。 |
+
 | 名字 | 作用 | 参数 | 返回 | 异常 |
 |---|---|---|---|---|
 | `PROPOSAL_PROMPT_VERSION` | 默认 Proposal Prompt 版本 | — | `"s6-proposal-json-v9"` | — |
