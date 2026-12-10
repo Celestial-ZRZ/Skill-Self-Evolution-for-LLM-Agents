@@ -1,0 +1,129 @@
+{
+  "experiment_id": "s7-small",
+  "gate_mode": "quality_gated",
+  "code_revision": null,
+  "groups": {
+    "C1": {
+      "summary": {
+        "n": 6,
+        "success": 5,
+        "success_rate": 0.8333333333333334,
+        "avg_steps": 12.166666666666666,
+        "input_tokens": 101906,
+        "output_tokens": 725,
+        "by_task_type": {
+          "look_at_obj_in_light": {
+            "n": 1,
+            "success": 1,
+            "rate": 1.0
+          },
+          "pick_and_place_simple": {
+            "n": 1,
+            "success": 1,
+            "rate": 1.0
+          },
+          "pick_clean_then_place_in_recep": {
+            "n": 1,
+            "success": 1,
+            "rate": 1.0
+          },
+          "pick_cool_then_place_in_recep": {
+            "n": 1,
+            "success": 1,
+            "rate": 1.0
+          },
+          "pick_heat_then_place_in_recep": {
+            "n": 1,
+            "success": 0,
+            "rate": 0.0
+          },
+          "pick_two_obj_and_place": {
+            "n": 1,
+            "success": 1,
+            "rate": 1.0
+          }
+        }
+      },
+      "final_snapshot": {
+        "snapshot_id": "s6-2d2bf58d2b956d8a2efac9a456d75c068d93c4b6b19e4004d53598b581165214",
+        "skill_count": 6,
+        "updates": [
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED"
+        ],
+        "operations": [
+          "ADD",
+          "ADD",
+          "ADD",
+          "ADD",
+          "ADD",
+          "ADD"
+        ]
+      }
+    },
+    "C2": {
+      "summary": {
+        "n": 6,
+        "success": 4,
+        "success_rate": 0.6666666666666666,
+        "avg_steps": 15.0,
+        "input_tokens": 104059,
+        "output_tokens": 836,
+        "by_task_type": {
+          "look_at_obj_in_light": {
+            "n": 1,
+            "success": 0,
+            "rate": 0.0
+          },
+          "pick_and_place_simple": {
+            "n": 1,
+            "success": 1,
+            "rate": 1.0
+          },
+          "pick_clean_then_place_in_recep": {
+            "n": 1,
+            "success": 1,
+            "rate": 1.0
+          },
+          "pick_cool_then_place_in_recep": {
+            "n": 1,
+            "success": 1,
+            "rate": 1.0
+          },
+          "pick_heat_then_place_in_recep": {
+            "n": 1,
+            "success": 0,
+            "rate": 0.0
+          },
+          "pick_two_obj_and_place": {
+            "n": 1,
+            "success": 1,
+            "rate": 1.0
+          }
+        }
+      },
+      "final_snapshot": {
+        "snapshot_id": "s6-74690ae8419547717e207e68e385d0c746c0d19749ca293fb81ca4f74207c138",
+        "skill_count": 2,
+        "updates": [
+          "REJECTED",
+          "REJECTED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED"
+        ],
+        "operations": [
+          "ADD",
+          "ADD",
+          "REVISE",
+          "REVISE"
+        ]
+      }
+    }
+  }
+}

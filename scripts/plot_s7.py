@@ -243,6 +243,44 @@ def fig_tokens(report: dict, out: Path) -> Path:
     return path
 
 
+
+
+def fig_topk(report: dict, out: Path) -> Path:
+    """Top-k 扫描：成功率与平均输入 Token 随 k 的变化。"""
+    runs = report.get("runs") or {}
+    if not runs:
+        raise ValueError("汇总里没有 topk runs")
+    ks = sorted(int(key[1:]) for key in runs)
+    rates = [runs[f"k{k}"]["success_rate"] * 100 for k in ks]
+    tokens = [runs[f"k{k}"]["avg_input_tokens"] for k in ks]
+    injected = [runs[f"k{k}"]["avg_injected"] for k in ks]
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.8))
+    bars = ax1.bar([f"k={k}" for k in ks], rates, color="#4c72b0", width=0.55)
+    for bar, rate, n, succ in zip(bars, rates, [runs[f"k{k}"]["n"] for k in ks],
+                                  [runs[f"k{k}"]["success"] for k in ks]):
+        ax1.text(bar.get_x() + bar.get_width() / 2, rate + 1.5, f"{rate:.1f}%\n({succ}/{n})",
+                 ha="center", va="bottom", fontsize=10)
+    ax1.set_ylim(0, max(rates) + 18)
+    ax1.set_ylabel("成功率 (%)")
+    ax1.set_title("Top-k 与成功率（同一冻结快照）")
+    ax1.grid(axis="y", alpha=0.3)
+
+    ax2.plot([f"k={k}" for k in ks], tokens, marker="o", color="#d62728", linewidth=2)
+    for x, value, inj in zip(range(len(ks)), tokens, injected):
+        ax2.annotate(f"{value:.0f}\n({inj:.1f} 条)",
+                     (x, value), textcoords="offset points", xytext=(0, 10),
+                     ha="center", fontsize=9)
+    ax2.set_ylabel("每关平均输入 Token")
+    ax2.set_title("Top-k 与上下文成本（括号内为平均注入条数）")
+    ax2.grid(axis="y", alpha=0.3)
+    fig.tight_layout()
+    path = out / "fig7_topk.png"
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+    return path
+
+
 FIGURES = (
     ("fig1_overall_success.png", fig_overall, "四组总体成功率，灰色带为 ±7pp 噪声范围"),
     ("fig2_delta_vs_baseline.png", fig_delta, "相对 A 组的增益，落入灰色带即不可判定"),
@@ -272,6 +310,14 @@ def main(argv: list[str] | None = None) -> int:
             continue
         print(f"已生成 {path}")
         lines += [f"## {name}", "", desc, "", f"![{name}]({name})", ""]
+    if report.get("runs"):
+        try:
+            path = fig_topk(report, args.out)
+            print(f"已生成 {path}")
+            lines += ["## fig7_topk.png", "", "Top-k 扫描：成功率与上下文成本", "",
+                      "![fig7_topk.png](fig7_topk.png)", ""]
+        except ValueError as error:
+            print(f"跳过 topk 图: {error}")
     (args.out / "README.md").write_text("\n".join(lines), encoding="utf-8")
     print(f"图表说明已写入 {args.out / 'README.md'}")
     return 0
