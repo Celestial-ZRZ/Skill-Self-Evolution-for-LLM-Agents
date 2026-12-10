@@ -1,0 +1,342 @@
+{
+  "experiment_id": "s7-deepseek-r2",
+  "gate_mode": "quality_gated",
+  "settings": {
+    "l2_pass_threshold": 3,
+    "library_mode": "empty",
+    "max_steps": 20,
+    "generator_prompt": "s6-proposal-json-v5",
+    "reviewer_prompt": "s6-review-v2",
+    "format_repairs": 1
+  },
+  "groups": {
+    "A": {
+      "summary": {
+        "n": 48,
+        "success": 26,
+        "success_rate": 0.5416666666666666,
+        "avg_steps": 12.645833333333334,
+        "input_tokens": 487207,
+        "output_tokens": 6016,
+        "by_task_type": {
+          "look_at_obj_in_light": {
+            "n": 8,
+            "success": 3,
+            "rate": 0.375
+          },
+          "pick_and_place_simple": {
+            "n": 8,
+            "success": 7,
+            "rate": 0.875
+          },
+          "pick_clean_then_place_in_recep": {
+            "n": 8,
+            "success": 6,
+            "rate": 0.75
+          },
+          "pick_cool_then_place_in_recep": {
+            "n": 8,
+            "success": 6,
+            "rate": 0.75
+          },
+          "pick_heat_then_place_in_recep": {
+            "n": 8,
+            "success": 2,
+            "rate": 0.25
+          },
+          "pick_two_obj_and_place": {
+            "n": 8,
+            "success": 2,
+            "rate": 0.25
+          }
+        }
+      }
+    },
+    "B": {
+      "summary": {
+        "n": 48,
+        "success": 28,
+        "success_rate": 0.5833333333333334,
+        "avg_steps": 12.0625,
+        "input_tokens": 659519,
+        "output_tokens": 5588,
+        "by_task_type": {
+          "look_at_obj_in_light": {
+            "n": 8,
+            "success": 3,
+            "rate": 0.375
+          },
+          "pick_and_place_simple": {
+            "n": 8,
+            "success": 6,
+            "rate": 0.75
+          },
+          "pick_clean_then_place_in_recep": {
+            "n": 8,
+            "success": 7,
+            "rate": 0.875
+          },
+          "pick_cool_then_place_in_recep": {
+            "n": 8,
+            "success": 7,
+            "rate": 0.875
+          },
+          "pick_heat_then_place_in_recep": {
+            "n": 8,
+            "success": 2,
+            "rate": 0.25
+          },
+          "pick_two_obj_and_place": {
+            "n": 8,
+            "success": 3,
+            "rate": 0.375
+          }
+        }
+      }
+    },
+    "C1": {
+      "summary": {
+        "n": 48,
+        "success": 31,
+        "success_rate": 0.6458333333333334,
+        "avg_steps": 10.0,
+        "input_tokens": 1679351,
+        "output_tokens": 4746,
+        "by_task_type": {
+          "look_at_obj_in_light": {
+            "n": 8,
+            "success": 5,
+            "rate": 0.625
+          },
+          "pick_and_place_simple": {
+            "n": 8,
+            "success": 5,
+            "rate": 0.625
+          },
+          "pick_clean_then_place_in_recep": {
+            "n": 8,
+            "success": 7,
+            "rate": 0.875
+          },
+          "pick_cool_then_place_in_recep": {
+            "n": 8,
+            "success": 7,
+            "rate": 0.875
+          },
+          "pick_heat_then_place_in_recep": {
+            "n": 8,
+            "success": 4,
+            "rate": 0.5
+          },
+          "pick_two_obj_and_place": {
+            "n": 8,
+            "success": 3,
+            "rate": 0.375
+          }
+        }
+      },
+      "final_snapshot": {
+        "updates": [
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UNCHANGED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UNCHANGED",
+          "UPDATED",
+          "UPDATED",
+          "RUN_ERROR",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "REJECTED",
+          "REJECTED",
+          "REJECTED",
+          "REJECTED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED"
+        ],
+        "snapshot_id": "s6-156c0f35c732d485f3c7391738c4e764f834911ed1502ec63895d1a8c42d8b19",
+        "skill_count": 6,
+        "skills": [
+          "examine-object-with-lamp@v6",
+          "pick-and-place-simple-search@v5",
+          "pick-clean-then-place@v5",
+          "pick-cool-then-place@v5",
+          "pick-heat-then-place@v2",
+          "pick-two-obj-and-place@v6"
+        ],
+        "operations": [
+          "ADD",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "ADD",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "ADD",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "ADD",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "ADD",
+          "REVISE",
+          "ADD",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE"
+        ]
+      }
+    },
+    "C2": {
+      "summary": {
+        "n": 48,
+        "success": 25,
+        "success_rate": 0.5208333333333334,
+        "avg_steps": 10.791666666666666,
+        "input_tokens": 1733924,
+        "output_tokens": 5091,
+        "by_task_type": {
+          "look_at_obj_in_light": {
+            "n": 8,
+            "success": 0,
+            "rate": 0.0
+          },
+          "pick_and_place_simple": {
+            "n": 8,
+            "success": 6,
+            "rate": 0.75
+          },
+          "pick_clean_then_place_in_recep": {
+            "n": 8,
+            "success": 7,
+            "rate": 0.875
+          },
+          "pick_cool_then_place_in_recep": {
+            "n": 8,
+            "success": 7,
+            "rate": 0.875
+          },
+          "pick_heat_then_place_in_recep": {
+            "n": 8,
+            "success": 5,
+            "rate": 0.625
+          },
+          "pick_two_obj_and_place": {
+            "n": 8,
+            "success": 0,
+            "rate": 0.0
+          }
+        }
+      },
+      "final_snapshot": {
+        "updates": [
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UNCHANGED",
+          "UPDATED",
+          "UPDATED",
+          "UNCHANGED",
+          "UNCHANGED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UNCHANGED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UNCHANGED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UNCHANGED",
+          "UNCHANGED",
+          "UNCHANGED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UNCHANGED",
+          "UPDATED"
+        ],
+        "snapshot_id": "s6-82b771da18389f01d5a2f78f463b13b0ec28f633620c6e5862f2d7bfddcaf32b",
+        "skill_count": 6,
+        "skills": [
+          "look-at-obj-in-light-procedure@v6",
+          "pick-and-place-simple-procedure@v3",
+          "pick-clean-then-place-in-recep-procedure@v5",
+          "pick-cool-then-place-in-recep-procedure@v5",
+          "pick-heat-then-place-in-recep-procedure@v3",
+          "pick-two-obj-and-place-procedure@v5"
+        ],
+        "operations": [
+          "ADD",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "ADD",
+          "REVISE",
+          "REVISE",
+          "ADD",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "ADD",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "ADD",
+          "REVISE",
+          "REVISE",
+          "ADD",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE"
+        ]
+      }
+    }
+  }
+}

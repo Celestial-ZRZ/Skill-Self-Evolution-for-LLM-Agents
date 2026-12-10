@@ -28,9 +28,19 @@ Thumbs.db
 # 下载数据、运行日志和大体积生成结果
 data/*
 !data/.gitkeep
+# 任务池清单是实验定义的一部分（体积小、路径可移植），纳入版本库
+!data/s7/
+!data/s7/pool-*.json
 .cache/
 .cache-*/
 logs/
+# S7 实验原始日志纳入版本库，供组内复核（见 docs/reviews/S7-*.md）
+!logs/
+!logs/s7-*/
+!logs/s7-*/**
+logs/_*.log
+# runlog 运行时锁文件，不属于实验记录
+*.writer.lock
 outputs/
 artifacts/
 checkpoints/

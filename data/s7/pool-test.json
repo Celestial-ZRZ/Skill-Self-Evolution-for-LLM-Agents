@@ -1,0 +1,364 @@
+{
+  "entries": [
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/look_at_obj_in_light-AlarmClock-None-DeskLamp-308/trial_T20190908_222933_607649",
+        "task_text": "examine the alarmclock with the desklamp.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/look_at_obj_in_light-AlarmClock-None-DeskLamp-308/trial_T20190908_222933_607649",
+        "task_type": "look_at_obj_in_light"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/look_at_obj_in_light-AlarmClock-None-DeskLamp-308/trial_T20190908_222933_607649"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/look_at_obj_in_light-Book-None-DeskLamp-308/trial_T20190908_020048_814402",
+        "task_text": "examine the book with the desklamp.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/look_at_obj_in_light-Book-None-DeskLamp-308/trial_T20190908_020048_814402",
+        "task_type": "look_at_obj_in_light"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/look_at_obj_in_light-Book-None-DeskLamp-308/trial_T20190908_020048_814402"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/look_at_obj_in_light-Bowl-None-DeskLamp-308/trial_T20190907_133953_562557",
+        "task_text": "examine the bowl with the desklamp.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/look_at_obj_in_light-Bowl-None-DeskLamp-308/trial_T20190907_133953_562557",
+        "task_type": "look_at_obj_in_light"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/look_at_obj_in_light-Bowl-None-DeskLamp-308/trial_T20190907_133953_562557"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/look_at_obj_in_light-Mug-None-DeskLamp-308/trial_T20190908_161733_213242",
+        "task_text": "look at mug under the desklamp.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/look_at_obj_in_light-Mug-None-DeskLamp-308/trial_T20190908_161733_213242",
+        "task_type": "look_at_obj_in_light"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/look_at_obj_in_light-Mug-None-DeskLamp-308/trial_T20190908_161733_213242"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/look_at_obj_in_light-Mug-None-DeskLamp-308/trial_T20190908_201421_021646",
+        "task_text": "examine the mug with the desklamp.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/look_at_obj_in_light-Mug-None-DeskLamp-308/trial_T20190908_201421_021646",
+        "task_type": "look_at_obj_in_light"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/look_at_obj_in_light-Mug-None-DeskLamp-308/trial_T20190908_201421_021646"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/pick_and_place_simple-SaltShaker-None-Cabinet-10/trial_T20190906_191429_743650",
+        "task_text": "put some saltshaker on cabinet.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/pick_and_place_simple-SaltShaker-None-Cabinet-10/trial_T20190906_191429_743650",
+        "task_type": "pick_and_place_simple"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/pick_and_place_simple-SaltShaker-None-Cabinet-10/trial_T20190906_191429_743650"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/pick_and_place_simple-SaltShaker-None-Cabinet-10/trial_T20190906_191501_563086",
+        "task_text": "put some saltshaker on cabinet.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/pick_and_place_simple-SaltShaker-None-Cabinet-10/trial_T20190906_191501_563086",
+        "task_type": "pick_and_place_simple"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/pick_and_place_simple-SaltShaker-None-Cabinet-10/trial_T20190906_191501_563086"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/pick_and_place_simple-SaltShaker-None-Drawer-10/trial_T20190909_021613_077537",
+        "task_text": "put a saltshaker in drawer.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/pick_and_place_simple-SaltShaker-None-Drawer-10/trial_T20190909_021613_077537",
+        "task_type": "pick_and_place_simple"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/pick_and_place_simple-SaltShaker-None-Drawer-10/trial_T20190909_021613_077537"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/pick_and_place_simple-SoapBottle-None-Toilet-424/trial_T20190907_004321_405868",
+        "task_text": "put some soapbottle on toilet.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/pick_and_place_simple-SoapBottle-None-Toilet-424/trial_T20190907_004321_405868",
+        "task_type": "pick_and_place_simple"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/pick_and_place_simple-SoapBottle-None-Toilet-424/trial_T20190907_004321_405868"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/pick_and_place_simple-Vase-None-Safe-219/trial_T20190908_205204_244321",
+        "task_text": "put a vase in safe.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/pick_and_place_simple-Vase-None-Safe-219/trial_T20190908_205204_244321",
+        "task_type": "pick_and_place_simple"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/pick_and_place_simple-Vase-None-Safe-219/trial_T20190908_205204_244321"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/pick_clean_then_place_in_recep-Cloth-None-Cabinet-424/trial_T20190908_022436_073995",
+        "task_text": "clean some cloth and put it in cabinet.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/pick_clean_then_place_in_recep-Cloth-None-Cabinet-424/trial_T20190908_022436_073995",
+        "task_type": "pick_clean_then_place_in_recep"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/pick_clean_then_place_in_recep-Cloth-None-Cabinet-424/trial_T20190908_022436_073995"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/pick_clean_then_place_in_recep-Cloth-None-CounterTop-424/trial_T20190908_114340_674467",
+        "task_text": "clean some cloth and put it in countertop.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/pick_clean_then_place_in_recep-Cloth-None-CounterTop-424/trial_T20190908_114340_674467",
+        "task_type": "pick_clean_then_place_in_recep"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/pick_clean_then_place_in_recep-Cloth-None-CounterTop-424/trial_T20190908_114340_674467"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/pick_clean_then_place_in_recep-Pan-None-CounterTop-10/trial_T20190908_032434_013084",
+        "task_text": "clean some pan and put it in countertop.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/pick_clean_then_place_in_recep-Pan-None-CounterTop-10/trial_T20190908_032434_013084",
+        "task_type": "pick_clean_then_place_in_recep"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/pick_clean_then_place_in_recep-Pan-None-CounterTop-10/trial_T20190908_032434_013084"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/pick_clean_then_place_in_recep-Spatula-None-Drawer-10/trial_T20190907_080730_211959",
+        "task_text": "put a clean spatula in drawer.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/pick_clean_then_place_in_recep-Spatula-None-Drawer-10/trial_T20190907_080730_211959",
+        "task_type": "pick_clean_then_place_in_recep"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/pick_clean_then_place_in_recep-Spatula-None-Drawer-10/trial_T20190907_080730_211959"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/pick_clean_then_place_in_recep-Spatula-None-Drawer-10/trial_T20190907_080800_275989",
+        "task_text": "clean some spatula and put it in drawer.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/pick_clean_then_place_in_recep-Spatula-None-Drawer-10/trial_T20190907_080800_275989",
+        "task_type": "pick_clean_then_place_in_recep"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/pick_clean_then_place_in_recep-Spatula-None-Drawer-10/trial_T20190907_080800_275989"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/pick_cool_then_place_in_recep-Lettuce-None-CounterTop-10/trial_T20190909_123133_763972",
+        "task_text": "cool some lettuce and put it in countertop.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/pick_cool_then_place_in_recep-Lettuce-None-CounterTop-10/trial_T20190909_123133_763972",
+        "task_type": "pick_cool_then_place_in_recep"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/pick_cool_then_place_in_recep-Lettuce-None-CounterTop-10/trial_T20190909_123133_763972"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/pick_cool_then_place_in_recep-Lettuce-None-CounterTop-10/trial_T20190909_174807_646433",
+        "task_text": "put a cool lettuce in countertop.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/pick_cool_then_place_in_recep-Lettuce-None-CounterTop-10/trial_T20190909_174807_646433",
+        "task_type": "pick_cool_then_place_in_recep"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/pick_cool_then_place_in_recep-Lettuce-None-CounterTop-10/trial_T20190909_174807_646433"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/pick_cool_then_place_in_recep-Mug-None-Cabinet-10/trial_T20190909_121710_650938",
+        "task_text": "cool some mug and put it in cabinet.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/pick_cool_then_place_in_recep-Mug-None-Cabinet-10/trial_T20190909_121710_650938",
+        "task_type": "pick_cool_then_place_in_recep"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/pick_cool_then_place_in_recep-Mug-None-Cabinet-10/trial_T20190909_121710_650938"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/pick_cool_then_place_in_recep-Mug-None-CoffeeMachine-10/trial_T20190907_183715_299073",
+        "task_text": "cool some mug and put it in coffeemachine.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/pick_cool_then_place_in_recep-Mug-None-CoffeeMachine-10/trial_T20190907_183715_299073",
+        "task_type": "pick_cool_then_place_in_recep"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/pick_cool_then_place_in_recep-Mug-None-CoffeeMachine-10/trial_T20190907_183715_299073"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/pick_cool_then_place_in_recep-Tomato-None-Microwave-10/trial_T20190909_102644_926781",
+        "task_text": "put a cool tomato in microwave.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/pick_cool_then_place_in_recep-Tomato-None-Microwave-10/trial_T20190909_102644_926781",
+        "task_type": "pick_cool_then_place_in_recep"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/pick_cool_then_place_in_recep-Tomato-None-Microwave-10/trial_T20190909_102644_926781"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/pick_heat_then_place_in_recep-Apple-None-Fridge-10/trial_T20190906_182435_622538",
+        "task_text": "heat some apple and put it in fridge.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/pick_heat_then_place_in_recep-Apple-None-Fridge-10/trial_T20190906_182435_622538",
+        "task_type": "pick_heat_then_place_in_recep"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/pick_heat_then_place_in_recep-Apple-None-Fridge-10/trial_T20190906_182435_622538"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/pick_heat_then_place_in_recep-Apple-None-GarbageCan-10/trial_T20190908_145050_918567",
+        "task_text": "heat some apple and put it in garbagecan.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/pick_heat_then_place_in_recep-Apple-None-GarbageCan-10/trial_T20190908_145050_918567",
+        "task_type": "pick_heat_then_place_in_recep"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/pick_heat_then_place_in_recep-Apple-None-GarbageCan-10/trial_T20190908_145050_918567"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/pick_heat_then_place_in_recep-Egg-None-GarbageCan-10/trial_T20190908_113432_673307",
+        "task_text": "heat some egg and put it in garbagecan.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/pick_heat_then_place_in_recep-Egg-None-GarbageCan-10/trial_T20190908_113432_673307",
+        "task_type": "pick_heat_then_place_in_recep"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/pick_heat_then_place_in_recep-Egg-None-GarbageCan-10/trial_T20190908_113432_673307"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/pick_heat_then_place_in_recep-Egg-None-GarbageCan-10/trial_T20190908_113523_123938",
+        "task_text": "heat some egg and put it in garbagecan.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/pick_heat_then_place_in_recep-Egg-None-GarbageCan-10/trial_T20190908_113523_123938",
+        "task_type": "pick_heat_then_place_in_recep"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/pick_heat_then_place_in_recep-Egg-None-GarbageCan-10/trial_T20190908_113523_123938"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/pick_heat_then_place_in_recep-Tomato-None-GarbageCan-10/trial_T20190908_225359_617900",
+        "task_text": "heat some tomato and put it in garbagecan.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/pick_heat_then_place_in_recep-Tomato-None-GarbageCan-10/trial_T20190908_225359_617900",
+        "task_type": "pick_heat_then_place_in_recep"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/pick_heat_then_place_in_recep-Tomato-None-GarbageCan-10/trial_T20190908_225359_617900"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/pick_two_obj_and_place-KeyChain-None-Safe-219/trial_T20190909_011803_423115",
+        "task_text": "put two keychain in safe.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/pick_two_obj_and_place-KeyChain-None-Safe-219/trial_T20190909_011803_423115",
+        "task_type": "pick_two_obj_and_place"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/pick_two_obj_and_place-KeyChain-None-Safe-219/trial_T20190909_011803_423115"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/pick_two_obj_and_place-PepperShaker-None-Drawer-10/trial_T20190908_010306_215435",
+        "task_text": "put two peppershaker in drawer.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/pick_two_obj_and_place-PepperShaker-None-Drawer-10/trial_T20190908_010306_215435",
+        "task_type": "pick_two_obj_and_place"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/pick_two_obj_and_place-PepperShaker-None-Drawer-10/trial_T20190908_010306_215435"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/pick_two_obj_and_place-PepperShaker-None-Drawer-10/trial_T20190912_221016_460197",
+        "task_text": "put two peppershaker in drawer.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/pick_two_obj_and_place-PepperShaker-None-Drawer-10/trial_T20190912_221016_460197",
+        "task_type": "pick_two_obj_and_place"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/pick_two_obj_and_place-PepperShaker-None-Drawer-10/trial_T20190912_221016_460197"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/pick_two_obj_and_place-SoapBar-None-GarbageCan-424/trial_T20190909_064221_368939",
+        "task_text": "put two soapbar in garbagecan.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/pick_two_obj_and_place-SoapBar-None-GarbageCan-424/trial_T20190909_064221_368939",
+        "task_type": "pick_two_obj_and_place"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/pick_two_obj_and_place-SoapBar-None-GarbageCan-424/trial_T20190909_064221_368939"
+    },
+    {
+      "task": {
+        "task_id": "alfworld:json_2.1.1/valid_unseen/pick_two_obj_and_place-SoapBar-None-GarbageCan-424/trial_T20190909_064309_357168",
+        "task_text": "put two soapbar in garbagecan.",
+        "environment": "alfworld-text",
+        "dataset_split": "test",
+        "seed": 0,
+        "game_id": "json_2.1.1/valid_unseen/pick_two_obj_and_place-SoapBar-None-GarbageCan-424/trial_T20190909_064309_357168",
+        "task_type": "pick_two_obj_and_place"
+      },
+      "trial_dir": "data/alfworld/full/json_2.1.1/valid_unseen/pick_two_obj_and_place-SoapBar-None-GarbageCan-424/trial_T20190909_064309_357168"
+    }
+  ]
+}
