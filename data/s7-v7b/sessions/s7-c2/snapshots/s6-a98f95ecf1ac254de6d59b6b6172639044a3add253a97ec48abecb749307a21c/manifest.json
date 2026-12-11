@@ -1,0 +1,18 @@
+{
+  "created_at": "2026-12-08T11:57:34.100140+00:00",
+  "digest": "56301e0c249a62ead24de731161531aa562192041ed162906837390893b9c91b",
+  "schema_version": "1.0",
+  "skill_count": 2,
+  "skills": [
+    {
+      "skill_id": "look-at-object-in-light",
+      "version": 1
+    },
+    {
+      "skill_id": "pick-and-place-simple",
+      "version": 1
+    }
+  ],
+  "snapshot_id": "s6-a98f95ecf1ac254de6d59b6b6172639044a3add253a97ec48abecb749307a21c",
+  "source": "s6-evolution:upd:d80af790-33f6-40d1-bd7c-f54742c62d1d"
+}

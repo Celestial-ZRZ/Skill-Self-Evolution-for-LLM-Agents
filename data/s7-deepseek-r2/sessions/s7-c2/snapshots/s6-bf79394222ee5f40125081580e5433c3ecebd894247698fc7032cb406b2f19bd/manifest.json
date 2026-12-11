@@ -1,0 +1,26 @@
+{
+  "created_at": "2026-12-08T08:36:29.895815+00:00",
+  "digest": "2704530ee24dcd793a716bf2101f771cea7f373a9f3daadb179ab7ce330a12ec",
+  "schema_version": "1.0",
+  "skill_count": 4,
+  "skills": [
+    {
+      "skill_id": "look-at-obj-in-light-procedure",
+      "version": 6
+    },
+    {
+      "skill_id": "pick-and-place-simple-procedure",
+      "version": 3
+    },
+    {
+      "skill_id": "pick-clean-then-place-in-recep-procedure",
+      "version": 5
+    },
+    {
+      "skill_id": "pick-cool-then-place-in-recep-procedure",
+      "version": 1
+    }
+  ],
+  "snapshot_id": "s6-bf79394222ee5f40125081580e5433c3ecebd894247698fc7032cb406b2f19bd",
+  "source": "s6-evolution:upd:44bf9669-a0ee-4d45-b3d8-a50405adda8b"
+}

@@ -1,0 +1,14 @@
+{
+  "created_at": "2026-12-08T10:04:26.997574+00:00",
+  "digest": "c87ae723863034aa5c43b70f7c6af3fc349fae4d3c17809fc60317090f38a89e",
+  "schema_version": "1.0",
+  "skill_count": 1,
+  "skills": [
+    {
+      "skill_id": "admissible-action-check-before-acting",
+      "version": 1
+    }
+  ],
+  "snapshot_id": "s6-f1329e9d34b912b5394f26333cdfd682692ef8af05c3fe361945718e1f2d712c",
+  "source": "s6-evolution:upd:2b834ca1-44ab-4395-9a74-10a4e373121b"
+}

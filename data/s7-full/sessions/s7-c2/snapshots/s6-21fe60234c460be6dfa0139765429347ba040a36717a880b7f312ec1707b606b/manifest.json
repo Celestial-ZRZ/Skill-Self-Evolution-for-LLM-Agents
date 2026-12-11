@@ -1,0 +1,14 @@
+{
+  "created_at": "2026-12-10T07:25:44.536511+00:00",
+  "digest": "0ae3aee63cfabdd5745a7d5a7e57458e41eecd437331ecbabeb0295d93df987f",
+  "schema_version": "1.0",
+  "skill_count": 1,
+  "skills": [
+    {
+      "skill_id": "examine-object-with-lamp",
+      "version": 1
+    }
+  ],
+  "snapshot_id": "s6-21fe60234c460be6dfa0139765429347ba040a36717a880b7f312ec1707b606b",
+  "source": "s6-evolution:upd:e4b028ac-a85e-4510-8aee-e56e645cc48d"
+}

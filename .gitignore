@@ -31,6 +31,10 @@ data/*
 # 任务池清单是实验定义的一部分（体积小、路径可移植），纳入版本库
 !data/s7/
 !data/s7/pool-*.json
+# 实验会话状态（Skill 快照、注入溯源、演化历史）是实验记录的一部分
+!data/s7*/
+!data/s7*/sessions/
+!data/s7*/sessions/**
 .cache/
 .cache-*/
 logs/
@@ -41,6 +45,9 @@ logs/
 logs/_*.log
 # runlog 运行时锁文件，不属于实验记录
 *.writer.lock
+*.session.lock
+*.learning.lock
+*.run.lock
 outputs/
 artifacts/
 checkpoints/

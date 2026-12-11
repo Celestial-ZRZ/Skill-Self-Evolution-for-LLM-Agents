@@ -1,0 +1,30 @@
+{
+  "active_snapshot_digest": "8044f834d5b034b4ff36a12985c33f27e443ab10a94b28883d1524c43ca68047",
+  "active_snapshot_id": "s6-3d1ab8fd23bb3573513e2f2781f075fa68a7aca4ae128aba42b9701aec017de9",
+  "active_update_id": "upd:7225498f-6432-4082-80e0-d035c95da9b8",
+  "api_request_count": 151,
+  "consecutive_run_errors": 0,
+  "consecutive_update_errors": 0,
+  "last_processed_task_sequence": 11,
+  "next_task_sequence": 12,
+  "pause": null,
+  "pending_prepare": null,
+  "processed_task_instance_ids": [
+    "alfworld:json_2.1.1/train/look_at_obj_in_light-Bowl-None-DeskLamp-305/trial_T20190908_233020_632529",
+    "alfworld:json_2.1.1/train/look_at_obj_in_light-Laptop-None-DeskLamp-323/trial_T20190908_014255_071929",
+    "alfworld:json_2.1.1/train/pick_and_place_simple-Laptop-None-Ottoman-210/trial_T20190909_021528_920592",
+    "alfworld:json_2.1.1/train/pick_and_place_simple-Statue-None-CoffeeTable-227/trial_T20190909_101650_071380",
+    "alfworld:json_2.1.1/train/pick_clean_then_place_in_recep-Bowl-None-Shelf-7/trial_T20190908_152810_145685",
+    "alfworld:json_2.1.1/train/pick_clean_then_place_in_recep-ButterKnife-None-SideTable-21/trial_T20190907_162153_244284",
+    "alfworld:json_2.1.1/train/pick_cool_then_place_in_recep-Bread-None-CounterTop-11/trial_T20190907_185214_077230",
+    "alfworld:json_2.1.1/train/pick_cool_then_place_in_recep-Plate-None-Shelf-1/trial_T20190908_224123_748784",
+    "alfworld:json_2.1.1/train/pick_heat_then_place_in_recep-Apple-None-Fridge-30/trial_T20190908_114730_041931",
+    "alfworld:json_2.1.1/train/pick_heat_then_place_in_recep-Mug-None-Shelf-7/trial_T20190907_022308_669309",
+    "alfworld:json_2.1.1/train/pick_two_obj_and_place-CreditCard-None-ArmChair-311/trial_T20190908_071805_769128",
+    "alfworld:json_2.1.1/train/pick_two_obj_and_place-RemoteControl-None-CoffeeTable-222/trial_T20190909_060904_620677"
+  ],
+  "schema_version": "1.0",
+  "session_id": "s7-c2",
+  "task_budget": null,
+  "updated_at": "2026-12-08T11:09:53.036839Z"
+}

@@ -1,0 +1,11 @@
+{
+  "gate_result_id": "gate:3231311d-c01e-4818-992a-54f80cf3952f",
+  "operation": "ADD",
+  "parent_snapshot_digest": "bda4b3728de32222b026c33c4fa081b17bdb56d018c4d54619dd64eadf6b6f1b",
+  "parent_snapshot_id": "s6-fbf10cfde1afb948a6c833b3dd2ff680067b3307c983a3b3aca9cb11ac31f1a6",
+  "prepared_at": "2026-12-10T07:05:26.131400Z",
+  "proposal_id": "prop:e74bc8a9-6807-48be-9fb0-66c92496e082",
+  "schema_version": "1.0",
+  "snapshot_id": "s6-59f3f6ac9a832f13e24ab19120c9558e26166e41b66b37dd256ad380ef454afd",
+  "update_id": "upd:0ddc01a4-9967-4b32-8fcd-b9664d58ee81"
+}

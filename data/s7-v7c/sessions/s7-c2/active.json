@@ -1,0 +1,11 @@
+{
+  "committed_at": "2026-12-08T12:07:36.845703Z",
+  "parent_snapshot_digest": "c1d9fa262ef7523672b9ef9564a094ebf01ea798313d4b2a853b21608f7f3669",
+  "parent_snapshot_id": "s6-002e7557c798d821a07abcee0a9ed21155878a4ea1b4a7a22682e33378163925",
+  "schema_version": "1.0",
+  "session_id": "s7-c2",
+  "snapshot_digest": "6381d208d2e7f71cc3ba61fdf20103d33acb1aae018e7c63aa87052ea707b8c9",
+  "snapshot_dir": "session:snapshots/s6-59b6aa5d5ebb62da6a8b077301fd3e0c2891b377f0e5d7ad6e14e6c2c8f7bbb4",
+  "snapshot_id": "s6-59b6aa5d5ebb62da6a8b077301fd3e0c2891b377f0e5d7ad6e14e6c2c8f7bbb4",
+  "update_id": "upd:ab431e92-e40d-441c-8f5a-f43dc622d99b"
+}
