@@ -15,7 +15,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from skillevo.agent import AgentLoop
-from skillevo.api_budget import SessionAPISettings
+from skillevo.api_budget import BudgetedClient, SessionAPIBudget, SessionAPISettings
 from skillevo.contracts import GenerationParameters, ModelDescription, TaskRun, TaskSpec
 from skillevo.dynamic_skill import HistoryRetrievalConfig, build_dynamic_context
 from skillevo.evolution_loop import (
@@ -152,7 +152,14 @@ class GroupResult:
 
 def run_no_skill(loop: AgentLoop, tasks: tuple[TaskSpec, ...], output_dir: Path) -> tuple[TaskRun, ...]:
     """无 Skill 基线：不注入任何上下文，逐任务执行并落盘。"""
-    return tuple(run_logged_task(loop, task, Path(output_dir)) for task in tasks)
+    return tuple(run_logged_task(loop, task, Path(output_dir)) for task in _budgeted_tasks(loop, tasks))
+
+
+def _budgeted_tasks(loop: AgentLoop, tasks):
+    for task in tasks:
+        if isinstance(loop.client, BudgetedClient) and loop.client.budget.store.checkpoint().pause is not None:
+            raise RuntimeError("Experiment API budget is paused; no further task may run")
+        yield task
 
 
 def run_static(
@@ -168,7 +175,7 @@ def run_static(
     retriever = KeywordRetriever(config)
     return tuple(
         run_static_task(loop, task, snapshot, Path(output_dir), retriever=retriever)
-        for task in tasks
+        for task in _budgeted_tasks(loop, tasks)
     )
 
 
@@ -184,7 +191,7 @@ def run_dynamic_eval(
     """动态 Skill 的冻结评估：只注入快照中的 active Skill，不再更新。"""
     config = retrieval or RetrievalConfig()
     runs: list[TaskRun] = []
-    for task in tasks:
+    for task in _budgeted_tasks(loop, tasks):
         context = build_dynamic_context(task, snapshot, session_id=session_id, config=config)
         runs.append(run_logged_task(loop, task, Path(output_dir), context=context))
     return tuple(runs)
@@ -200,11 +207,15 @@ def learn_dynamic(
     *,
     reviewer_client: LLMClient | None = None,
     output_dir: Path | None = None,
+    code_revision: str | None = None,
+    environment_version: str | None = None,
+    api_budget: SessionAPIBudget | None = None,
 ) -> SessionOutcome:
     """在给定任务上跑完整动态演化闭环；返回 SessionOutcome（最终快照经 store 读取）。"""
     session = LearningSession(
         store, environment, action_client, generator_client, tasks,
         settings=settings, output_dir=output_dir, reviewer_client=reviewer_client,
+        code_revision=code_revision, environment_version=environment_version, api_budget=api_budget,
     )
     return session.run()
 

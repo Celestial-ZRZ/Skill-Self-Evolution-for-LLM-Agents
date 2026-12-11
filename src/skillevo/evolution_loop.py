@@ -2356,6 +2356,9 @@ class LearningSession:
         settings: S6Settings,
         output_dir: Path | None = None,
         reviewer_client: LLMClient | None = None,
+        code_revision: str | None = None,
+        environment_version: str | None = None,
+        api_budget: SessionAPIBudget | None = None,
     ) -> None:
         if not isinstance(store, SessionStore):
             raise TypeError(f"store 必须是 SessionStore，实际为 {type(store).__name__}")
@@ -2388,9 +2391,12 @@ class LearningSession:
         self.loop = AgentLoop(
             environment, action_client, max_steps=settings.max_steps,
             experiment_id=settings.experiment_id,
+            code_revision=code_revision, environment_version=environment_version,
         )
         self.updater = SkillUpdater(store)
-        api_budget = SessionAPIBudget(store, settings.global_api_budget)
+        if api_budget is not None and api_budget.settings != settings.global_api_budget:
+            raise ValueError("Shared API budget must match the experiment settings")
+        api_budget = api_budget or SessionAPIBudget(store, settings.global_api_budget)
         if settings.allow_paid_api:
             if self.loop.client.description.provider != 'mock':
                 self.loop.client = BudgetedClient(self.loop.client, api_budget, role='action')

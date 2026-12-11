@@ -61,6 +61,7 @@ SkillUpdater：
 `StageRecord`（`frozen=True`，`extra="forbid"`）：`event_id`、`task_index`、`task_instance_id`、`stage`、`run`/`experience`/`proposal`/`gate_result`/`evolution` 载荷、`created_at`。`EVIDENCE`/`PROPOSAL` 必须带 TaskRun 与 Experience，`PROPOSAL`/`REVISION`/`CONFLICT` 必须带 proposal，`GATE`/`REVISION_GATE` 必须带 gate_result，`UPDATE` 必须带 evolution；`EVIDENCE` 在写历史前落盘，用于崩溃后恢复证据，不替代 `pending_prepare`。
 
 LearningSession：
+- 可选 `code_revision` / `environment_version` 进入学习 TaskRun；可选 `api_budget` 供 S7 共用实验总账本，必须与 `settings.global_api_budget` 配置相等。省略时保留 S6 原有会话预算行为；不改变每任务更新次数预算或 Gate 规则。
 - `tasks` 按传入顺序执行，不重排；每个任务开始前从 `Active` 读取冻结快照，动态上下文只注入该快照的 active Skill。
 - 任务运行使用 `run_logged_task`，Experience/Provenance/HistoryEntry 写入会话；历史检索只读已提交序号。
 - Naive/Gated 共用同一运行、检索、生成、L0、Updater 生命周期；Gated 仅额外调用 L1/L2。
@@ -80,7 +81,7 @@ LearningSession：
 | `PROPOSAL_PROMPT_VERSION` | 默认 Proposal Prompt 版本 | — | `"s6-proposal-json-v9"` | — |
 | `REVIEWER_PROMPT_VERSION` | 默认 Reviewer Prompt 版本 | — | `"s6-review-v2"` | — |
 | `BudgetSettings` | 预算与熔断阈值 | `**fields` | `BudgetSettings` | `pydantic.ValidationError` |
-| `LearningSession` | 固定顺序多任务学习闭环 | `store`；`environment`；`action_client`；`generator_client`；`tasks`；`settings`；`output_dir`；`reviewer_client` | 实例 | `TypeError`；`ValueError` |
+| `LearningSession` | 固定顺序多任务学习闭环 | `store`；`environment`；`action_client`；`generator_client`；`tasks`；`settings`；`output_dir`；`reviewer_client`；`code_revision`；`environment_version`；`api_budget` | 实例 | `TypeError`；`ValueError` |
 | `ProposalBudget` | 单次生成尝试上限 | `max_attempts`；`technical_retries`；`format_repairs` | `ProposalBudget` | `pydantic.ValidationError` |
 | `ProposalContext` | Generator 只读上下文 | `session_id`；`current_run`；`current_experience`；`history`；`history_experiences`；`history_runs`；`snapshot` | `ProposalContext` | `pydantic.ValidationError` |
 | `PreparedUpdate` | PREPARE 返回的待提交快照 | `update_id`；`proposal_id`；`gate_result_id`；`operation`；父/新快照字段；`created_at` | `PreparedUpdate` | `pydantic.ValidationError` |
