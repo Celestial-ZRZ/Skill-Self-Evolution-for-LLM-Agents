@@ -217,7 +217,9 @@ class ExperimentRuntime:
         actual = [run.task.model_dump(mode="json") for run in runs]
         if actual != contract["tasks"]:
             raise ValueError("Evaluation did not produce exactly one run per ordered task")
-        record = {"summary": summarize(runs), "run_ids": [str(run.run_id) for run in runs]}
+        record = {"summary": summarize(runs), "run_ids": [str(run.run_id) for run in runs],
+                  "evaluation_digest": digest(contract),
+                  "run_digests": {str(run.run_id): digest(run.model_dump(mode="json")) for run in runs}}
         if info is not None:
             record["final_snapshot"] = info
         path = directory / "result.json"

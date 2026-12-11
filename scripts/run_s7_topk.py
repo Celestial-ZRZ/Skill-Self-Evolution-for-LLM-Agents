@@ -39,7 +39,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--code-revision")
     parser.add_argument("--allow-paid-api", action="store_true")
     args = parser.parse_args(argv)
-    client = None
     try:
         settings = load_s7_settings(args.config)
         check_paid_authorization(settings, args.allow_paid_api)
