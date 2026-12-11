@@ -1,0 +1,18 @@
+{
+  "created_at": "2026-12-08T12:07:36.845703+00:00",
+  "digest": "6381d208d2e7f71cc3ba61fdf20103d33acb1aae018e7c63aa87052ea707b8c9",
+  "schema_version": "1.0",
+  "skill_count": 2,
+  "skills": [
+    {
+      "skill_id": "clean-then-place-in-receptacle",
+      "version": 1
+    },
+    {
+      "skill_id": "heat-then-place-in-receptacle",
+      "version": 1
+    }
+  ],
+  "snapshot_id": "s6-59b6aa5d5ebb62da6a8b077301fd3e0c2891b377f0e5d7ad6e14e6c2c8f7bbb4",
+  "source": "s6-evolution:upd:ab431e92-e40d-441c-8f5a-f43dc622d99b"
+}

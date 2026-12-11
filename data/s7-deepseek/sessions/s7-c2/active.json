@@ -1,0 +1,11 @@
+{
+  "committed_at": "2026-12-01T08:56:04.878506Z",
+  "parent_snapshot_digest": null,
+  "parent_snapshot_id": null,
+  "schema_version": "1.0",
+  "session_id": "s7-c2",
+  "snapshot_digest": "24fecadc20a1d7282c530cffd8b90bf0cf90144a8f67765ff84a5d9e6997fc34",
+  "snapshot_dir": "skills/seed-v1",
+  "snapshot_id": "seed-v1",
+  "update_id": null
+}

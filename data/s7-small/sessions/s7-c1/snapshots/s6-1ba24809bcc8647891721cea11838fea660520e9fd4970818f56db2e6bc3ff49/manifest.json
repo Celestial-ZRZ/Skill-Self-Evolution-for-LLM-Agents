@@ -1,0 +1,26 @@
+{
+  "created_at": "2026-12-08T09:59:06.346629+00:00",
+  "digest": "d722601825f9ec4bcecd41352ea99fb70b21aa4ed5dbe97b04844483634e10eb",
+  "schema_version": "1.0",
+  "skill_count": 4,
+  "skills": [
+    {
+      "skill_id": "look-at-object-under-lamp",
+      "version": 1
+    },
+    {
+      "skill_id": "pick-and-place-simple-search",
+      "version": 1
+    },
+    {
+      "skill_id": "pick-clean-then-place",
+      "version": 1
+    },
+    {
+      "skill_id": "pick-cool-then-place",
+      "version": 1
+    }
+  ],
+  "snapshot_id": "s6-1ba24809bcc8647891721cea11838fea660520e9fd4970818f56db2e6bc3ff49",
+  "source": "s6-evolution:upd:da0b89f7-a639-47cc-a8bd-79c6b96285e4"
+}

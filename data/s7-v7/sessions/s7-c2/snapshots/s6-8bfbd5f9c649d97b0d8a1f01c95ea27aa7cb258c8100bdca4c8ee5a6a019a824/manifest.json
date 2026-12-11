@@ -1,0 +1,22 @@
+{
+  "created_at": "2026-12-08T11:08:08.237302+00:00",
+  "digest": "da828d70e54132eb75e87be0fc465867119182eec0736f18bfb6d9cfb7e4af82",
+  "schema_version": "1.0",
+  "skill_count": 3,
+  "skills": [
+    {
+      "skill_id": "look-at-object-in-light",
+      "version": 1
+    },
+    {
+      "skill_id": "pick-and-place-simple",
+      "version": 1
+    },
+    {
+      "skill_id": "pick-clean-then-place-in-receptacle",
+      "version": 1
+    }
+  ],
+  "snapshot_id": "s6-8bfbd5f9c649d97b0d8a1f01c95ea27aa7cb258c8100bdca4c8ee5a6a019a824",
+  "source": "s6-evolution:upd:cf059321-43f2-4f8b-8fbd-c71c07d3e946"
+}

@@ -1,0 +1,22 @@
+{
+  "created_at": "2026-12-10T07:39:36.171360+00:00",
+  "digest": "62fcfda5a52e9c28445850d12ab759482dd68d8e77a946e2ce8e43594c2f86a9",
+  "schema_version": "1.0",
+  "skill_count": 3,
+  "skills": [
+    {
+      "skill_id": "clean-object-then-place-in-receptacle",
+      "version": 6
+    },
+    {
+      "skill_id": "examine-object-with-lamp",
+      "version": 5
+    },
+    {
+      "skill_id": "pick-and-place-simple-search-and-deliver",
+      "version": 5
+    }
+  ],
+  "snapshot_id": "s6-2c18172841c12990ff74be1334601cc09df6e662287a492321fe041ac5e8dd3c",
+  "source": "s6-evolution:upd:c4abb65e-6572-4059-b072-83a9321bc2cf"
+}

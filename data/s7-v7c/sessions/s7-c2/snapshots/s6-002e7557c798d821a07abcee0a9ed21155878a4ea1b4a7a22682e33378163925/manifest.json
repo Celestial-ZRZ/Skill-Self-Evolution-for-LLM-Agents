@@ -1,0 +1,14 @@
+{
+  "created_at": "2026-12-08T12:06:09.975715+00:00",
+  "digest": "c1d9fa262ef7523672b9ef9564a094ebf01ea798313d4b2a853b21608f7f3669",
+  "schema_version": "1.0",
+  "skill_count": 1,
+  "skills": [
+    {
+      "skill_id": "clean-then-place-in-receptacle",
+      "version": 1
+    }
+  ],
+  "snapshot_id": "s6-002e7557c798d821a07abcee0a9ed21155878a4ea1b4a7a22682e33378163925",
+  "source": "s6-evolution:upd:9d2f5a83-930c-40fe-8311-79b1e9e50cbf"
+}

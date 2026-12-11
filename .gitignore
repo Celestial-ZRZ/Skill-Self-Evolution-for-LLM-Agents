@@ -29,8 +29,27 @@ Thumbs.db
 data/*
 !data/.gitkeep
 # 任务池清单是实验定义的一部分（体积小、路径可移植），纳入版本库
-!data/s7/
+!data/s7*/
+data/s7*/*
 !data/s7/pool-*.json
+# 仅纳入实验会话 JSON/JSONL 证据；其他数据、配置和锁仍忽略
+!data/s7*/sessions/
+data/s7*/sessions/**
+!data/s7*/sessions/**/
+!data/s7*/sessions/*/session.json
+!data/s7*/sessions/*/active.json
+!data/s7*/sessions/*/checkpoint.json
+!data/s7*/sessions/*/stages.jsonl
+!data/s7*/sessions/*/outcomes.jsonl
+!data/s7*/sessions/*/updates.jsonl
+!data/s7*/sessions/*/experiences.jsonl
+!data/s7*/sessions/*/history.jsonl
+!data/s7*/sessions/*/provenance.jsonl
+!data/s7*/sessions/*/api_budget.jsonl
+!data/s7*/sessions/*/api_usage.jsonl
+!data/s7*/sessions/*/snapshots/*/manifest.json
+!data/s7*/sessions/*/snapshots/*/skills.jsonl
+!data/s7*/sessions/*/snapshots/*/s6_meta.json
 .cache/
 .cache-*/
 logs/
@@ -42,6 +61,9 @@ logs/*
 logs/_*.log
 # runlog 运行时锁文件，不属于实验记录
 *.writer.lock
+*.session.lock
+*.learning.lock
+*.run.lock
 outputs/
 artifacts/
 checkpoints/

@@ -1,0 +1,14 @@
+{
+  "created_at": "2026-12-08T11:56:51.798027+00:00",
+  "digest": "3985de4afd9d969a98df451f750cac74871ae7783db16beb4a2ea4c20c5d3ce0",
+  "schema_version": "1.0",
+  "skill_count": 1,
+  "skills": [
+    {
+      "skill_id": "look-at-object-in-light",
+      "version": 1
+    }
+  ],
+  "snapshot_id": "s6-07f812080e36f3a37c883a6379b9fb8a05d98cf182fe37b6da3abbb560368f19",
+  "source": "s6-evolution:upd:ed2af4a0-b888-4011-aec8-ab6d7cbe3450"
+}
