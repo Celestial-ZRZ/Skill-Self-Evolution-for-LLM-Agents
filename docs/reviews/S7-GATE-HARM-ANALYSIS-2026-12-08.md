@@ -1,5 +1,7 @@
 # S7：质量门控为何有害——机制诊断
 
+> **[会话证据复核（2026-12-12）](S7-SESSION-EVIDENCE-AUDIT-2026-12-11.md)**　下文为当时的分析。`examine cd 2` 来自模型重放，原始失败步未记录被拒指令。r2 的灯光、双物体技能均未经 P1 质量修订，两组的首份技能在评审前已不同。现有数据不足以单独归因于门控或排除随机波动。
+
 > 结论：C2（Quality-Gated）比 C1（Naive）低 12.5pp，**不是随机波动，也不是门控把 Skill 筛少了**，而是门控**筛选标准与真实危害维度错位**：它奖励「与单次证据逐字一致」，却对「能否迁移到新房间」几乎不起作用（D2 判 PARTIAL 仍 14 次照常 ACCEPT），导致最终 Skill 里塞满**具体命令字面量**，在新关卡中直接触发 `invalid_action` 而终止。
 >
 > 复现：`python scripts/analyze_gate_harm.py --group C1 --group C2`（离线统计）；加 `--replay --allow-paid-api` 可重放最后决策步。
