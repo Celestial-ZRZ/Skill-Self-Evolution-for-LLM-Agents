@@ -44,6 +44,8 @@ L1 按真实 `TaskRun`、`Experience`、冻结快照与结构化 `Observation.da
 
 L2 Reviewer 输入为 proposal、L1、冻结快照、被引用 Experience/TaskRun；输出 D1 证据一致性、D2 可泛化性、D3 可执行性、D4 适用条件、D5 库内一致性。Reviewer 的 Prompt 明确说明 rationale/inferences 只是声明，不是事实。
 
+S7 可在独立实验配置中设置 `reviewer_prompt_version: s6-review-v3-completion-evidence`。新版评审为声称能直接完成任务的 procedure 步骤提供结构化引用，程序核验引用动作是否合法、是否实际执行并获得 `won=true`。不支持的完成声明在首稿要求修订，修订后仍存在则拒绝。详见 [完成动作证据规则](../reviews/S7-COMPLETION-EVIDENCE-2026-12-13.md)。
+
 确定性决策：
 - L0 失败 → `REJECT`；NO_CHANGE 通过 L0 → `UNCHANGED`；Naive 通过 L0 → `ACCEPT`。
 - Gated 优先拒绝不可修复的 L1 矛盾或 L2 FAIL。可修复的 L1 矛盾、必过维度未达到 PASS、PASS 总数低于配置阈值，均在初稿触发 `REQUEST_REVISION`，在修订稿触发 `REJECT`。其余提案 `ACCEPT`。默认阈值为 5，归档的 S7 full 和 r2 配置为 3，且未设置必过维度。
@@ -81,6 +83,7 @@ LearningSession：
 |---|---|---|---|---|
 | `PROPOSAL_PROMPT_VERSION` | 默认 Proposal Prompt 版本 | — | `"s6-proposal-json-v9"` | — |
 | `REVIEWER_PROMPT_VERSION` | 默认 Reviewer Prompt 版本 | — | `"s6-review-v2"` | — |
+| `COMPLETION_REVIEWER_PROMPT_VERSION` | 可选的完成动作证据评审版本 | — | `"s6-review-v3-completion-evidence"` | — |
 | `BudgetSettings` | 预算与熔断阈值 | `**fields` | `BudgetSettings` | `pydantic.ValidationError` |
 | `LearningSession` | 固定顺序多任务学习闭环 | `store`；`environment`；`action_client`；`generator_client`；`tasks`；`settings`；`output_dir`；`reviewer_client`；`code_revision`；`environment_version`；`api_budget` | 实例 | `TypeError`；`ValueError` |
 | `ProposalBudget` | 单次生成尝试上限 | `max_attempts`；`technical_retries`；`format_repairs` | `ProposalBudget` | `pydantic.ValidationError` |

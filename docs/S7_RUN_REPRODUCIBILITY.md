@@ -7,7 +7,8 @@
 - `scripts/run_s7_experiment.py` 首次运行保存 `output_dir/experiment.json`，包含完整无密钥配置、代码 SHA、当前 Python 源文件摘要、Python/ALFWorld/TextWorld 版本、环境配置摘要、实际任务池、种子快照和 Prompt 内容摘要。
 - `--code-revision` 传入宿主机 `git rev-parse HEAD` 的结果。未传时尝试读取 Git；容器缺少 Git 时明确报错，不能再留下 null。源码摘要额外标识未提交修改，不能用 SHA 隐藏脏工作树。
 - `S7Settings.seed` 作为本次环境 seed 覆盖任务池条目的 seed，保留任务顺序且不改原始 manifest。它不改变抽样集合，也不是供应商 LLM 的随机种子，不保证模型重复执行完全一致。
-- Prompt 版本必须绑定已注册正文；当前 Generator v9 / Reviewer v2 不变，v1 使用 S6 合并 `2d167ea` 的原文。中间 v3–v8 需检出对应历史代码；单改版本标签不能重现旧实验。完整复现还需历史配置及构造消息的代码。
+- Prompt 版本绑定已注册正文。现有试跑使用 Generator v9 和 Reviewer v2，v1 使用 S6 合并 `2d167ea` 的原文。Generator 中间 v3–v8 需检出对应历史代码。对应版本配置、Prompt 正文与构造消息的代码共同构成复现身份。
+- 后续独立对照可选用 `s6-review-v3-completion-evidence` 核查完成动作，沿用原门控总阈值。[可选证据规则](reviews/S7-COMPLETION-EVIDENCE-2026-12-13.md)
 
 ## 分组与冻结
 

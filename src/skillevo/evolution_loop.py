@@ -33,6 +33,8 @@ from skillevo.dynamic_skill import (
 from skillevo.environment import TaskEnvironment
 from skillevo.evolution import (
     ActivePointer,
+    CompletionCheck,
+    CompletionClaim,
     EvolutionRecord,
     GateDecision,
     GateResult,
@@ -64,6 +66,7 @@ from skillevo.runlog import run_logged_task
 from skillevo.skill import Skill, SkillSnapshot, build_snapshot
 
 __all__ = [
+    "COMPLETION_REVIEWER_PROMPT_VERSION",
     "PROPOSAL_PROMPT_VERSION",
     "REVIEWER_PROMPT_VERSION",
     "BudgetSettings",
@@ -109,6 +112,7 @@ _INSTANCE_COMMAND = re.compile(
 )
 
 REVIEWER_PROMPT_VERSION = "s6-review-v2"
+COMPLETION_REVIEWER_PROMPT_VERSION = "s6-review-v3-completion-evidence"
 _DEFAULT_CONFIG = Path("configs/s6-mock.yaml")
 _MAX_SOURCES = 6  # 当前 Experience + 最多 5 条历史
 
@@ -227,6 +231,24 @@ REVIEWER_SYSTEM = (
 )
 
 
+COMPLETION_REVIEWER_SYSTEM = REVIEWER_SYSTEM.replace(
+    " and nothing else.", ", completion_claims and nothing else.", 1,
+).replace(
+    '"suggestion":null}} ', '"suggestion":null},"completion_claims":[]} ', 1,
+) + (
+    " In addition to scoring the five dimensions, list each procedure step that says or strongly implies that "
+    "a specific action itself completes the task in a stated state. Each completion_claims entry contains "
+    "procedure_index (zero-based index into skill_draft.procedure) and evidence (null, or an object "
+    "{run_id, step_index, action}). Use a cited TaskRun with the same task type and relevant preconditions. "
+    "The action must instantiate the procedure's action, match the exact executed action at that zero-based "
+    "step, appear in its admissible_actions, and lead directly to won=true. A different successful action "
+    "does not support the asserted action, even if it wins the same task. If no cited transition supports "
+    "the assertion, record it with evidence=null. Do not infer a rejected command from a missing action. "
+    "Search, recovery, avoiding a known loop, and checking the environment's goal status do not by themselves "
+    "assert completion. Return completion_claims=[] when there are no such assertions or no skill_draft."
+)
+
+
 # Exact legacy prompt bodies from S6 merge 2d167ea; current bodies are unchanged.
 _LEGACY_GENERATOR_SYSTEM = 'You are the S6 Skill proposal generator. Return exactly one JSON object, with no markdown or extra text. Required fields: operation, target_skill_id, target_version, skill_draft, retire_skill_ids, retire_reason, source_experience_ids, source_run_ids, observations, inferences, rationale. operation is one of ADD, REVISE, RETIRE, NO_CHANGE, REVISE_RETIRE. Conservative policy: prefer NO_CHANGE when existing active skills already cover the evidence; prefer REVISE for a minimal improvement; use ADD only for genuinely independent reusable knowledge; RETIRE or REVISE_RETIRE require a specific locatable problem and at least two distinct task instances. Keep observations (facts with source_ids) strictly separate from inferences (causal or generalization judgments that reference observation claim_id values). For each observation include a data object with the kind-specific fields: task_result {success, termination_reason, step_count}; action_occurred {step_index, action}; environment_feedback {step_index, observation_after, done, won}; task_requirement {requirement}; skill_reference {skill_id, version}. If a claim cannot be structured, omit data so it is treated as UNVERIFIED. Do not include proposal_id, update_id, base_snapshot_id, base_snapshot_digest, generator_model_id, generator_prompt_version, or timestamps; the deterministic runner adds them. Use only the provided source IDs and active snapshot skills. If a conflict object is present, active_snapshot is the latest proposal base and run_snapshot is evidence from the current run; do not add new evidence sources.'
 _LEGACY_REVIEWER_SYSTEM = "You are the S6 independent quality reviewer. Return exactly one JSON object with fields d1, d2, d3, d4, d5. Each dimension must be {status: PASS|PARTIAL|FAIL, issues: [strings], sources: [strings], repairable: bool, suggestion: string|null}. d1 is evidence consistency, d2 generalizability, d3 actionability, d4 applicability, d5 library consistency. Base your judgment on the provided TaskRun/Experience/environment facts, the frozen snapshot, and the L1 checks. The proposal's observations, inferences, and rationale are claims, not facts; do not treat the generator's explanation as independent evidence. UNVERIFIED L1 checks are not automatically PASS or FAIL. PASS means quality review passed, not that future task success is proven."
@@ -235,7 +257,11 @@ _LEGACY_REVIEWER_SYSTEM = "You are the S6 independent quality reviewer. Return e
 def _prompt_text(role: str, version: str) -> str:
     registry = {
         "generator": {PROPOSAL_PROMPT_VERSION: GENERATOR_SYSTEM, "s6-proposal-json-v1": _LEGACY_GENERATOR_SYSTEM},
-        "reviewer": {REVIEWER_PROMPT_VERSION: REVIEWER_SYSTEM, "s6-review-v1": _LEGACY_REVIEWER_SYSTEM},
+        "reviewer": {
+            REVIEWER_PROMPT_VERSION: REVIEWER_SYSTEM,
+            "s6-review-v1": _LEGACY_REVIEWER_SYSTEM,
+            COMPLETION_REVIEWER_PROMPT_VERSION: COMPLETION_REVIEWER_SYSTEM,
+        },
     }
     try:
         return registry[role][version]
@@ -1350,14 +1376,46 @@ class _L2Payload(BaseModel):
     d5: L2Dimension
 
 
-def _parse_l2(text: str) -> _L2Payload:
+class _CompletionL2Payload(_L2Payload):
+    completion_claims: tuple[CompletionClaim, ...]
+
+
+def _parse_l2(text: str, *, check_completion: bool = False) -> _L2Payload | _CompletionL2Payload:
     try:
         raw = json.loads(text, object_pairs_hook=_unique_pairs)
     except (json.JSONDecodeError, ValueError) as error:
         raise ValueError("Reviewer 响应不是合法 JSON 对象") from error
     if not isinstance(raw, dict):
         raise ValueError("Reviewer 响应必须是 JSON 对象")
-    return _L2Payload.model_validate(raw)
+    response_type = _CompletionL2Payload if check_completion else _L2Payload
+    return response_type.model_validate(raw)
+
+
+def _check_completion_evidence(
+    claim: CompletionClaim, cited_runs: dict[str, TaskRun], task_types: tuple[str, ...],
+) -> CompletionCheck:
+    evidence = claim.evidence
+    if evidence is None:
+        issue = "missing_evidence"
+    elif evidence.run_id not in cited_runs:
+        issue = "uncited_run"
+    else:
+        run = cited_runs[evidence.run_id]
+        if task_types and run.task.task_type not in task_types:
+            issue = "wrong_task_type"
+        elif evidence.step_index >= len(run.steps):
+            issue = "invalid_step"
+        else:
+            step = run.steps[evidence.step_index]
+            if evidence.action not in step.admissible_actions:
+                issue = "action_not_admissible"
+            elif evidence.action != step.action:
+                issue = "action_not_executed"
+            elif not (step.won and run.result.success):
+                issue = "no_win"
+            else:
+                issue = None
+    return CompletionCheck(procedure_index=claim.procedure_index, evidence=evidence, issue=issue)
 
 
 def run_l2(
@@ -1404,6 +1462,8 @@ def run_l2(
         Message(role="system", content=_prompt_text("reviewer", prompt_version)),
         Message(role="user", content=json.dumps(payload, ensure_ascii=False, sort_keys=True)),
     ]
+    check_completion = prompt_version == COMPLETION_REVIEWER_PROMPT_VERSION
+    completion_checks = None
     retries, repairs = 0, 0
     while True:
         if tracker is not None:
@@ -1424,7 +1484,17 @@ def run_l2(
             retries += 1
             continue
         try:
-            parsed = _parse_l2(completion.content)
+            parsed = _parse_l2(completion.content, check_completion=check_completion)
+            if isinstance(parsed, _CompletionL2Payload):
+                draft = proposal.skill_draft
+                procedure = draft.procedure if draft else ()
+                if any(claim.procedure_index >= len(procedure) for claim in parsed.completion_claims):
+                    raise ValueError("completion_claims must refer to an existing procedure step")
+                cited = {str(run.run_id): run for run in cited_runs}
+                completion_checks = tuple(
+                    _check_completion_evidence(claim, cited, draft.task_types if draft else ())
+                    for claim in parsed.completion_claims
+                )
             break
         except (ValueError, ValidationError) as error:
             if repairs >= 1:
@@ -1432,9 +1502,10 @@ def run_l2(
             if tracker is not None:
                 tracker.format_repair()
             repairs += 1
+            fields = "d1, d2, d3, d4, d5 and completion_claims" if check_completion else "d1, d2, d3, d4, d5"
             messages.append(Message(role="user", content=(
                 f"Your previous response was rejected by the schema validator: {error}\n"
-                "Return corrected JSON with only d1, d2, d3, d4, d5. Strict rules: PASS requires issues=[] and "
+                f"Return corrected JSON with only {fields}. Strict rules: PASS requires issues=[] and "
                 "repairable=false (use PARTIAL if you have any concern); PARTIAL/FAIL require at least one issue. "
                 "Keep the original trusted evidence unchanged. Previous response:\n" + completion.content
             )))
@@ -1443,6 +1514,7 @@ def run_l2(
         reviewer_model_id=client.description.model_id,
         reviewer_prompt_version=prompt_version,
         created_at=created_at or datetime.now(timezone.utc),
+        completion_checks=completion_checks,
     )
 
 
@@ -1493,7 +1565,7 @@ def decide_gate(
     dimensions = l2.dimensions
     if any(dimension.status == "FAIL" and not dimension.repairable for dimension in dimensions):
         return "REJECT"
-    if repairable_l1:
+    if repairable_l1 or any(check.issue is not None for check in l2.completion_checks or ()):
         return "REQUEST_REVISION" if revision_attempt == 0 else "REJECT"
     if any(getattr(l2, key).status != "PASS" for key in blocking):
         # 阻断维度即使未达 FAIL，也不允许被其余 PASS 求和抵消。
@@ -1589,6 +1661,13 @@ def _review_fix_hints(gate_result: GateResult) -> str:
     lines: list[str] = []
     review = gate_result.l2
     if review is not None:
+        for check in review.completion_checks or ():
+            if check.issue is not None:
+                lines.append(
+                    f"Completion assertion in procedure[{check.procedure_index}] has no verified winning "
+                    f"transition ({check.issue}). Restrict or remove the unsupported completion instruction. "
+                    "Keep the supported search or recovery guidance and use only the same cited evidence."
+                )
         for key, label in (
             ("d1", "D1 evidence consistency"), ("d2", "D2 generalizability"),
             ("d3", "D3 actionability"), ("d4", "D4 applicability"), ("d5", "D5 library consistency"),
