@@ -1,0 +1,36 @@
+{
+  "active_snapshot_digest": "2fd405954c436da0c81e568db0bc4249370bc75ea116594fcc7de47b7db682a2",
+  "active_snapshot_id": "s6-233e7b2533af51da94980a74d89fba5708e4760b9ae71480c86d13204c60716e",
+  "active_update_id": "upd:c55e5fb3-78a3-49ff-aab0-882fb15699fe",
+  "api_request_count": 0,
+  "consecutive_run_errors": 2,
+  "consecutive_update_errors": 0,
+  "last_processed_task_sequence": 13,
+  "next_task_sequence": 14,
+  "pause": {
+    "code": "RUN_ERROR_CIRCUIT",
+    "message": "连续 2 次 RUN_ERROR，暂停等待人工核验",
+    "paused_at": "2026-12-12T16:37:29.490992Z"
+  },
+  "pending_prepare": null,
+  "processed_task_instance_ids": [
+    "alfworld:json_2.1.1/train/look_at_obj_in_light-CD-None-DeskLamp-304/trial_T20190907_185624_189387",
+    "alfworld:json_2.1.1/train/look_at_obj_in_light-Pen-None-DeskLamp-309/trial_T20190909_044929_695149",
+    "alfworld:json_2.1.1/train/look_at_obj_in_light-Pencil-None-DeskLamp-320/trial_T20190908_143815_342227",
+    "alfworld:json_2.1.1/train/look_at_obj_in_light-Statue-None-DeskLamp-218/trial_T20190909_085308_837993",
+    "alfworld:json_2.1.1/train/pick_and_place_simple-Book-None-SideTable-329/trial_T20190908_050554_865588",
+    "alfworld:json_2.1.1/train/pick_and_place_simple-Box-None-Sofa-205/trial_T20190907_214830_497445",
+    "alfworld:json_2.1.1/train/pick_clean_then_place_in_recep-Apple-None-Microwave-14/trial_T20190909_120047_598548",
+    "alfworld:json_2.1.1/train/pick_clean_then_place_in_recep-Cloth-None-Dresser-413/trial_T20190906_194709_189668",
+    "alfworld:json_2.1.1/train/pick_clean_then_place_in_recep-SoapBar-None-CounterTop-416/trial_T20190909_090331_330612",
+    "alfworld:json_2.1.1/train/pick_clean_then_place_in_recep-Spatula-None-DiningTable-24/trial_T20190909_021050_633083",
+    "alfworld:json_2.1.1/train/pick_cool_then_place_in_recep-Pan-None-Cabinet-5/trial_T20190919_044853_269939",
+    "alfworld:json_2.1.1/train/pick_cool_then_place_in_recep-WineBottle-None-DiningTable-16/trial_T20190906_202125_834855",
+    "alfworld:json_2.1.1/train/pick_heat_then_place_in_recep-Cup-None-Cabinet-8/trial_T20190907_170428_184361",
+    "alfworld:json_2.1.1/train/pick_heat_then_place_in_recep-Egg-None-CounterTop-12/trial_T20190908_215527_416490"
+  ],
+  "schema_version": "1.0",
+  "session_id": "s7-c2",
+  "task_budget": null,
+  "updated_at": "2026-12-12T16:37:29.490992Z"
+}

@@ -1,0 +1,17 @@
+{
+  "active_snapshot_digest": null,
+  "active_snapshot_id": null,
+  "active_update_id": null,
+  "api_request_count": 756,
+  "consecutive_run_errors": 0,
+  "consecutive_update_errors": 0,
+  "last_processed_task_sequence": -1,
+  "next_task_sequence": 0,
+  "pause": null,
+  "pending_prepare": null,
+  "processed_task_instance_ids": [],
+  "schema_version": "1.0",
+  "session_id": "s7-budget",
+  "task_budget": null,
+  "updated_at": "2026-12-12T16:37:30.371955Z"
+}

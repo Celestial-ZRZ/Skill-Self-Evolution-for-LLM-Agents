@@ -1,0 +1,26 @@
+{
+  "created_at": "2026-12-12T16:23:05.491413+00:00",
+  "digest": "915a7562aabe880302ef035299b5f4131011536a4b2d9ed1c214abf970d69a4e",
+  "schema_version": "1.0",
+  "skill_count": 4,
+  "skills": [
+    {
+      "skill_id": "clean-object-then-place-in-receptacle",
+      "version": 4
+    },
+    {
+      "skill_id": "cool-object-then-place-in-receptacle",
+      "version": 1
+    },
+    {
+      "skill_id": "look-at-object-under-lamp",
+      "version": 4
+    },
+    {
+      "skill_id": "pick-and-place-target-in-receptacle",
+      "version": 2
+    }
+  ],
+  "snapshot_id": "s6-fd605033bd0680c6e8301146246e83aa23813841375cd720d198072cb6401141",
+  "source": "s6-evolution:upd:32c62080-20e2-48c5-b53c-6f61506f2cbf"
+}
