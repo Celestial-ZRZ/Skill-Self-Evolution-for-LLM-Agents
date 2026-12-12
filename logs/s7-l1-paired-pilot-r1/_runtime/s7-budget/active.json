@@ -1,0 +1,11 @@
+{
+  "committed_at": "2026-12-12T06:32:14.691625Z",
+  "parent_snapshot_digest": null,
+  "parent_snapshot_id": null,
+  "schema_version": "1.0",
+  "session_id": "s7-budget",
+  "snapshot_digest": null,
+  "snapshot_dir": null,
+  "snapshot_id": null,
+  "update_id": null
+}

@@ -1,0 +1,103 @@
+{
+  "evaluation_digest": "cad5c35ffea1ca100fac54627dff77f3ed48ce4f9eb2acba8cb22a7befeba3f2",
+  "final_snapshot": {
+    "operations": [
+      "ADD",
+      "REVISE",
+      "ADD",
+      "REVISE",
+      "ADD",
+      "REVISE",
+      "ADD",
+      "REVISE",
+      "ADD",
+      "REVISE",
+      "ADD",
+      "REVISE"
+    ],
+    "skill_count": 6,
+    "snapshot_id": "s6-b586f852ffd2a014ddd6ad4fb810f80c638c9d30231840deb46b1b4c55f01526",
+    "updates": [
+      "UPDATED",
+      "UPDATED",
+      "UPDATED",
+      "UPDATED",
+      "UPDATED",
+      "UPDATED",
+      "UPDATED",
+      "UPDATED",
+      "UPDATED",
+      "UPDATED",
+      "UPDATED",
+      "UPDATED"
+    ]
+  },
+  "run_digests": {
+    "480e5bbd-66d3-42d3-9c2e-8154a4c59b06": "6ab2d632f4cc778d25545b65fb764f2c42f29e361d35e2a7f543cd8f54bf6ee2",
+    "52248b06-6685-42cb-be5b-e6f92ee7394d": "6ae4a4068861e7711a0870b19540f8c70317bf4dff50ce41eccb32fcb94a0548",
+    "595a39e5-2894-42c2-9a68-5f16ebe6aa40": "5ced0991604bc30e087dd5469ee6b6d0e63cd8162b07e95a5bff6ff2390ed79b",
+    "5c2fdd0e-befa-4407-9abf-0d53171bf533": "db93916b5255fb6301d9c498307f036550c02da409b21c4c3b71fc4e6edd46fd",
+    "77df90d9-4bcb-46a6-a2a5-b0f31c387a48": "ed71c729c4cd8e3048ec5e86a42e9927d5dfddb8ca1291ae0b149757bd37de62",
+    "8df196ee-77ec-4088-827b-75ded8c7db45": "f0fb6ee3ee6f5c91af047653f14e53e82559992e303c86c0ba538f9afbcfe374",
+    "9f935f6a-7822-42f7-97cd-c6540c565162": "eee448ca085ed4f376ac0f2d123b347df58bbd802c1d423c9b88e8eca2f5fc0f",
+    "b557efa1-2614-4e88-90be-90277d5c3061": "d3da6b41157f62f6cd21754515fddab4c32cf317a5515dc39168a2590d617f11",
+    "c6d14cb4-e17d-4698-8ccb-5122212dab32": "2e0ceb20ac913437636b4457ab0e6369cee5c4998b6fd30e703ca2e4193c4196",
+    "cdadc8c8-f5cb-4742-a7a0-9bf80ea084f8": "95aaa21368264bdf832b8e29255658f215305ecd01b58c02b9b6908c54f20827",
+    "d89383ea-26e8-40fa-b38d-18d5d8e5fe20": "baa2c805a2a606a35ed5262eca073ff99b40ca1008f4e9e564e912e4ee6db38d",
+    "fe402e6d-f132-4887-bf24-e8e4172427dd": "fc7fc2199d14dc61becd1463020d0070b97727026d8c2d045511d90c40bc4215"
+  },
+  "run_ids": [
+    "c6d14cb4-e17d-4698-8ccb-5122212dab32",
+    "8df196ee-77ec-4088-827b-75ded8c7db45",
+    "9f935f6a-7822-42f7-97cd-c6540c565162",
+    "d89383ea-26e8-40fa-b38d-18d5d8e5fe20",
+    "fe402e6d-f132-4887-bf24-e8e4172427dd",
+    "b557efa1-2614-4e88-90be-90277d5c3061",
+    "cdadc8c8-f5cb-4742-a7a0-9bf80ea084f8",
+    "480e5bbd-66d3-42d3-9c2e-8154a4c59b06",
+    "52248b06-6685-42cb-be5b-e6f92ee7394d",
+    "595a39e5-2894-42c2-9a68-5f16ebe6aa40",
+    "77df90d9-4bcb-46a6-a2a5-b0f31c387a48",
+    "5c2fdd0e-befa-4407-9abf-0d53171bf533"
+  ],
+  "summary": {
+    "avg_steps": 12.583333333333334,
+    "by_task_type": {
+      "look_at_obj_in_light": {
+        "n": 2,
+        "rate": 0.0,
+        "success": 0
+      },
+      "pick_and_place_simple": {
+        "n": 2,
+        "rate": 1.0,
+        "success": 2
+      },
+      "pick_clean_then_place_in_recep": {
+        "n": 2,
+        "rate": 0.5,
+        "success": 1
+      },
+      "pick_cool_then_place_in_recep": {
+        "n": 2,
+        "rate": 0.5,
+        "success": 1
+      },
+      "pick_heat_then_place_in_recep": {
+        "n": 2,
+        "rate": 0.5,
+        "success": 1
+      },
+      "pick_two_obj_and_place": {
+        "n": 2,
+        "rate": 0.0,
+        "success": 0
+      }
+    },
+    "input_tokens": 303161,
+    "n": 12,
+    "output_tokens": 1446,
+    "success": 5,
+    "success_rate": 0.4166666666666667
+  }
+}
