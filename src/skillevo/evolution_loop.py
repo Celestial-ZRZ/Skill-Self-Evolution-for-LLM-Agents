@@ -12,7 +12,7 @@ import re
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Iterable, Literal
+from typing import Callable, Iterable, Literal
 
 import yaml
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError, model_validator
@@ -41,6 +41,7 @@ from skillevo.evolution import (
     L0Issue,
     L0Result,
     L1Check,
+    L1Status,
     L2Dimension,
     L2Review,
     Observation,
@@ -1173,14 +1174,60 @@ def _observation_runs(
         run = run_map.get(source_id)
         if run is None and source_id in exp_map:
             run = run_map.get(exp_map[source_id].run_id)
-        if run is not None and str(run.run_id) not in seen:
+        if run is None:
+            return ()
+        if str(run.run_id) not in seen:
             seen.add(str(run.run_id))
             runs.append(run)
     return tuple(runs)
 
 
+def _check_skill_reference(
+    observation: Observation,
+    run: TaskRun,
+    base_snapshot: SkillSnapshot | None,
+    resolve_snapshot: Callable[[str], SkillSnapshot | None],
+) -> tuple[L1Status, str]:
+    data = observation.data
+    skill_id, version = data.get("skill_id"), data.get("version")
+    scope = data.get("scope", "run_snapshot")
+    if (set(data) - {"skill_id", "version", "scope"} or not isinstance(skill_id, str)
+            or not skill_id.strip() or type(version) is not int or version < 1):
+        return "UNVERIFIED", "Skill 引用缺少合法的结构化字段"
+    if scope == "proposal_base":
+        reference = base_snapshot
+        view = "提案基线"
+    elif scope in ("run_snapshot", "injected"):
+        snapshot_id = run.execution.skill_snapshot_id
+        if snapshot_id is None:
+            return "UNVERIFIED", "来源 TaskRun 缺少冻结快照标识"
+        try:
+            reference = resolve_snapshot(snapshot_id)
+        except (KeyError, OSError, SessionStoreError):
+            return "UNVERIFIED", f"无法读取或校验来源 TaskRun 的冻结快照 {snapshot_id}"
+        view = "来源 TaskRun 的冻结快照"
+    else:
+        return "UNVERIFIED", "无法识别 Skill 引用的 scope"
+
+    skill = next((item for item in reference.skills if item.skill_id == skill_id), None) if reference else None
+    if scope == "injected":
+        if skill_id not in run.execution.injected_skill_ids:
+            return "CONTRADICTED", "来源 TaskRun 未注入该 Skill"
+        if skill is None or skill.status != "active":
+            return "UNVERIFIED", "来源 TaskRun 的注入记录与冻结快照不一致"
+        view = "来源 TaskRun 的实际注入记录"
+    if skill is None:
+        return "CONTRADICTED", f"{view}中不存在该 Skill"
+    if skill.version != version:
+        return "CONTRADICTED", f"{view}记录的版本为 v{skill.version}，与声明的 v{version} 不一致"
+    return "VERIFIED", f"{view}中的 Skill 版本一致"
+
+
 def _check_observation(
-    observation: Observation, run: TaskRun, snapshot: SkillSnapshot | None,
+    observation: Observation,
+    run: TaskRun,
+    snapshot: SkillSnapshot | None,
+    resolve_snapshot: Callable[[str], SkillSnapshot | None],
 ) -> L1Check:
     data = observation.data
     status = "UNVERIFIED"
@@ -1238,20 +1285,8 @@ def _check_observation(
             status, message = "VERIFIED", "要求可从任务文本直接核对"
         else:
             status, message = "UNVERIFIED", "要求与任务文本无直接包含关系，无法确定性核验"
-    elif observation.kind == "skill_reference" and keys == {"skill_id", "version"}:
-        skill_id = data.get("skill_id")
-        version = data.get("version")
-        if isinstance(skill_id, str) and type(version) is int:
-            if snapshot is None:
-                status, message = "CONTRADICTED", "空库快照中不存在该 Skill"
-            else:
-                skill = next((item for item in snapshot.skills if item.skill_id == skill_id), None)
-                if skill is None:
-                    status, message = "CONTRADICTED", "快照中不存在该 Skill"
-                elif skill.version != version:
-                    status, message = "CONTRADICTED", "快照中的 Skill 版本不一致"
-                else:
-                    status, message = "VERIFIED", "快照中的 Skill 版本一致"
+    elif observation.kind == "skill_reference":
+        status, message = _check_skill_reference(observation, run, snapshot, resolve_snapshot)
 
     return L1Check(
         claim_id=observation.claim_id, kind=observation.kind, status=status, message=message,
@@ -1265,6 +1300,8 @@ def run_l1(
     snapshot: SkillSnapshot | None,
     experiences: Iterable[Experience],
     runs: Iterable[TaskRun],
+    session_id: str | None = None,
+    load_run_snapshot: Callable[[str], SkillSnapshot] | None = None,
 ) -> tuple[L1Check, ...]:
     """只读取真实运行记录，对有限事实做确定性核验；无法判断返回 UNVERIFIED。"""
     if not isinstance(proposal, SkillUpdateProposal):
@@ -1272,6 +1309,24 @@ def run_l1(
     if snapshot is not None and not isinstance(snapshot, SkillSnapshot):
         raise TypeError("snapshot 必须是 SkillSnapshot 或 None")
     exp_map, run_map = _source_maps(experiences, runs)
+    snapshots: dict[str, SkillSnapshot | None] = {}
+    if snapshot is not None:
+        snapshots[snapshot.snapshot_id] = snapshot
+    elif proposal.base_snapshot_digest == EMPTY_VIEW_DIGEST:
+        snapshots[proposal.base_snapshot_id] = None
+    if session_id is not None:
+        snapshots[dynamic_view_id(session_id)] = None
+
+    def resolve_snapshot(snapshot_id: str) -> SkillSnapshot | None:
+        if snapshot_id not in snapshots:
+            if load_run_snapshot is None:
+                raise KeyError(snapshot_id)
+            historical = load_run_snapshot(snapshot_id)
+            if not isinstance(historical, SkillSnapshot) or historical.snapshot_id != snapshot_id:
+                raise KeyError(snapshot_id)
+            snapshots[snapshot_id] = historical
+        return snapshots[snapshot_id]
+
     checks: list[L1Check] = []
     for observation in proposal.observations:
         claim_runs = _observation_runs(observation, exp_map, run_map)
@@ -1281,7 +1336,7 @@ def run_l1(
                 message="无法唯一确定来源 TaskRun", source_ids=observation.source_ids,
             ))
         else:
-            checks.append(_check_observation(observation, claim_runs[0], snapshot))
+            checks.append(_check_observation(observation, claim_runs[0], snapshot, resolve_snapshot))
     return tuple(checks)
 
 
@@ -1466,6 +1521,7 @@ def gate_proposal(
     l2_pass_threshold: int = 5,
     blocking_dimensions: tuple[str, ...] = (),
     forbid_instance_commands: bool = False,
+    load_run_snapshot: Callable[[str], SkillSnapshot] | None = None,
 ) -> GateResult:
     """执行共同 L0；Gated 再执行 L1/L2，并返回结构化 GateResult。"""
     if gate_mode not in ("naive", "quality_gated"):
@@ -1499,7 +1555,10 @@ def gate_proposal(
         )
     if l2_client is None:
         raise ValueError("Quality-Gated 需要 l2_client")
-    l1 = run_l1(proposal, snapshot=snapshot, experiences=experiences, runs=runs)
+    l1 = run_l1(
+        proposal, snapshot=snapshot, experiences=experiences, runs=runs,
+        session_id=session_id, load_run_snapshot=load_run_snapshot,
+    )
     try:
         l2 = run_l2(
             l2_client, proposal, snapshot=snapshot, experiences=experiences, runs=runs,
@@ -2609,6 +2668,7 @@ class LearningSession:
             tracker=tracker, l2_pass_threshold=self.settings.l2_pass_threshold,
             blocking_dimensions=self.settings.blocking_dimensions,
             forbid_instance_commands=self.settings.forbid_instance_commands,
+            load_run_snapshot=self.store.load_run_snapshot,
         )
 
     def _budget_for(self, index: int, task: TaskSpec, now: datetime) -> UpdateBudget:
@@ -3052,6 +3112,7 @@ class LearningSession:
                         l2_pass_threshold=self.settings.l2_pass_threshold,
                         blocking_dimensions=self.settings.blocking_dimensions,
                         forbid_instance_commands=self.settings.forbid_instance_commands,
+                        load_run_snapshot=self.store.load_run_snapshot,
                     )
                     decisions.append(conflict_gate.decision)
                     self._append_stage(

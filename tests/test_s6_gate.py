@@ -34,6 +34,7 @@ from skillevo.evolution_loop import (
     run_l2,
 )
 from skillevo.experience import build_experience
+from skillevo.evolution_store import SessionStoreError
 from skillevo.llm import Completion, ErrorCode, ModelCallError
 from tests.s5_helpers import T0
 from tests.s6_helpers import make_dynamic_run, make_skill, make_snapshot, make_task
@@ -254,6 +255,91 @@ class L1Tests(unittest.TestCase):
         checks = self._l1(make_observation("task_result", {"success": True},
                                            source_ids=("exp:missing",)))
         self.assertEqual(checks[0].status, "UNVERIFIED")
+
+    def test_historical_claim_checks_the_cited_version(self):
+        current = make_snapshot((make_skill("alpha", version=3),), snapshot_id="current")
+        historical = make_snapshot((make_skill("alpha", version=2),), snapshot_id="previous")
+        run, experience = make_evidence(historical)
+        claims = tuple(
+            make_observation("skill_reference", {"skill_id": "alpha", "version": version},
+                             source_ids=(str(run.run_id),), claim_id=f"c{index}")
+            for index, version in enumerate((2, 3), 1)
+        )
+        proposal = make_proposal(current, run, experience, observations=claims)
+        requested = []
+
+        def load_frozen(snapshot_id):
+            requested.append(snapshot_id)
+            return historical
+
+        checks = run_l1(
+            proposal, snapshot=current, experiences=(experience,), runs=(run,), load_run_snapshot=load_frozen,
+        )
+        self.assertEqual([check.status for check in checks], ["VERIFIED", "CONTRADICTED"])
+        self.assertEqual(requested, [historical.snapshot_id])
+        self.assertIn("v2", checks[1].message)
+
+    def test_known_empty_run_does_not_inherit_current_skill(self):
+        run, experience = make_evidence(None)
+        proposal = make_proposal(self.snapshot, run, experience, observations=(
+            make_observation("skill_reference", {"skill_id": "alpha", "version": 1},
+                             source_ids=(experience.experience_id,)),
+        ))
+        checks = run_l1(proposal, snapshot=self.snapshot, session_id=SESSION,
+                        experiences=(experience,), runs=(run,))
+        self.assertEqual(checks[0].status, "CONTRADICTED")
+        self.assertTrue(checks[0].repairable)
+
+    def test_explicit_proposal_base_checks_current_library(self):
+        current = make_snapshot((make_skill("alpha", version=3),), snapshot_id="current")
+        run, experience = make_evidence(self.snapshot)
+        proposal = make_proposal(current, run, experience, observations=(
+            make_observation("skill_reference", {"skill_id": "alpha", "version": 3, "scope": "proposal_base"},
+                             source_ids=(experience.experience_id,)),
+        ))
+        checks = run_l1(proposal, snapshot=current, experiences=(experience,), runs=(run,))
+        self.assertEqual(checks[0].status, "VERIFIED")
+        self.assertIn("提案基线", checks[0].message)
+
+    def test_injection_is_checked_only_when_structured_as_an_injection_claim(self):
+        run = self.run.model_copy(update={"execution": self.run.execution.model_copy(
+            update={"injected_skill_ids": ()},
+        )})
+        fields = {"skill_id": "alpha", "version": 1}
+        proposal = make_proposal(self.snapshot, run, self.experience, observations=(
+            make_observation("skill_reference", fields, source_ids=(str(run.run_id),), claim_id="c1"),
+            make_observation("skill_reference", {**fields, "scope": "injected"},
+                             source_ids=(str(run.run_id),), claim_id="c2"),
+        ))
+        checks = run_l1(proposal, snapshot=self.snapshot, experiences=(self.experience,), runs=(run,))
+        self.assertEqual([check.status for check in checks], ["VERIFIED", "CONTRADICTED"])
+
+    def test_missing_damaged_or_mismatched_run_snapshot_is_unverified(self):
+        current = make_snapshot((make_skill("alpha", version=2),), snapshot_id="current")
+        proposal = make_proposal(current, self.run, self.experience, observations=(
+            make_observation("skill_reference", {"skill_id": "alpha", "version": 2},
+                             source_ids=(self.experience.experience_id,)),
+        ))
+
+        def damaged_snapshot(_):
+            raise SessionStoreError("invalid digest")
+
+        for loader in (None, damaged_snapshot, lambda _: current):
+            with self.subTest(loader=loader):
+                checks = run_l1(proposal, snapshot=current, experiences=(self.experience,),
+                                runs=(self.run,), load_run_snapshot=loader)
+                self.assertEqual(checks[0].status, "UNVERIFIED")
+                self.assertFalse(checks[0].repairable)
+
+    def test_unrecognized_scope_and_incomplete_source_stay_unverified(self):
+        sid = self.experience.experience_id
+        checks = self._l1(
+            make_observation("skill_reference", {"skill_id": "alpha", "version": 1, "scope": "unknown"},
+                             source_ids=(sid,), claim_id="c1"),
+            make_observation("skill_reference", {"skill_id": "alpha", "version": 1},
+                             source_ids=(sid, "exp:missing"), claim_id="c2"),
+        )
+        self.assertEqual([check.status for check in checks], ["UNVERIFIED"] * 2)
 
 
 class L2Tests(unittest.TestCase):

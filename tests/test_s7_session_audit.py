@@ -126,12 +126,13 @@ class AuditUnits(unittest.TestCase):
         observation = make_observation("skill_reference", {"skill_id": "alpha", "version": 2},
                                        source_ids=(str(run.run_id),))
         proposal = make_proposal(current, run, experience, observations=(observation,))
-        # Characterizes existing L1 behavior; this diagnostic does not modify it.
-        checks = run_l1(proposal, snapshot=current, runs=(run,), experiences=(experience,))
-        self.assertEqual(checks[0].status, "CONTRADICTED")
-        records = historical_reference_checks(proposal, gate(proposal, "REQUEST_REVISION", l1=checks),
+        snapshots = {"old": old, "current": current}
+        checks = run_l1(proposal, snapshot=current, runs=(run,), experiences=(experience,),
+                        load_run_snapshot=snapshots.__getitem__)
+        self.assertEqual(checks[0].status, "VERIFIED")
+        records = historical_reference_checks(proposal, gate(proposal, l1=checks),
             {str(run.run_id): run}, {experience.experience_id: experience},
-            {"old": old, "current": current}, dynamic_view_id("audit"))
+            snapshots, dynamic_view_id("audit"))
         self.assertEqual(records[0]["claimed_version"], records[0]["cited_run_version"])
         self.assertEqual(records[0]["proposal_base_version"], 3)
         self.assertTrue(records[0]["cited_run_injected"])
@@ -159,7 +160,9 @@ class HistoricalFullEvidence(unittest.TestCase):
         for group, expected in (("C1", 27), ("C2", 34)):
             item = report["session_analysis"][group]
             self.assertEqual(item["snapshot_count"], expected)
-            self.assertTrue(all(r["l0_matches"] and r["l1_matches"] and r["decision_matches"] for r in item["replay"]))
+            self.assertTrue(all(r["l0_matches"] and r["decision_matches"] for r in item["replay"]))
+            self.assertTrue(all(c["kind"] == "skill_reference" for r in item["replay"]
+                                for c in r["l1_verdict_changes"]))
             self.assertTrue(all(r["selection_matches"] and r["source_matches"] for r in item["retrieval"]))
             self.assertTrue(all(r["saved_equals_after_reservation"] for r in item["history_replay"]))
         gated = report["session_analysis"]["C2"]
@@ -170,6 +173,18 @@ class HistoricalFullEvidence(unittest.TestCase):
         self.assertEqual(gated["accepted_revision_effect"], {
             "total": 7, "draft_unchanged": 4, "rendered_fields_changed": 2, "procedure_changed": 1,
         })
+
+    def test_cooling_revision_is_rechecked_without_revising_saved_reviewer_output(self):
+        replay = self.report["session_analysis"]["C2"]["replay"]
+        initial, revised = (next(row for row in replay if row["task_1based"] == 22
+                                 and row["revision_attempt"] == attempt) for attempt in (0, 1))
+        self.assertEqual([row["decision"] for row in (initial, revised)], ["REQUEST_REVISION", "ACCEPT"])
+        self.assertEqual([row["decision_with_rechecked_l1"] for row in (initial, revised)], ["ACCEPT", "REJECT"])
+        self.assertEqual(initial["l2_pass_count"], 3)
+        self.assertEqual({c["claim_id"]: c["rechecked_status"] for c in initial["l1_verdict_changes"]},
+                         {"c26": "VERIFIED"})
+        self.assertEqual({c["claim_id"]: c["rechecked_status"] for c in revised["l1_verdict_changes"]},
+                         {"c26": "CONTRADICTED"})
 
     def test_paired_results_keep_technical_failures_and_retries_distinguishable(self):
         pairs = self.report["paired_contexts"]

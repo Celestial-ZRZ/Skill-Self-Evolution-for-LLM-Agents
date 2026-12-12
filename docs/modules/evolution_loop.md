@@ -33,19 +33,20 @@ S6 演化服务入口：读取离线配置、生成单份 `SkillUpdateProposal`�
 
 L0 问题码（节选）：`BASE_SNAPSHOT_MISMATCH`、`SOURCE_LIMIT`、`CURRENT_EXPERIENCE_MISSING`、`SOURCE_EXPERIENCE_MISSING`、`SOURCE_RUN_MISSING`、`SOURCE_RUN_UNLINKED`、`SOURCE_SPLIT`、`SOURCE_FACT_MISMATCH`、`ADD_TARGET_EXISTS`、`TARGET_NOT_IN_SNAPSHOT`、`TARGET_VERSION_MISMATCH`、`TARGET_NOT_ACTIVE`、`RETIRE_SKILL_NOT_IN_SNAPSHOT`、`RETIRE_SKILL_NOT_ACTIVE`、`RETIRE_SOURCE_COUNT`、`RETIRE_REASON_MISSING`、`OBSERVATION_SOURCE_MISSING`、`INFERENCE_SOURCE_MISSING`。
 
-L1 只读取真实 `TaskRun`/`Experience` 与结构化 `Observation.data`：
+L1 按真实 `TaskRun`、`Experience`、冻结快照与结构化 `Observation.data` 核验有限事实。
 - `task_result` 核对 success/termination_reason/step_count；
 - `action_occurred` 核对 step_index/action；
 - `environment_feedback` 核对 step_index/observation_after/done/won；
 - `task_requirement` 只做任务文本直接包含检查；
-- `skill_reference` 核对冻结快照中的 skill_id/version。
-缺失、格式未知或来源 TaskRun 不唯一时返回 `UNVERIFIED`，不猜测。CONTRADICTED 默认标记为可修复，供一次修订纠正。
+- `skill_reference` 按来源运行的 `execution.skill_snapshot_id` 查找冻结快照，或按声明的 `scope=proposal_base` 查提案基线。`scope=injected` 使用原运行的注入 ID 与同一快照核对。详见 [Observation 契约](evolution.md#2-数据结构)。
+
+学习会话和冲突重生成通过 `SessionStore.load_run_snapshot` 加载种子或会话快照。同一 L1 调用内复用已加载的快照。已知空库来自 `s6-empty:<session_id>`，可核验“当时尚无该 Skill”的事实。加载失败、来源缺失或不唯一、字段不受支持时返回 `UNVERIFIED`。确定的矛盾返回 `CONTRADICTED` 并进入现有修订规则。
 
 L2 Reviewer 输入为 proposal、L1、冻结快照、被引用 Experience/TaskRun；输出 D1 证据一致性、D2 可泛化性、D3 可执行性、D4 适用条件、D5 库内一致性。Reviewer 的 Prompt 明确说明 rationale/inferences 只是声明，不是事实。
 
 确定性决策：
 - L0 失败 → `REJECT`；NO_CHANGE 通过 L0 → `UNCHANGED`；Naive 通过 L0 → `ACCEPT`。
-- Gated：存在不可修复 L1 矛盾或不可修复 L2 FAIL → `REJECT`；存在可修复 L1 矛盾或 PARTIAL/可修复 FAIL → 未修订时 `REQUEST_REVISION`，已修订则 `REJECT`；全部 PASS 且无阻断 L1 → `ACCEPT`。
+- Gated 优先拒绝不可修复的 L1 矛盾或 L2 FAIL。可修复的 L1 矛盾、必过维度未达到 PASS、PASS 总数低于配置阈值，均在初稿触发 `REQUEST_REVISION`，在修订稿触发 `REJECT`。其余提案 `ACCEPT`。默认阈值为 5，归档的 S7 full 和 r2 配置为 3，且未设置必过维度。
 - 模型/API/解析故障写入 `technical_error`，`decision` 为空，不伪装 Reject/Accept。
 - `UNVERIFIED` 不机械失败；由 L2 判断支持程度。
 
@@ -100,10 +101,10 @@ LearningSession：
 | `generate_conflict_proposal` | 基于最新 Active 重生成过期提案，保留原运行证据 | `client`；`context`；`previous_proposal`；`conflict`；`latest_snapshot`；`tracker`；`budget`；`prompt_version`；`created_at` | `SkillUpdateProposal` | `TypeError`；`ValueError`；`ProposalGenerationError`；`UpdateBudgetExceeded` |
 | `load_settings` | 读取 YAML 配置 | `path: Path` | `S6Settings` | `FileNotFoundError`；`ValueError` |
 | `validate_l0` | 共同 L0 校验 | `proposal`；`session_id`；`current_experience_id`；`snapshot`；`experiences`；`runs` | `L0Result` | `TypeError`；`ValueError` |
-| `run_l1` | 有限事实核验 | `proposal`；`snapshot`；`experiences`；`runs` | `tuple[L1Check, ...]` | `TypeError`；`ValueError` |
+| `run_l1` | 有限事实核验 | `proposal`、`snapshot`、`experiences`、`runs`、可选 `session_id` 与 `load_run_snapshot` | `tuple[L1Check, ...]` | `TypeError`、`ValueError` |
 | `run_l2` | 五维独立评审 | `client`；`proposal`；`snapshot`；`experiences`；`runs`；`l1`；`prompt_version`；`created_at`；`tracker` | `L2Review` | `TypeError`；`ValueError`；`ReviewerError`；`UpdateBudgetExceeded` |
 | `decide_gate` | 确定性决策表 | `gate_mode`；`l0`；`proposal`；`l1`；`l2`；`revision_attempt` | `GateDecision` | `TypeError`；`ValueError` |
-| `gate_proposal` | 执行 L0/L1/L2 并记录 GateResult | `proposal`；`session_id`；`current_experience_id`；`snapshot`；`experiences`；`runs`；`gate_mode`；`l2_client`；`l2_prompt_version`；`gate_result_id`；`created_at`；`tracker` | `GateResult` | `TypeError`；`ValueError`；`UpdateBudgetExceeded` |
+| `gate_proposal` | 执行 L0/L1/L2 并记录 GateResult | `proposal`、`session_id`、`current_experience_id`、`snapshot`、`experiences`、`runs`、`gate_mode`、`l2_client`、`l2_prompt_version`、`gate_result_id`、`created_at`、`tracker`、可选 `load_run_snapshot` | `GateResult` | `TypeError`、`ValueError`、`UpdateBudgetExceeded` |
 | `generate_revision` | 生成 P1 定向修订 | `client`；`original`；`gate_result`；`context`；`budget`；`prompt_version`；`proposal_id`；`created_at`；`tracker` | `SkillUpdateProposal` | `TypeError`；`ValueError`；`ProposalGenerationError`；`UpdateBudgetExceeded` |
 | `SkillUpdater` | 确定性更新与原子提交入口 | `store: SessionStore` | 实例 | `TypeError` |
 | `SkillUpdater.prepare` | 构建/落盘新快照并写 pending | `proposal`；`gate_result`；`created_at` | `PreparedUpdate` | `TypeError`；`ValueError`；`UpdateConflictError`；`UpdatePausedError` |

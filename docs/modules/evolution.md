@@ -46,7 +46,8 @@ S6 演化的纯数据契约：会话元数据、独立 Active 指针、会话检
 - `SessionCheckpoint.next_task_sequence` 必须大于 `last_processed_task_sequence`；`processed_task_instance_ids` 去重后按字典序保存。
 - `SkillUpdateProposal` 的操作约束：ADD 不能带目标/退役字段；REVISE 的 `skill_draft.skill_id` 必须等于目标；RETIRE 的退役目标是 `target_skill_id` 且 `retire_skill_ids` 为空；NO_CHANGE 不带目标、草稿或退役字段；REVISE_RETIRE 必须同时有一个修订目标与至少一个不同的退役目标。非 NO_CHANGE 至少一条 observation。
 - `Observation.source_ids` 与 `Inference.based_on_claim_ids` 必须可解析；`SkillDraft.source_experience_ids` 必须来自提案来源。
-- `Observation.data` 按 kind 存放 L1 字段：`task_result` 用 `success/termination_reason/step_count`，`action_occurred` 用 `step_index/action`，`environment_feedback` 用 `step_index/observation_after/done/won`，`task_requirement` 用 `requirement`，`skill_reference` 用 `skill_id/version`。字段缺失或未知时 L1 返回 `UNVERIFIED`，不做猜测。
+- `Observation.data` 按 kind 存放 L1 字段。任务结果用 `success/termination_reason/step_count`，动作记录用 `step_index/action`，环境反馈用 `step_index/observation_after/done/won`，任务要求用 `requirement`。
+- `skill_reference` 用 `skill_id`、正整数 `version` 和可选 `scope`。默认 `run_snapshot` 按 `source_ids` 唯一定位的 TaskRun 核对冻结快照中的版本。`injected` 同时核对该运行的 `execution.injected_skill_ids`。`proposal_base` 核对提案基线中的版本。字段、范围或证据不足时返回 `UNVERIFIED`。L1 的结论只覆盖结构化字段。
 - `L1Check` 只有 `CONTRADICTED` 可以标记 `repairable` 或 `blocking`；`UNVERIFIED` 不机械视为 PASS/FAIL。
 - `L2Dimension` 的 `PASS` 不得带 issues，`PARTIAL`/`FAIL` 至少一条 issue；`PASS` 只表示质量评审通过，不证明未来成功率。
 - `GateResult` 的 `decision` 与 `technical_error` 恰好一个存在；Naive 不运行 L1/L2 且没有质量修订；Gated 的 `ACCEPT`/`REQUEST_REVISION` 必须记录 L1 与 L2；P1 的 `revision_attempt=1` 且 `revision_of` 指向 P0。

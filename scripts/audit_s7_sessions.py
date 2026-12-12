@@ -152,13 +152,27 @@ def revision_delta(original, revised, final_gate, final_skill=None):
     }
 
 
-def replay_gate(gate, proposal, settings):
+def replay_gate(gate, proposal, settings, *, rechecked_l1=None):
     if gate.technical_error is not None:
         return None
-    return decide_gate(gate.gate_mode, gate.l0, proposal, l1=gate.l1, l2=gate.l2,
+    l1 = gate.l1 if rechecked_l1 is None else rechecked_l1
+    return decide_gate(gate.gate_mode, gate.l0, proposal, l1=l1, l2=gate.l2,
                        revision_attempt=gate.revision_attempt,
                        l2_pass_threshold=settings.l2_pass_threshold,
                        blocking_dimensions=settings.blocking_dimensions)
+
+
+def l1_verdict_changes(recorded, rechecked):
+    """Compare determinate verdicts while allowing clearer evidence messages."""
+    changes = []
+    for before, after in zip(recorded, rechecked, strict=True):
+        require((before.claim_id, before.kind, before.source_ids) == (after.claim_id, after.kind, after.source_ids),
+                "Rechecked L1 changed claim identity")
+        if (before.status, before.repairable, before.blocking) != (after.status, after.repairable, after.blocking):
+            changes.append({"claim_id": before.claim_id, "kind": before.kind,
+                            "recorded_status": before.status, "rechecked_status": after.status,
+                            "rechecked_message": after.message})
+    return changes
 
 
 def retrieval_evidence(run, snapshot, session_id, config):
@@ -349,15 +363,22 @@ def audit_session(settings, group):
         l0 = validate_l0(proposal, session_id=session_id, current_experience_id=outcome.experience_id,
                          snapshot=base, experiences=allowed, runs=allowed_runs,
                          forbid_instance_commands=settings.forbid_instance_commands)
-        l1 = run_l1(proposal, snapshot=base, experiences=allowed, runs=allowed_runs) if gate.l1 is not None else None
+        l1 = run_l1(
+            proposal, snapshot=base, experiences=allowed, runs=allowed_runs,
+            session_id=session_id, load_run_snapshot=snapshots.__getitem__,
+        ) if gate.l1 is not None else None
+        changes = l1_verdict_changes(gate.l1, l1) if gate.l1 is not None else []
         replay.append({"task_1based": stage.task_index + 1, "proposal_id": proposal.proposal_id,
                        "update_id": proposal.update_id, "revision_attempt": gate.revision_attempt,
                        "decision": gate.decision, "gate_mode": gate.gate_mode,
                        "l2_pass_count": sum(d.status == "PASS" for d in gate.l2.dimensions) if gate.l2 else None,
+                       "l2_concerns": {d: getattr(gate.l2, d).model_dump(mode="json") for d in DIMENSIONS
+                                       if gate.l2 and getattr(gate.l2, d).status != "PASS"},
                        "l1_contradictions": [c.claim_id for c in (gate.l1 or ()) if c.status == "CONTRADICTED"],
                        "gate_result_id": gate.gate_result_id, "l0_matches": l0 == gate.l0,
-                       "l1_matches": l1 == gate.l1,
-                       "decision_matches": replay_gate(gate, proposal, settings) == gate.decision})
+                       "l1_matches": not changes, "l1_verdict_changes": changes,
+                       "decision_matches": replay_gate(gate, proposal, settings) == gate.decision,
+                       "decision_with_rechecked_l1": replay_gate(gate, proposal, settings, rechecked_l1=l1)})
         for row in historical_reference_checks(proposal, gate, runs, experiences, snapshots, empty_id):
             temporal.append(dict(row, task_1based=stage.task_index + 1, revision_attempt=gate.revision_attempt))
     for outcome in outcomes:
@@ -487,6 +508,7 @@ def audit(settings, config_path):
     report["limitations"] = [
         "Replay uses supplied repository configuration; historical code/environment versions remain null.",
         "Reviewer text/status is historical model output, not independent human semantic ground truth.",
+        "Decisions with rechecked L1 reuse recorded L2, which originally saw the old L1. This is not a new review.",
         "Type mismatch flags declared scope, not demonstrated causal distraction.",
         "Reconstructed injection content was not saved as a historical API request; IDs/order/source are checked.",
         "No new model requests or environment rollouts; paired outcomes do not establish causal gate effects.",
@@ -506,7 +528,9 @@ def main(argv=None):
     report = audit(settings, args.config)
     atomic_json(args.out, report)
     print(json.dumps({g: {"snapshots": a["snapshot_count"], "outcomes": a["outcomes"],
-        "replay_mismatches": sum(not all(r[k] for k in ("l0_matches", "l1_matches", "decision_matches")) for r in a["replay"]),
+        "recorded_replay_mismatches": sum(not (r["l0_matches"] and r["decision_matches"]) for r in a["replay"]),
+        "l1_verdict_change_count": sum(len(r["l1_verdict_changes"]) for r in a["replay"]),
+        "decisions_changed_with_recorded_l2": sum(r["decision_with_rechecked_l1"] != r["decision"] for r in a["replay"]),
         "history_order_mismatches": sum(not r["saved_equals_after_reservation"] for r in a["history_replay"]),
         "retrieval_mismatches": sum(not (r["selection_matches"] and r["source_matches"]) for r in a["retrieval"]),
         "accepted_revision_effect": a["accepted_revision_effect"],

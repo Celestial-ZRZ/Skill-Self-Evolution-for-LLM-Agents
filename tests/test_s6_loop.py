@@ -276,6 +276,39 @@ class LearningSessionTests(unittest.TestCase):
         new_skill = next(skill for skill in final.skills if skill.skill_id == "new-skill")
         self.assertEqual((new_skill.version, new_skill.status), (3, "retired"))
 
+    def test_gate_loads_historical_injected_version_after_skill_update(self):
+        def cite_old_injection(payload):
+            proposal = script_retire(payload)
+            prior = next(hit["entry"] for hit in payload["history"]
+                         if hit["entry"]["task_instance_id"] == "task-2")
+            exp_id, run_id = _current(payload)
+            proposal["source_experience_ids"] = [exp_id, prior["experience_id"]]
+            proposal["source_run_ids"] = [run_id, prior["run_id"]]
+            proposal["observations"].append({
+                "claim_id": "historical-injection", "kind": "skill_reference",
+                "source_ids": [prior["experience_id"]],
+                "text": "Task two was run with new-skill version 1.",
+                "data": {"skill_id": "new-skill", "version": 1, "scope": "injected"},
+            })
+            return proposal
+
+        store = make_store(self.tmp)
+        reviewer = AllPassReviewer()
+        generator = PayloadAwareGenerator([script_add, script_revise, cite_old_injection])
+        session = LearningSession(
+            store, TerminalEnvironment(), RecordingClient(), generator, tasks()[:3],
+            settings=make_settings(self.tmp, gate_mode="quality_gated"), reviewer_client=reviewer,
+            output_dir=self.tmp / "logs",
+        )
+        outcome = session.run(created_at=T0)
+        self.assertFalse(outcome.paused, outcome.pause_reason)
+        self.assertEqual([item.status for item in outcome.outcomes], ["UPDATED"] * 3)
+        review_input = json.loads(reviewer.calls[2][1].content)
+        base_skill = next(s for s in review_input["base_snapshot"]["skills"] if s["skill_id"] == "new-skill")
+        self.assertEqual(base_skill["version"], 2)
+        claim = next(c for c in review_input["l1"] if c["claim_id"] == "historical-injection")
+        self.assertEqual(claim["status"], "VERIFIED")
+
     def test_technical_action_failure_is_not_learning_evidence(self):
         store = make_store(self.tmp)
         generator = PayloadAwareGenerator([script_add])

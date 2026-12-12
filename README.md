@@ -4,7 +4,7 @@
 
 ## 项目当前阶段
 
-S7 最新本地审查与修复：已同步原始实验日志，修复排序、运行记录、分组汇总、预算和补跑追踪等问题；382 项禁网测试通过。此修复不改门控方案，不代表 S7 验收或新增真实实验。最新状态见 [PROGRESS](docs/PROGRESS.md)，操作约束见 [S7 运行与补跑说明](docs/S7_RUN_REPRODUCIBILITY.md)。以下阶段段落保留此前交接记录，合并状态以 PROGRESS 最新条目及 Git 为准。
+S7 本地修复了 L1 历史 Skill 版本的取证错误。原始会话回审定位了 Reviewer 已指出风险后仍放行的案例，也查到历史注入事实未被识别的案例。全量 413 项禁网测试通过，真实 API 请求为 0。详见 [L1 修复与回审](docs/reviews/S7-L1-RECHECK-2026-12-12.md)、[项目进度](docs/PROGRESS.md)与 [S7 运行说明](docs/S7_RUN_REPRODUCIBILITY.md)。
 
 S4 无 Skill Agent Loop 与执行日志已验收并合并 main，TASK 002 为 Done。33 项离线测试通过，DeepSeek 在一个训练关卡上完成了真实多步执行。阶段记录见 [TASK 002](docs/TASKS/002-S4-AGENT-LOOP.md)。
 
