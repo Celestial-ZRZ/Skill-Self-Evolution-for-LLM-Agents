@@ -29,7 +29,7 @@ S6 演化的纯数据契约：会话元数据、独立 Active 指针、会话检
 | `L0Result` | `passed`、`issues` | Naive/Gated 共用 L0 结果 |
 | `L1Check` | `claim_id`、`kind`、`status`（`VERIFIED`/`CONTRADICTED`/`UNVERIFIED`）、`message`、`source_ids`、`repairable`、`blocking` | 有限事实核验；UNVERIFIED 不机械等同 PASS/FAIL |
 | `L2Dimension` | `status`（`PASS`/`PARTIAL`/`FAIL`）、`issues`、`sources`、`repairable`、`suggestion` | 单个质量维度 |
-| `L2Review` | `d1`–`d5`、Reviewer 模型/Prompt 版本、`created_at` | 五维独立评审；PASS 不等于成功率 |
+| `L2Review` | `d1`–`d5`、Reviewer 模型/Prompt 版本、`created_at`、可选 `completion_checks` | 五维独立评审。v4 纠正唯一可验证的编号偏移时另存 `reported_procedure_index`，保留评审原编号。未纠正时不写该字段 |
 | `GateTechnicalError` | `code`、`message` | 模型/API/解析故障；不得伪装质量结论 |
 | `GateResult` | `gate_result_id`、`proposal_id`、`update_id`、`gate_mode`、`l0`、`l1`、`l2`、`decision`、`technical_error`、`revision_attempt/revision_of`、`created_at` | 一次 Gate 的完整证据；P0/P1 各自保留 |
 | `PendingPrepare` | `update_id`、`proposal_id`、`snapshot_id`、`snapshot_digest`、`prepared_at` | PREPARE 后的提交意图；Prepared 不等于 Active |

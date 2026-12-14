@@ -67,6 +67,7 @@ from skillevo.skill import Skill, SkillSnapshot, build_snapshot
 
 __all__ = [
     "COMPLETION_REVIEWER_PROMPT_VERSION",
+    "CONSISTENT_REVIEWER_PROMPT_VERSION",
     "PROPOSAL_PROMPT_VERSION",
     "REVIEWER_PROMPT_VERSION",
     "BudgetSettings",
@@ -113,6 +114,7 @@ _INSTANCE_COMMAND = re.compile(
 
 REVIEWER_PROMPT_VERSION = "s6-review-v2"
 COMPLETION_REVIEWER_PROMPT_VERSION = "s6-review-v3-completion-evidence"
+CONSISTENT_REVIEWER_PROMPT_VERSION = "s6-review-v4-consistent-evidence"
 _DEFAULT_CONFIG = Path("configs/s6-mock.yaml")
 _MAX_SOURCES = 6  # 当前 Experience + 最多 5 条历史
 
@@ -249,6 +251,17 @@ COMPLETION_REVIEWER_SYSTEM = REVIEWER_SYSTEM.replace(
 )
 
 
+CONSISTENT_REVIEWER_SYSTEM = COMPLETION_REVIEWER_SYSTEM + (
+    " Use review_index for every review. Include each required_stop once, using its exact zero-based "
+    "procedure_index, even if another part of the instruction advises against looping. A state alone "
+    "cannot justify stopping. For each assertion compare the actual action and preconditions with the "
+    "cited winning transition. Never credit an earlier action with a later action's win. A recovery "
+    "instruction conditional on the task still running is not itself a claim of success. "
+    "For D5 compare target_version to base_snapshot only. Each skill_reference has its own scope. "
+    "A VERIFIED historical version may differ from the proposal base without implying a conflict."
+)
+
+
 # Exact legacy prompt bodies from S6 merge 2d167ea; current bodies are unchanged.
 _LEGACY_GENERATOR_SYSTEM = 'You are the S6 Skill proposal generator. Return exactly one JSON object, with no markdown or extra text. Required fields: operation, target_skill_id, target_version, skill_draft, retire_skill_ids, retire_reason, source_experience_ids, source_run_ids, observations, inferences, rationale. operation is one of ADD, REVISE, RETIRE, NO_CHANGE, REVISE_RETIRE. Conservative policy: prefer NO_CHANGE when existing active skills already cover the evidence; prefer REVISE for a minimal improvement; use ADD only for genuinely independent reusable knowledge; RETIRE or REVISE_RETIRE require a specific locatable problem and at least two distinct task instances. Keep observations (facts with source_ids) strictly separate from inferences (causal or generalization judgments that reference observation claim_id values). For each observation include a data object with the kind-specific fields: task_result {success, termination_reason, step_count}; action_occurred {step_index, action}; environment_feedback {step_index, observation_after, done, won}; task_requirement {requirement}; skill_reference {skill_id, version}. If a claim cannot be structured, omit data so it is treated as UNVERIFIED. Do not include proposal_id, update_id, base_snapshot_id, base_snapshot_digest, generator_model_id, generator_prompt_version, or timestamps; the deterministic runner adds them. Use only the provided source IDs and active snapshot skills. If a conflict object is present, active_snapshot is the latest proposal base and run_snapshot is evidence from the current run; do not add new evidence sources.'
 _LEGACY_REVIEWER_SYSTEM = "You are the S6 independent quality reviewer. Return exactly one JSON object with fields d1, d2, d3, d4, d5. Each dimension must be {status: PASS|PARTIAL|FAIL, issues: [strings], sources: [strings], repairable: bool, suggestion: string|null}. d1 is evidence consistency, d2 generalizability, d3 actionability, d4 applicability, d5 library consistency. Base your judgment on the provided TaskRun/Experience/environment facts, the frozen snapshot, and the L1 checks. The proposal's observations, inferences, and rationale are claims, not facts; do not treat the generator's explanation as independent evidence. UNVERIFIED L1 checks are not automatically PASS or FAIL. PASS means quality review passed, not that future task success is proven."
@@ -261,6 +274,7 @@ def _prompt_text(role: str, version: str) -> str:
             REVIEWER_PROMPT_VERSION: REVIEWER_SYSTEM,
             "s6-review-v1": _LEGACY_REVIEWER_SYSTEM,
             COMPLETION_REVIEWER_PROMPT_VERSION: COMPLETION_REVIEWER_SYSTEM,
+            CONSISTENT_REVIEWER_PROMPT_VERSION: CONSISTENT_REVIEWER_SYSTEM,
         },
     }
     try:
@@ -1391,8 +1405,77 @@ def _parse_l2(text: str, *, check_completion: bool = False) -> _L2Payload | _Com
     return response_type.model_validate(raw)
 
 
+def _explicit_stops(procedure: tuple[str, ...]) -> dict[int, str | None]:
+    """Index affirmative, standalone stop directives. Leave implicit claims to the Reviewer."""
+    stops = {}
+    for index, instruction in enumerate(procedure):
+        # Match an imperative clause, not "do not stop", "stop searching" or "stop if ...".
+        for sentence in re.split(r"[.;!?]", instruction.casefold()):
+            stop = re.search(r"(?:^|[:,]|\bthen\b|\band\b)\s*stop(?: immediately)?\s*$", sentence)
+            if not stop:
+                continue
+            if re.search(r"\b(?:if|when|once)\s+(?:won\s*=\s*true|(?:the )?environment "
+                         r"(?:reports|confirms) (?:a win|success))\b", sentence):
+                continue
+            # A state predicate alone has no terminal action a reviewer can cite.
+            command = None
+            if stop.group().startswith(("and", "then")):
+                clause = re.split(r"[:,]|\bthen\b", sentence[:stop.start()].rstrip(" ,"))[-1].strip()
+                if clause and not clause.startswith(("if ", "when ", "once ")):
+                    command = clause
+            stops[index] = command
+            break
+    return stops
+
+
+def _review_index(
+    proposal: SkillUpdateProposal, checks: tuple[L1Check, ...], cited_experiences: list[Experience],
+    cited_runs: list[TaskRun], stops: dict[int, str | None],
+) -> dict:
+    """Small, reproducible pointers into the cited evidence. No new evidence is retrieved."""
+    experiences, runs = _source_maps(cited_experiences, cited_runs)
+    statuses = {check.claim_id: check.status for check in checks}
+    references = []
+    for item in proposal.observations:
+        if item.kind != "skill_reference":
+            continue
+        scope = item.data.get("scope", "run_snapshot")
+        sources = _observation_runs(item, experiences, runs)
+        snapshot_id = None
+        if scope == "proposal_base":
+            snapshot_id = proposal.base_snapshot_id
+        elif scope in ("run_snapshot", "injected") and len(sources) == 1:
+            snapshot_id = sources[0].execution.skill_snapshot_id
+        references.append({
+            "claim_id": item.claim_id, "scope": scope, "snapshot_id": snapshot_id,
+            "claimed_version": item.data.get("version"), "l1_status": statuses.get(item.claim_id),
+        })
+    draft = proposal.skill_draft
+    procedure = draft.procedure if draft else ()
+    return {
+        "required_stops": [
+            {"procedure_index": i, "text": procedure[i]} for i in stops
+        ],
+        "winning_transitions": [
+            {"run_id": str(run.run_id), "step_index": step.step_index, "action": step.action}
+            for run in cited_runs if run.result.success and draft
+            and (not draft.task_types or run.task.task_type in draft.task_types)
+            for step in run.steps if step.won and step.action in step.admissible_actions
+        ],
+        "skill_references": references,
+    }
+
+
+def _matches_command(template: str, action: str) -> bool:
+    """Bind each placeholder to one object name and an optional numeric instance."""
+    parts = re.split(r"(<[a-z_]+>)", template)
+    pattern = "".join(r"[a-z]+(?: \d+)?" if i % 2 else re.escape(text) for i, text in enumerate(parts))
+    return re.fullmatch(pattern, action.casefold()) is not None
+
+
 def _check_completion_evidence(
     claim: CompletionClaim, cited_runs: dict[str, TaskRun], task_types: tuple[str, ...],
+    stops: dict[int, str | None],
 ) -> CompletionCheck:
     evidence = claim.evidence
     if evidence is None:
@@ -1413,9 +1496,36 @@ def _check_completion_evidence(
                 issue = "action_not_executed"
             elif not (step.won and run.result.success):
                 issue = "no_win"
+            elif claim.procedure_index in stops and stops[claim.procedure_index] is None:
+                issue = "state_only_stop"
+            elif (command := stops.get(claim.procedure_index)) and not _matches_command(command, evidence.action):
+                issue = "wrong_completion_action"
             else:
                 issue = None
     return CompletionCheck(procedure_index=claim.procedure_index, evidence=evidence, issue=issue)
+
+
+def _consistent_checks(
+    claims: tuple[CompletionClaim, ...], procedure: tuple[str, ...], stops: dict[int, str | None],
+    cited: dict[str, TaskRun], task_types: tuple[str, ...],
+) -> tuple[CompletionCheck, ...]:
+    indexed = {claim.procedure_index: claim for claim in claims}
+    if len(indexed) != len(claims):
+        raise ValueError("Use each procedure_index at most once")
+    # A one-based citation is recoverable only when the one supplied, verified win
+    # instantiates the sole stop command and the cited line cannot name that action.
+    if len(stops) == len(claims) == 1:
+        index, command = next(iter(stops.items()))
+        reported = claims[0].procedure_index
+        if (command and reported == index + 1
+                and not re.search(r"\b" + re.escape(command.split()[0]) + r"\b", procedure[reported].casefold())):
+            corrected = claims[0].model_copy(update={"procedure_index": index})
+            check = _check_completion_evidence(corrected, cited, task_types, stops)
+            if check.issue is None:
+                return (check.model_copy(update={"reported_procedure_index": reported}),)
+    for index in stops:
+        indexed.setdefault(index, CompletionClaim(procedure_index=index, evidence=None))
+    return tuple(_check_completion_evidence(indexed[i], cited, task_types, stops) for i in sorted(indexed))
 
 
 def run_l2(
@@ -1458,11 +1568,17 @@ def run_l2(
         "cited_experiences": [experience.model_dump(mode="json") for experience in cited_experiences],
         "cited_runs": [run.model_dump(mode="json") for run in cited_runs],
     }
+    consistent = prompt_version == CONSISTENT_REVIEWER_PROMPT_VERSION
+    draft = proposal.skill_draft
+    procedure = draft.procedure if draft else ()
+    stops = _explicit_stops(procedure) if consistent else {}
+    if consistent:
+        payload["review_index"] = _review_index(proposal, checks, cited_experiences, cited_runs, stops)
     messages = [
         Message(role="system", content=_prompt_text("reviewer", prompt_version)),
         Message(role="user", content=json.dumps(payload, ensure_ascii=False, sort_keys=True)),
     ]
-    check_completion = prompt_version == COMPLETION_REVIEWER_PROMPT_VERSION
+    check_completion = consistent or prompt_version == COMPLETION_REVIEWER_PROMPT_VERSION
     completion_checks = None
     retries, repairs = 0, 0
     while True:
@@ -1486,15 +1602,17 @@ def run_l2(
         try:
             parsed = _parse_l2(completion.content, check_completion=check_completion)
             if isinstance(parsed, _CompletionL2Payload):
-                draft = proposal.skill_draft
-                procedure = draft.procedure if draft else ()
-                if any(claim.procedure_index >= len(procedure) for claim in parsed.completion_claims):
+                claims = parsed.completion_claims
+                if any(claim.procedure_index >= len(procedure) for claim in claims):
                     raise ValueError("completion_claims must refer to an existing procedure step")
                 cited = {str(run.run_id): run for run in cited_runs}
-                completion_checks = tuple(
-                    _check_completion_evidence(claim, cited, draft.task_types if draft else ())
-                    for claim in parsed.completion_claims
-                )
+                task_types = draft.task_types if draft else ()
+                if consistent:
+                    completion_checks = _consistent_checks(claims, procedure, stops, cited, task_types)
+                else:
+                    completion_checks = tuple(
+                        _check_completion_evidence(claim, cited, task_types, stops) for claim in claims
+                    )
             break
         except (ValueError, ValidationError) as error:
             if repairs >= 1:

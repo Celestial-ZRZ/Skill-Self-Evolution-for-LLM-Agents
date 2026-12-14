@@ -88,8 +88,11 @@ class MockReviewerClient:
 
     def complete(self, messages) -> Completion:
         dim = {"status": "PASS", "issues": [], "sources": [], "repairable": False, "suggestion": None}
+        result = {f"d{i}": dim for i in range(1, 6)}
+        if messages and "completion_claims" in messages[0].content:
+            result["completion_claims"] = []
         return Completion(
-            content=json.dumps({"d1": dim, "d2": dim, "d3": dim, "d4": dim, "d5": dim}),
+            content=json.dumps(result),
             model_id="mock-reviewer-v1", finish_reason="stop",
         )
 

@@ -325,8 +325,10 @@ class CompletionClaim(BaseModel):
 class CompletionCheck(CompletionClaim):
     """The result of comparing a completion claim with the cited TaskRun."""
 
+    reported_procedure_index: int | None = Field(default=None, ge=0, strict=True, exclude_if=lambda v: v is None)
     issue: Literal["missing_evidence", "uncited_run", "wrong_task_type", "invalid_step",
-                   "action_not_admissible", "action_not_executed", "no_win"] | None
+                   "action_not_admissible", "action_not_executed", "no_win",
+                   "state_only_stop", "wrong_completion_action"] | None
 
 
 class L2Review(BaseModel):
