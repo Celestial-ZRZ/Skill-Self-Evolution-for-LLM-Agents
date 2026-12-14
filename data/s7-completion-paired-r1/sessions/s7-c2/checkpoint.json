@@ -3,15 +3,11 @@
   "active_snapshot_id": "s6-233e7b2533af51da94980a74d89fba5708e4760b9ae71480c86d13204c60716e",
   "active_update_id": "upd:c55e5fb3-78a3-49ff-aab0-882fb15699fe",
   "api_request_count": 0,
-  "consecutive_run_errors": 2,
+  "consecutive_run_errors": 0,
   "consecutive_update_errors": 0,
   "last_processed_task_sequence": 13,
   "next_task_sequence": 14,
-  "pause": {
-    "code": "RUN_ERROR_CIRCUIT",
-    "message": "连续 2 次 RUN_ERROR，暂停等待人工核验",
-    "paused_at": "2026-12-12T16:37:29.490992Z"
-  },
+  "pause": null,
   "pending_prepare": null,
   "processed_task_instance_ids": [
     "alfworld:json_2.1.1/train/look_at_obj_in_light-CD-None-DeskLamp-304/trial_T20190907_185624_189387",
@@ -32,5 +28,5 @@
   "schema_version": "1.0",
   "session_id": "s7-c2",
   "task_budget": null,
-  "updated_at": "2026-12-12T16:37:29.490992Z"
+  "updated_at": "2026-12-12T16:42:51.030348Z"
 }

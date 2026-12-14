@@ -1,5 +1,7 @@
 # S7 新版门控配对试跑暂停记录
 
+> 续跑已完成。下文保留暂停时的数据，完整比较见 [20 对首次评估及 API 用量](S7-COMPLETION-PAIRED-RESULT-2026-12-13.md)。
+
 2026-12-13，试跑 `s7-completion-paired-r1` 执行到 C2 学习阶段。**C1 成功 11/20，C2 尚未开始评估。** 目前没有完整配对，灯光是否改善、清洗是否退步都待评估。L2 阈值始终为 3/5，使用同一个已批准的共享预算和同一批关卡。[实验计划](S7-COMPLETION-PAIRED-PLAN-2026-12-13.md) · [冻结实验配置](../../logs/s7-completion-paired-r1/experiment.json)
 
 ## 执行与暂停
