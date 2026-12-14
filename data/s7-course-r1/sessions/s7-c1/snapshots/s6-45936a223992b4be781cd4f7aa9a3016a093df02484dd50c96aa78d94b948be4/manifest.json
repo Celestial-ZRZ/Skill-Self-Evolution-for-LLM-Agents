@@ -1,0 +1,30 @@
+{
+  "created_at": "2026-12-14T16:48:10.290335+00:00",
+  "digest": "6c42b904d0c93de13fa416c9d3e3b885d24026c6feaf7c9b04781e037b7bd4b4",
+  "schema_version": "1.0",
+  "skill_count": 5,
+  "skills": [
+    {
+      "skill_id": "alfworld-locate-object",
+      "version": 5
+    },
+    {
+      "skill_id": "alfworld-place-object",
+      "version": 3
+    },
+    {
+      "skill_id": "alfworld-take-object",
+      "version": 1
+    },
+    {
+      "skill_id": "alfworld-transform-object",
+      "version": 6
+    },
+    {
+      "skill_id": "alfworld-two-objects",
+      "version": 3
+    }
+  ],
+  "snapshot_id": "s6-45936a223992b4be781cd4f7aa9a3016a093df02484dd50c96aa78d94b948be4",
+  "source": "s6-evolution:upd:2a475513-54ac-411c-bca0-c75b247040c6"
+}

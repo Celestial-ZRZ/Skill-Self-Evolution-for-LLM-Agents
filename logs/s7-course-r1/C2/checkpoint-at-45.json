@@ -1,0 +1,136 @@
+{
+  "checkpoint": {
+    "active_snapshot_digest": "8fb86769d9d22ab6445dbbf2dad7678d237d6f0e8cab8ad2419b41565e8eb6c0",
+    "active_snapshot_id": "s6-8366cc085cf0e2d23e34bc638a07216d8fcfc9b75e9473d98de14f3ef36796cf",
+    "active_update_id": "upd:fa0f08d7-9fa8-4315-b9b3-0c22d59ba272",
+    "api_request_count": 0,
+    "consecutive_run_errors": 0,
+    "consecutive_update_errors": 0,
+    "last_processed_task_sequence": 43,
+    "next_task_sequence": 44,
+    "pause": {
+      "code": "BUDGET_EXHAUSTED",
+      "message": "format_repairs 已达上限 1",
+      "paused_at": "2026-12-14T17:27:25.773164Z"
+    },
+    "pending_prepare": null,
+    "processed_task_instance_ids": [
+      "alfworld:json_2.1.1/train/look_at_obj_in_light-AlarmClock-None-DeskLamp-305/trial_T20190908_082723_323728",
+      "alfworld:json_2.1.1/train/look_at_obj_in_light-AlarmClock-None-DeskLamp-327/trial_T20190909_101936_297661",
+      "alfworld:json_2.1.1/train/look_at_obj_in_light-Book-None-DeskLamp-324/trial_T20190907_014400_977309",
+      "alfworld:json_2.1.1/train/look_at_obj_in_light-CD-None-DeskLamp-317/trial_T20190908_032856_004482",
+      "alfworld:json_2.1.1/train/look_at_obj_in_light-Newspaper-None-DeskLamp-218/trial_T20190909_045059_467374",
+      "alfworld:json_2.1.1/train/look_at_obj_in_light-Pillow-None-DeskLamp-307/trial_T20190908_190618_308570",
+      "alfworld:json_2.1.1/train/look_at_obj_in_light-Pillow-None-DeskLamp-319/trial_T20190907_224211_927258",
+      "alfworld:json_2.1.1/train/pick_and_place_simple-Candle-None-Toilet-407/trial_T20190909_055216_511429",
+      "alfworld:json_2.1.1/train/pick_and_place_simple-HandTowel-None-CounterTop-416/trial_T20190909_045148_475019",
+      "alfworld:json_2.1.1/train/pick_and_place_simple-KeyChain-None-Drawer-208/trial_T20190909_013535_240007",
+      "alfworld:json_2.1.1/train/pick_and_place_simple-Laptop-None-SideTable-221/trial_T20190908_110822_445245",
+      "alfworld:json_2.1.1/train/pick_and_place_simple-PepperShaker-None-Drawer-13/trial_T20190908_230731_141286",
+      "alfworld:json_2.1.1/train/pick_and_place_simple-SoapBottle-None-GarbageCan-421/trial_T20190908_045256_126150",
+      "alfworld:json_2.1.1/train/pick_and_place_simple-TissueBox-None-GarbageCan-427/trial_T20190907_173922_758000",
+      "alfworld:json_2.1.1/train/pick_clean_then_place_in_recep-Bowl-None-Fridge-6/trial_T20190908_081841_692036",
+      "alfworld:json_2.1.1/train/pick_clean_then_place_in_recep-Cloth-None-CounterTop-408/trial_T20190908_103230_310212",
+      "alfworld:json_2.1.1/train/pick_clean_then_place_in_recep-Cloth-None-Toilet-405/trial_T20190909_073556_939534",
+      "alfworld:json_2.1.1/train/pick_clean_then_place_in_recep-Cloth-None-Toilet-415/trial_T20190909_022258_647350",
+      "alfworld:json_2.1.1/train/pick_clean_then_place_in_recep-Ladle-None-DiningTable-27/trial_T20190909_100824_609831",
+      "alfworld:json_2.1.1/train/pick_clean_then_place_in_recep-Pan-None-CounterTop-13/trial_T20190908_113305_154837",
+      "alfworld:json_2.1.1/train/pick_clean_then_place_in_recep-SoapBar-None-GarbageCan-420/trial_T20190906_201041_787997",
+      "alfworld:json_2.1.1/train/pick_clean_then_place_in_recep-SoapBar-None-GarbageCan-421/trial_T20190907_090043_953351",
+      "alfworld:json_2.1.1/train/pick_cool_then_place_in_recep-Apple-None-GarbageCan-19/trial_T20190908_121544_758256",
+      "alfworld:json_2.1.1/train/pick_cool_then_place_in_recep-Bread-None-CounterTop-25/trial_T20190906_203202_877300",
+      "alfworld:json_2.1.1/train/pick_cool_then_place_in_recep-Cup-None-Microwave-6/trial_T20190909_012449_018469",
+      "alfworld:json_2.1.1/train/pick_cool_then_place_in_recep-Egg-None-Microwave-30/trial_T20190908_232626_369557",
+      "alfworld:json_2.1.1/train/pick_cool_then_place_in_recep-Lettuce-None-DiningTable-27/trial_T20190907_175045_014819",
+      "alfworld:json_2.1.1/train/pick_cool_then_place_in_recep-Pot-None-StoveBurner-23/trial_T20190907_150409_717405",
+      "alfworld:json_2.1.1/train/pick_cool_then_place_in_recep-Potato-None-Microwave-13/trial_T20190911_231120_340419",
+      "alfworld:json_2.1.1/train/pick_cool_then_place_in_recep-Tomato-None-GarbageCan-15/trial_T20190907_082856_431960",
+      "alfworld:json_2.1.1/train/pick_heat_then_place_in_recep-Bread-None-DiningTable-15/trial_T20190907_030751_816698",
+      "alfworld:json_2.1.1/train/pick_heat_then_place_in_recep-Cup-None-Cabinet-27/trial_T20190908_124007_307383",
+      "alfworld:json_2.1.1/train/pick_heat_then_place_in_recep-Cup-None-CounterTop-13/trial_T20190907_013610_766116",
+      "alfworld:json_2.1.1/train/pick_heat_then_place_in_recep-Mug-None-Cabinet-30/trial_T20190909_044843_334172",
+      "alfworld:json_2.1.1/train/pick_heat_then_place_in_recep-Potato-None-CounterTop-19/trial_T20190909_152050_792044",
+      "alfworld:json_2.1.1/train/pick_heat_then_place_in_recep-Potato-None-Fridge-6/trial_T20190907_125630_644421",
+      "alfworld:json_2.1.1/train/pick_two_obj_and_place-AlarmClock-None-Desk-307/trial_T20190907_013752_725369",
+      "alfworld:json_2.1.1/train/pick_two_obj_and_place-CellPhone-None-Bed-324/trial_T20190908_063539_748730",
+      "alfworld:json_2.1.1/train/pick_two_obj_and_place-KeyChain-None-Sofa-224/trial_T20190908_015657_698925",
+      "alfworld:json_2.1.1/train/pick_two_obj_and_place-Newspaper-None-Sofa-212/trial_T20190908_112632_208041",
+      "alfworld:json_2.1.1/train/pick_two_obj_and_place-SoapBottle-None-Cart-430/trial_T20190908_130158_585471",
+      "alfworld:json_2.1.1/train/pick_two_obj_and_place-TissueBox-None-CoffeeTable-220/trial_T20190909_145706_997120",
+      "alfworld:json_2.1.1/train/pick_two_obj_and_place-ToiletPaper-None-Shelf-422/trial_T20190908_070044_078336",
+      "alfworld:json_2.1.1/train/pick_two_obj_and_place-ToiletPaper-None-Toilet-413/trial_T20190908_032023_125360"
+    ],
+    "schema_version": "1.0",
+    "session_id": "s7-c2",
+    "task_budget": null,
+    "updated_at": "2026-12-14T17:27:25.773164Z"
+  },
+  "hashes": {
+    "data/s7-course-r1/sessions/s7-c2/active.json": {
+      "sha256": "5cd77abd5b14c2ef65f054323d7c46b8bc4d7f83c72780f1261c281723286dd4",
+      "size": 638
+    },
+    "data/s7-course-r1/sessions/s7-c2/checkpoint.json": {
+      "sha256": "65a588e39371c8002ea4d6058120858505669fe5e1239c4923678b95bdb6cef0",
+      "size": 5780
+    },
+    "data/s7-course-r1/sessions/s7-c2/outcomes.jsonl": {
+      "sha256": "ffed3b0d398776698b069e8d968ecd902f1e7e383b5fbeacf49e812da2ab31f3",
+      "size": 61893
+    },
+    "data/s7-course-r1/sessions/s7-c2/stages.jsonl": {
+      "sha256": "8e718bcf64edddfc5289a9f169af63542f131954f3354d162674d1e05dd5f1bd",
+      "size": 2197509
+    },
+    "data/s7-course-r1/sessions/s7-c2/updates.jsonl": {
+      "sha256": "a544d5c9a1ff4167d60856821b4513d7738eca5c43140b38270ec90012640d18",
+      "size": 25727
+    },
+    "logs/s7-course-r1/_runtime/s7-budget/api_budget.jsonl": {
+      "sha256": "6357f251043950c574087941109123f2c95c3b4cb436a3eba409e23bf1645816",
+      "size": 1177797
+    },
+    "logs/s7-course-r1/_runtime/s7-budget/api_usage.jsonl": {
+      "sha256": "c29eae651d2560e51344672d988fd0c109a646149dae40f3c5ce9d70d00de0e6",
+      "size": 588809
+    },
+    "logs/s7-course-r1/experiment.json": {
+      "sha256": "5e041e5bf85eef46ec1c5f4146a475d4a8d6fb680b22e1c6c6ff31ba495c825c",
+      "size": 77860
+    }
+  },
+  "note": "C2 task 45 has a terminal PAUSED outcome. Its successful environment run, experience, single format repair and all requests stay recorded. No gate decision or publication. Active and the unchanged global budget checked. Continue at task 46 with the same settings.",
+  "outcome": {
+    "active_snapshot_id": "s6-8366cc085cf0e2d23e34bc638a07216d8fcfc9b75e9473d98de14f3ef36796cf",
+    "budget": {
+      "conflict_regenerations": 0,
+      "format_repairs": 1,
+      "llm_request_attempts": 3,
+      "quality_revisions": 0,
+      "task_index": 44,
+      "task_instance_id": "alfworld:json_2.1.1/train/pick_two_obj_and_place-KeyChain-None-Sofa-224/trial_T20190908_015657_698925",
+      "task_sequence": 43,
+      "technical_retries": 0
+    },
+    "error": "format_repairs 已达上限 1",
+    "experience_id": "exp:064ad058-19c4-445d-a97f-42638667618c",
+    "gate_decisions": [],
+    "history_task_instance_ids": [
+      "alfworld:json_2.1.1/train/pick_two_obj_and_place-Newspaper-None-Sofa-212/trial_T20190908_112632_208041",
+      "alfworld:json_2.1.1/train/pick_two_obj_and_place-SoapBottle-None-Cart-430/trial_T20190908_130158_585471",
+      "alfworld:json_2.1.1/train/pick_two_obj_and_place-CellPhone-None-Bed-324/trial_T20190908_063539_748730",
+      "alfworld:json_2.1.1/train/pick_two_obj_and_place-TissueBox-None-CoffeeTable-220/trial_T20190909_145706_997120",
+      "alfworld:json_2.1.1/train/pick_two_obj_and_place-ToiletPaper-None-Shelf-422/trial_T20190908_070044_078336"
+    ],
+    "injected_skill_ids": [
+      "alfworld-two-objects",
+      "alfworld-place-object",
+      "alfworld-locate-object"
+    ],
+    "proposal_id": "prop:abf1db2e-ab7d-423e-940c-bd95ade04bdd",
+    "run_id": "064ad058-19c4-445d-a97f-42638667618c",
+    "status": "PAUSED",
+    "task_id": "alfworld:json_2.1.1/train/pick_two_obj_and_place-KeyChain-None-Sofa-224/trial_T20190908_015657_698925",
+    "task_index": 44
+  }
+}

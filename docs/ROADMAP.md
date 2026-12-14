@@ -11,10 +11,10 @@
 | S4 | 无 Skill Agent Loop | `TaskSpec` / `StepRecord` / `TaskRun`、上下文注入扩展点、Mock 与小规模真实任务日志可用 | TASK 002 Done，已验收并合并 main | 赵睿哲 |
 | S5 | Experience 与静态 Skill | Experience 可追溯、Skill Schema/快照与确定性检索可用 | TASK 003 Done，PR #1 已合并 main（`0d8d50c`） | 蒋豪 |
 | S6 | 动态 Skill 自进化 | 当前/历史 Experience → Proposal → L0/可选 L1+L2 → 不可变 Skill 更新、发布与复用 | TASK 004 In Review（PR #3，Reviewer 赵睿哲）；T6.0 G1 通过，T6.1–T6.7 完成，T6.8 离线材料完成、补充 5 项针对性回归并在容器内 262 项通过（人工审查已于 2026-11-25 通过） | 李子坤 |
-| S7 | 实验与分析 | 三组基础实验 + 至少一项控制变量对比，保存日志与统计结果 | 仅保留规划，TASK 尚未创建 | 待指定 |
+| S7 | 实验与分析 | 三组基础实验 + 至少一项控制变量对比，保存日志与统计结果 | [TASK 005](TASKS/005-S7-EXPERIMENTS.md) Draft，[课程四组结果](reviews/S7-COURSE-RESULT-2026-12-15.md)待审查 | 待指定 |
 | S8 | 报告和演示 | 综述、技术创新报告、演示、引用和依赖清单完整 | 仅保留规划，TASK 尚未创建 | 待指定 |
 
-## 当前规划缺口（2026-11-23 检查）
+## 历史规划缺口（2026-11-23 检查）
 
 - S7/S8 仅保留阶段目标，尚未创建 TASK，主负责人待指定。
 - S7 的保留测试集来源、样本量、重复次数、模型与参数、预算和额外控制变量尚未确定；当前只有 1 个 ALFWorld train 冒烟关卡，不能直接支撑三组基础实验。
@@ -32,7 +32,11 @@
 - 阶段可提前讨论设计，但未获分配、前置依赖未满足或仍为 Draft 时不得擅自进入实施。
 - 阶段 TASK 与任务分配维护在 [`TASKS/README.md`](TASKS/README.md)，不强制使用 GitHub Issues。
 
-## 当前交接点
+## 课程实验进度（2026-12-15）
+
+S7 已按[计划](reviews/S7-COURSE-PLAN-2026-12-14.md)完成 48 个学习关卡和 60 个项目保留关卡上的四组实验，结果和轨迹见[实验记录](reviews/S7-COURSE-RESULT-2026-12-15.md)。本轮运行结束，S7 尚待审查验收。
+
+## 历史交接点（S6 审查期间）
 
 S0 至 S3 已验收。TASK 001 交付了可复现的项目容器和两个真实文本环境用例。[验收记录](PROGRESS.md)；TASK 001 原文当前仅在 Git 历史中，查阅方式见 TASKS 索引。
 
