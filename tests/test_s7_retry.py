@@ -12,6 +12,7 @@ from scripts import rerun_failed, run_s7_experiment
 from scripts.reconcile_s7 import audit
 from skillevo.experiment import build_client
 from skillevo.experiment_retry import finalize_retry, prepare_retry, reconcile
+from skillevo.agent import GUIDED_PROMPT_VERSION
 from skillevo.experiment_runtime import read_json
 from skillevo.llm import ErrorCode, ModelCallError
 from skillevo.runlog import read_task_runs
@@ -129,6 +130,14 @@ class RetryCLITests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.retry_cli(client=client, output=self.settings.output_dir / "retry-again")
         self.assertEqual(client.calls, [])
+
+    def test_retry_preserves_guided_version(self):
+        settings = self.settings.model_copy(update={"action_prompt_version": GUIDED_PROMPT_VERSION})
+        self.config.write_text(settings.model_dump_json(), encoding="utf-8")
+        self.original_failure()
+        self.retry_cli()
+        retry, = read_task_runs(settings.output_dir / "A-retry")
+        self.assertEqual(retry.model.prompt_version, GUIDED_PROMPT_VERSION)
 
     def test_retry_uses_original_snapshot_even_if_active_file_changes(self):
         # First call trains, second (evaluation) times out.

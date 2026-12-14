@@ -12,7 +12,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from scripts import run_s7_experiment, run_s7_topk
-from skillevo.agent import AgentLoop
+from skillevo.agent import GUIDED_PROMPT_VERSION, AgentLoop
+from skillevo.evolution_loop import CONSISTENT_REVIEWER_PROMPT_VERSION
 from skillevo.api_budget import BudgetedClient
 from skillevo.experiment import (
     MockProposalClient, ModelSettings, S7Settings, learn_dynamic, run_no_skill, to_s6_settings,
@@ -100,6 +101,28 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(pool.tasks()[0].seed, 456)
         self.assertEqual(pool.tasks()[0].task_id, "test-1")
         self.assertEqual(self.test_path.read_bytes(), original)
+
+    def test_guidance_and_reviewer_versions_reach_learning_and_frozen_evaluation(self):
+        settings = self.settings.model_copy(update={
+            "action_prompt_version": GUIDED_PROMPT_VERSION,
+            "reviewer_prompt_version": CONSISTENT_REVIEWER_PROMPT_VERSION,
+            "l2_pass_threshold": 3,
+        })
+        self.config.write_text(settings.model_dump_json(), encoding="utf-8")
+        self.run_cli("C1,C2")
+        manifest = read_json(settings.output_dir / "experiment.json")
+        prompts = manifest["prompts"]
+        self.assertEqual(prompts["reviewer"]["version"], CONSISTENT_REVIEWER_PROMPT_VERSION)
+        self.assertEqual(prompts["action"]["version"], GUIDED_PROMPT_VERSION)
+        self.assertNotEqual(prompts["action"]["sha256"], prompts["action"]["guided_sha256"])
+        self.assertEqual(manifest["settings"]["l2_pass_threshold"], 3)
+        self.assertEqual(manifest["settings"]["blocking_dimensions"], [])
+        for group in ("C1", "C2"):
+            for phase in ("learn", ""):
+                run, = read_task_runs(settings.output_dir / group / phase)
+                self.assertEqual(run.model.prompt_version, GUIDED_PROMPT_VERSION)
+        with self.assertRaisesRegex(ValueError, "identity changed"):
+            self.runtime()
 
     def test_config_or_code_drift_refused(self):
         self.runtime()

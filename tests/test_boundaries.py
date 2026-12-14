@@ -41,6 +41,7 @@ TOOL_ALLOWED = {
 # S7 实验模块依赖表。
 S7_ALLOWED = {
     "taskpool": {"contracts"},
+    "execution_guidance": {"contracts", "environment"},
 }
 
 # S4 既有实现模块；不在 S5/S6 依赖表中，但必须被显式分类。
@@ -55,6 +56,7 @@ FORBIDDEN = {"alfworld_env", "baseline", "environment", "llm", "runlog_internal"
 
 # S6 service 可以合法调用 llm/environment 协议；仍不得在导入期依赖具体环境实现。
 FORBIDDEN_BY_MODULE = {
+    "execution_guidance": {"alfworld_env", "alfworld_pool", "baseline", "runlog_internal"},
     "api_budget": {"alfworld_env", "baseline", "environment", "runlog_internal"},
     "evolution_loop": {"alfworld_env", "baseline", "runlog_internal"},
     "gate_calibration": {"alfworld_env", "baseline", "runlog_internal"},

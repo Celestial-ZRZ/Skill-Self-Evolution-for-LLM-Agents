@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 
-from skillevo.agent import PROMPT_VERSION
 from skillevo.contracts import Execution
 from skillevo.dynamic_skill import build_dynamic_context
 from skillevo.experiment import summarize
@@ -136,7 +135,7 @@ def prepare_retry(runtime, group, output: Path, description):
                 or run.model.provider != description.provider
                 or run.model.requested_model_id != description.model_id
                 or run.model.parameters != description.parameters
-                or run.model.prompt_version != PROMPT_VERSION):
+                or run.model.prompt_version != runtime.manifest["prompts"]["action"]["version"]):
             raise ValueError("Original execution metadata does not match frozen runtime/client")
     if failed:
         atomic_json(directory / "retry-intent.json", {

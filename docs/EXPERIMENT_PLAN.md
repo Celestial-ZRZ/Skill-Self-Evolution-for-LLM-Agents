@@ -39,6 +39,8 @@ Skill 能否帮助固定基础模型的 Agent 在后续 ALFWorld 任务中提高
 
 必需：任务成功率、完整轨迹、典型成功/失败案例。
 
+首评成功率按环境返回 `won=true` 的任务数除以首评任务数计算。按任务和种子配对，保留技术失败并另列补跑结果。单次动作请求的平均与峰值输入 Token 反映上下文负担，每关累计用量还随步数变化。学习、生成、评审和冻结评估的用量分开列出，再计算全轮用量。门控接受率单列。参考[指标实例与冷启动对照建议](reviews/S7-OFFLINE-CONSISTENCY-2026-12-14.md)。
+
 建议：按任务类型成功率、平均执行步数、平均 Token 与费用、Skill 命中率/使用次数、Skill 更新次数、被降权/淘汰次数。
 
 每次运行至少记录：`experiment_id`、`mode`、`task_id`、`model_id`、`model_parameters`、`prompt_version`、`environment_version`、`step_budget`、`seed`（若适用）、`actions`、`observations`、`success`、`termination_reason`、`skill_snapshot_id`、`skill_ids_used`；如可获得记录 Token 用量。

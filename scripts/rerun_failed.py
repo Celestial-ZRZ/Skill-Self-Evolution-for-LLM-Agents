@@ -58,6 +58,7 @@ def main(argv: list[str] | None = None) -> int:
                     runtime.check_budget()
                     env = PooledAlfworldEnvironment(settings.environment_config, pool)
                     loop = AgentLoop(env, action, max_steps=settings.max_steps,
+                                     action_prompt_version=settings.action_prompt_version,
                                      experiment_id=contract["experiment_id"], **runtime.loop_metadata)
                     try:
                         run_logged_task(loop, original.task, args.out,

@@ -17,7 +17,7 @@ from typing import Callable, Iterable, Literal
 import yaml
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from skillevo.agent import AgentLoop
+from skillevo.agent import PROMPT_VERSION, ActionPromptVersion, AgentLoop
 from skillevo.api_budget import BudgetedClient, SessionAPIBudget, SessionAPISettings
 from skillevo.contracts import TaskRun, TaskSpec
 from skillevo.dynamic_skill import (
@@ -328,6 +328,7 @@ class S6Settings(BaseModel):
     session_root: Path = Field(default=Path("data/s6/sessions"))
     logs_dir: Path = Field(default=Path("logs/s6"))
     max_steps: int = Field(default=20, ge=1)
+    action_prompt_version: ActionPromptVersion = PROMPT_VERSION
     retrieval: RetrievalConfig = RetrievalConfig()
     history: HistoryRetrievalConfig = HistoryRetrievalConfig()
     gate_mode: Literal["naive", "quality_gated"] = "naive"
@@ -2646,6 +2647,7 @@ class LearningSession:
         self.reviewer = reviewer_client
         self.loop = AgentLoop(
             environment, action_client, max_steps=settings.max_steps,
+            action_prompt_version=settings.action_prompt_version,
             experiment_id=settings.experiment_id,
             code_revision=code_revision, environment_version=environment_version,
         )

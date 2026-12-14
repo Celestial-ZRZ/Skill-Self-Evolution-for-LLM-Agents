@@ -14,7 +14,7 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from skillevo.agent import AgentLoop
+from skillevo.agent import PROMPT_VERSION, ActionPromptVersion, AgentLoop
 from skillevo.api_budget import BudgetedClient, SessionAPIBudget, SessionAPISettings
 from skillevo.contracts import GenerationParameters, ModelDescription, TaskRun, TaskSpec
 from skillevo.dynamic_skill import HistoryRetrievalConfig, build_dynamic_context
@@ -135,6 +135,7 @@ class S7Settings(BaseModel):
     action_model: ModelSettings = ModelSettings()
     generator_model: ModelSettings = ModelSettings()
     reviewer_model: ModelSettings = ModelSettings()
+    action_prompt_version: ActionPromptVersion = PROMPT_VERSION
     generator_prompt_version: str = PROPOSAL_PROMPT_VERSION
     reviewer_prompt_version: str = REVIEWER_PROMPT_VERSION
     retrieval: RetrievalConfig = RetrievalConfig()
@@ -288,6 +289,7 @@ def to_s6_settings(settings: S7Settings, *, gate_mode: str, session_id: str) -> 
         session_root=settings.session_root,
         logs_dir=settings.output_dir / "dynamic",
         max_steps=settings.max_steps,
+        action_prompt_version=settings.action_prompt_version,
         retrieval=settings.retrieval,
         history=settings.history,
         gate_mode=gate_mode,

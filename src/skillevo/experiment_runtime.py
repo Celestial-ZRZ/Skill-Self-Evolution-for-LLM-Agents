@@ -18,7 +18,7 @@ import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
-from skillevo.agent import PROMPT_VERSION, SYSTEM
+from skillevo.agent import GUIDED_PROMPT_VERSION, GUIDED_SYSTEM, SYSTEM
 from skillevo.api_budget import BudgetedClient, SessionAPIBudget
 from skillevo.evolution_loop import prompt_metadata
 from skillevo.evolution_store import SessionStore
@@ -116,6 +116,9 @@ def identity(settings, train_pool: TaskPool, test_pool: TaskPool, revision: str)
         for path in source_files
     })
     seed = load_snapshot(settings.seed_snapshot_dir) if settings.seed_snapshot_dir.exists() else None
+    action = {"version": settings.action_prompt_version, "sha256": hashlib.sha256(SYSTEM.encode()).hexdigest()}
+    if settings.action_prompt_version == GUIDED_PROMPT_VERSION:
+        action["guided_sha256"] = hashlib.sha256(GUIDED_SYSTEM.encode()).hexdigest()
     return {
         "schema_version": 1,
         "settings": settings.model_dump(mode="json"),
@@ -127,7 +130,7 @@ def identity(settings, train_pool: TaskPool, test_pool: TaskPool, revision: str)
         "seed_snapshot": {"snapshot_id": seed.snapshot_id, "digest": seed.digest} if seed else None,
         "prompts": {
             **prompt_metadata(settings.generator_prompt_version, settings.reviewer_prompt_version),
-            "action": {"version": PROMPT_VERSION, "sha256": hashlib.sha256(SYSTEM.encode()).hexdigest()},
+            "action": action,
         },
     }
 

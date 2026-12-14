@@ -56,6 +56,7 @@ class InjectedContext(Record):
     skill_snapshot_id: NonEmptyText
     skill_ids: tuple[NonEmptyText, ...]
     mode: SkillMode = "static_skill"
+    matched_task_types: tuple[NonEmptyText, ...] = ()
 
 
 class Execution(Record):

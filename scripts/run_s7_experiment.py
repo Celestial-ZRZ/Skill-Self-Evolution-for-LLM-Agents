@@ -26,6 +26,7 @@ def _build_loop(settings, pool, action_client, *, code_revision, environment_ver
     environment = PooledAlfworldEnvironment(settings.environment_config, pool)
     return environment, AgentLoop(
         environment, action_client, max_steps=settings.max_steps,
+        action_prompt_version=settings.action_prompt_version,
         experiment_id=settings.experiment_id, code_revision=code_revision,
         environment_version=environment_version,
     )

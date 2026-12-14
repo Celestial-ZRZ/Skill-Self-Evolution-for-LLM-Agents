@@ -95,6 +95,7 @@ def _run_sweep(args, settings, ks, snapshot, label, pool, tasks, manifest, runti
                            experiment_id=f"{settings.experiment_id}-topk")
             env = PooledAlfworldEnvironment(settings.environment_config, pool)
             loop = AgentLoop(env, action, max_steps=settings.max_steps,
+                             action_prompt_version=settings.action_prompt_version,
                              experiment_id=f"{settings.experiment_id}-topk", **runtime.loop_metadata)
             try:
                 runs = run_static(loop, tasks, snapshot, directory, retrieval=retrieval)
