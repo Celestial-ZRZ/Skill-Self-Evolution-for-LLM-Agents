@@ -129,6 +129,14 @@ class DependencyDirectionTests(unittest.TestCase):
             with self.subTest(module=module):
                 self.assertEqual(imported & forbidden, set())
 
+    def test_course_analysis_has_no_live_runtime_dependency(self):
+        path = SRC.parents[1] / "scripts" / "analyze_s7_course.py"
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        modules = {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
+        modules.update(alias.name for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names)
+        self.assertEqual(modules - {"__future__", "argparse", "collections", "hashlib", "json", "math",
+                                    "pathlib", "random", "statistics"}, set())
+
     def test_alfworld_is_only_a_lazy_runtime_dependency(self):
         """任何新模块都不应在导入期依赖 alfworld/ALFWorld 适配器。"""
         for module in ALL_TABLES:

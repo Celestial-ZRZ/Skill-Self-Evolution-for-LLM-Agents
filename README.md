@@ -4,7 +4,9 @@
 
 ## 项目当前阶段
 
-S7 本地修复了 L1 历史 Skill 版本的取证错误。原始会话回审定位了 Reviewer 已指出风险后仍放行的案例，也查到历史注入事实未被识别的案例。全量 413 项禁网测试通过，真实 API 请求为 0。详见 [L1 修复与回审](docs/reviews/S7-L1-RECHECK-2026-12-12.md)、[项目进度](docs/PROGRESS.md)与 [S7 运行说明](docs/S7_RUN_REPRODUCIBILITY.md)。
+[S7 课程报告：质量门控的六类任务配对分析](docs/reviews/S7-COURSE-GATE-ANALYSIS-2026-12-19.md)已归档。仅 L0 与加门控的动态组首评均为 37/60；报告分开考察成功率、失败早停、成功路径效率和学习成本，并附四条 ALFWorld 离线回放。S7 仍待项目审查，详见[项目进度](docs/PROGRESS.md)。
+
+此前 S7 本地修复了 L1 历史 Skill 版本的取证错误。原始会话回审定位了 Reviewer 已指出风险后仍放行的案例，也查到历史注入事实未被识别的案例。全量 413 项禁网测试通过，真实 API 请求为 0。详见 [L1 修复与回审](docs/reviews/S7-L1-RECHECK-2026-12-12.md)、[项目进度](docs/PROGRESS.md)与 [S7 运行说明](docs/S7_RUN_REPRODUCIBILITY.md)。
 
 S4 无 Skill Agent Loop 与执行日志已验收并合并 main，TASK 002 为 Done。33 项离线测试通过，DeepSeek 在一个训练关卡上完成了真实多步执行。阶段记录见 [TASK 002](docs/TASKS/002-S4-AGENT-LOOP.md)。
 
