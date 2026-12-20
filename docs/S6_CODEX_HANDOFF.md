@@ -1,6 +1,6 @@
-# S6 Codex 交接与开工检查清单（仅文档）
+# S6 Codex 交接与复现检查清单
 
-> **TASK 004 进入 In Review（PR #3，Reviewer 赵睿哲）；T6.0 G1 于 2026-11-18 通过，T6.1–T6.7 已完成，T6.8 离线验收材料完成，Golden Cases 人工审查已于 2026-11-25 通过。** 主负责人仍为李子坤。实施分支 `feat/s6-skill-evolution` 从 `main@39d93ae` 建立；T6.0 审计见 [T6.0 记录](reviews/S6-T6.0-CONTRACT-AUDIT-2026-11-16.md)，G1 结论见 [G1 清单](reviews/S6-T6.0-G1-CHECKLIST-2026-11-18.md)。S6 离线交付以 0 次真实 API 为基线；2026-11-23 可选门控校准试点已另行执行 12 次请求（G07 按 A 处理），后续真实调用仍需单独授权，不沿用 S4 许可。唯一正式任务是 [`TASKS/004-S6-SKILL-EVOLUTION.md`](TASKS/004-S6-SKILL-EVOLUTION.md)，准入依据见 [发布记录](reviews/S6-DOCS-PUBLISH-2026-11-16.md)。
+> **TASK 004 / T6.8 已为 Done（2026-11-30），PR #3 已合并 main（`2d167ea`）。** 主负责人李子坤。最终实施提交 `e023e7d` 经独立审查 Approve，310 项离线测试通过；实施分支及旧文档发布分支已清理。交接依据见 [TASK 004](TASKS/004-S6-SKILL-EVOLUTION.md) 和 [收尾记录](reviews/S6-MERGE-CLOSEOUT-2026-11-30.md)。下文 S6 开工边界与迭代顺序保留作历史和复现参考，不作为 S7 开工授权。
 
 ## 阅读次序
 
@@ -8,7 +8,7 @@
 2. `docs/HANDOFF-S5.md`、`docs/modules/README.md` 与七份 S5 模块公开面文档：仅作已实现基础设施的接口依据。
 3. `docs/S6_IMPLEMENTATION_SPEC.md`：**新版 S6 研究与工程机制唯一详细基线**。
 4. [`S6_REVIEWER_CALIBRATION.md`](S6_REVIEWER_CALIBRATION.md)：Generator/Reviewer 角色隔离及真实校准授权边界。
-5. `docs/DECISIONS.md` D018–D020：新版方案、Reviewer 校准与本次 Ready 批准记录。
+5. `docs/DECISIONS.md` D018–D020、D029–D030、D033：机制基线、审查修复接口、全局预算与合并收尾。
 6. `docs/TASKS/004-S6-SKILL-EVOLUTION.md`：T6.0–T6.8 子任务、验收、状态与提交记录。
 
 ## 给 Codex 的实施边界
@@ -34,7 +34,7 @@
 | 5 | T6.6–T6.7 编排/恢复 | 连续任务、12 次硬预算、分类熔断、检查点 |
 | 6 | T6.8 离线验收 | Golden Cases 的离线流程断言、校准模板、故障注入、完整闭环、真实 API 0 |
 
-迭代 0–5 已于 2026-11-18 提交实现；迭代 6 的 Golden Cases 人工确认与 PR 创建已于 2026-11-25 完成。2026-11-30 对 PR #3 独立审查并修复恢复、证据和预算边界，详见 [审查记录](reviews/S6-PR3-REVIEW-2026-11-30.md)；TASK 仍为 In Review，未合并、未标记 Done。
+迭代 0–6 均已完成阶段交付；人工 Golden Cases 于 2026-11-25 确认，独立审查修复与 PR #3 合并于 2026-11-30 完成，TASK 004 为 Done。合并前历史过程见 [审查记录](reviews/S6-PR3-REVIEW-2026-11-30.md)，当前版本及分支清理见 [收尾记录](reviews/S6-MERGE-CLOSEOUT-2026-11-30.md)。
 
 接手时同时阅读 [D029/D030](DECISIONS.md#d029pr-3-恢复与证据链兼容修复2026-11-30) 与 [会话预算接口](modules/api_budget.md)。已有离线调用保持兼容；提供历史索引的手工 `ProposalContext` 调用必须同时提供所选 Experience/TaskRun 正文。真实入口需要单独授权并配置 `global_api_budget`，不得仅打开 `allow_paid_api`。
 
