@@ -1,0 +1,19 @@
+{
+  "source_commit": "b69b696d37371a6ddabaad74184735c98611dfb0",
+  "smoke_config_sha256": "1c09b8d3ceb448774b69fd39a5453e99538a04c546a4ee5d3d7764676196726e",
+  "pools": {
+    "data/s7/pool-test-12.json": "001a183a7b1ff5dbe8ae672fedcada74cef577cf8718754b786ccd3589139d18",
+    "data/s7/pool-test-48.json": "4ff789e1bd5c52dd40e9cbd7cb45f1851f913b1a1b988a2d582a59b63f17f790",
+    "data/s7/pool-test-completion-paired-20.json": "e7700c6973408dd22ae344b4663ddbcf9c93e4d5064a49dbae78bb3369c82c46",
+    "data/s7/pool-test-course-60.json": "c47b12fbecaca5f9ee4bc523701bec87b1f91260778908ddb34fb92ac61ed6de",
+    "data/s7/pool-test-l1-paired-12.json": "9f17ef6dc39ab5f6dcaf73192d8c3b4691506ff0e02684fd641872e0da398b9b",
+    "data/s7/pool-test-tiny.json": "886175f9c27d7ca86e60936ea34d6c122b25fd2a04bfb43f43e58d7ede7a3057",
+    "data/s7/pool-test.json": "32e0c10abfcb881ade9116ace9fbc2a18525453edd65b9208e8620482f85d573",
+    "data/s7/pool-train-12.json": "1e2cef6504bfdea62098f0637e04883e28e9525f686d04a3920555f042bb81df",
+    "data/s7/pool-train-36.json": "2e28308fc3b39fef479bc17937e429a9d1688927c64e5fce87fc6dc0d1b1ae7d",
+    "data/s7/pool-train-completion-paired-16.json": "116eb370cb6c427451b01355054141272cf9c991237ab46f9e6c1beecab9f014",
+    "data/s7/pool-train-course-48.json": "84495538406994c015146349c19aa279496e8372ad60b248b688cb2c22cc24b3",
+    "data/s7/pool-train-tiny.json": "ec04ca9658e35e740fc358b5f062e68c90166864b18de71f60c822a697d85034",
+    "data/s7/pool-train.json": "75d1988f44d2bef06599ed9854306caeee0a1973021bdfc9c85afa645338bfd0"
+  }
+}

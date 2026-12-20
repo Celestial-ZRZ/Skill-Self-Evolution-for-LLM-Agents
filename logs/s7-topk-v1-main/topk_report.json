@@ -1,0 +1,339 @@
+{
+  "main_dir": "logs/s7-topk-v1-main",
+  "groups": {
+    "A": {
+      "n": 60,
+      "success": 24,
+      "success_rate": 0.4,
+      "termination": {
+        "success": 24,
+        "invalid_action": 12,
+        "step_limit": 24
+      },
+      "technical_failures": 0,
+      "avg_steps": 13.1,
+      "avg_injected": 0,
+      "avg_skill_chars": null,
+      "median_skill_chars": null,
+      "avg_first_step_input_tokens": 630.3333333333334,
+      "median_first_step_input_tokens": 589.5,
+      "avg_cum_input_tokens": 11191.9,
+      "avg_cum_tokens": 11319.05,
+      "median_cum_tokens": 9925.5,
+      "by_task_type": {
+        "look_at_obj_in_light": {
+          "n": 10,
+          "success": 3,
+          "rate": 0.3
+        },
+        "pick_and_place_simple": {
+          "n": 10,
+          "success": 6,
+          "rate": 0.6
+        },
+        "pick_clean_then_place_in_recep": {
+          "n": 10,
+          "success": 6,
+          "rate": 0.6
+        },
+        "pick_cool_then_place_in_recep": {
+          "n": 10,
+          "success": 3,
+          "rate": 0.3
+        },
+        "pick_heat_then_place_in_recep": {
+          "n": 10,
+          "success": 3,
+          "rate": 0.3
+        },
+        "pick_two_obj_and_place": {
+          "n": 10,
+          "success": 3,
+          "rate": 0.3
+        }
+      }
+    },
+    "B": {
+      "n": 60,
+      "success": 33,
+      "success_rate": 0.55,
+      "termination": {
+        "success": 33,
+        "step_limit": 23,
+        "invalid_action": 4
+      },
+      "technical_failures": 0,
+      "avg_steps": 12.816666666666666,
+      "avg_injected": 3,
+      "avg_skill_chars": 1626.3333333333333,
+      "median_skill_chars": 1633.0,
+      "avg_first_step_input_tokens": 982,
+      "median_first_step_input_tokens": 939.0,
+      "avg_cum_input_tokens": 15359.35,
+      "avg_cum_tokens": 15484.916666666666,
+      "median_cum_tokens": 12013.0,
+      "by_task_type": {
+        "look_at_obj_in_light": {
+          "n": 10,
+          "success": 5,
+          "rate": 0.5
+        },
+        "pick_and_place_simple": {
+          "n": 10,
+          "success": 7,
+          "rate": 0.7
+        },
+        "pick_clean_then_place_in_recep": {
+          "n": 10,
+          "success": 8,
+          "rate": 0.8
+        },
+        "pick_cool_then_place_in_recep": {
+          "n": 10,
+          "success": 5,
+          "rate": 0.5
+        },
+        "pick_heat_then_place_in_recep": {
+          "n": 10,
+          "success": 3,
+          "rate": 0.3
+        },
+        "pick_two_obj_and_place": {
+          "n": 10,
+          "success": 5,
+          "rate": 0.5
+        }
+      }
+    },
+    "C-K1": {
+      "n": 60,
+      "success": 32,
+      "success_rate": 0.5333333333333333,
+      "termination": {
+        "success": 32,
+        "invalid_action": 10,
+        "step_limit": 18
+      },
+      "technical_failures": 0,
+      "avg_steps": 12.4,
+      "avg_injected": 1,
+      "avg_skill_chars": 2393.866666666667,
+      "median_skill_chars": 2126.0,
+      "avg_first_step_input_tokens": 1137.6,
+      "median_first_step_input_tokens": 1106.5,
+      "avg_cum_input_tokens": 16790.716666666667,
+      "avg_cum_tokens": 16913.45,
+      "median_cum_tokens": 12889.5,
+      "by_task_type": {
+        "look_at_obj_in_light": {
+          "n": 10,
+          "success": 5,
+          "rate": 0.5
+        },
+        "pick_and_place_simple": {
+          "n": 10,
+          "success": 6,
+          "rate": 0.6
+        },
+        "pick_clean_then_place_in_recep": {
+          "n": 10,
+          "success": 6,
+          "rate": 0.6
+        },
+        "pick_cool_then_place_in_recep": {
+          "n": 10,
+          "success": 6,
+          "rate": 0.6
+        },
+        "pick_heat_then_place_in_recep": {
+          "n": 10,
+          "success": 3,
+          "rate": 0.3
+        },
+        "pick_two_obj_and_place": {
+          "n": 10,
+          "success": 6,
+          "rate": 0.6
+        }
+      }
+    },
+    "C-K3": {
+      "n": 60,
+      "success": 41,
+      "success_rate": 0.6833333333333333,
+      "termination": {
+        "success": 41,
+        "invalid_action": 5,
+        "step_limit": 14
+      },
+      "technical_failures": 0,
+      "avg_steps": 11.133333333333333,
+      "avg_injected": 3,
+      "avg_skill_chars": 9720.5,
+      "median_skill_chars": 10147.0,
+      "avg_first_step_input_tokens": 2539,
+      "median_first_step_input_tokens": 2576.0,
+      "avg_cum_input_tokens": 30349.05,
+      "avg_cum_tokens": 30461.85,
+      "median_cum_tokens": 23990.5,
+      "by_task_type": {
+        "look_at_obj_in_light": {
+          "n": 10,
+          "success": 5,
+          "rate": 0.5
+        },
+        "pick_and_place_simple": {
+          "n": 10,
+          "success": 8,
+          "rate": 0.8
+        },
+        "pick_clean_then_place_in_recep": {
+          "n": 10,
+          "success": 9,
+          "rate": 0.9
+        },
+        "pick_cool_then_place_in_recep": {
+          "n": 10,
+          "success": 6,
+          "rate": 0.6
+        },
+        "pick_heat_then_place_in_recep": {
+          "n": 10,
+          "success": 7,
+          "rate": 0.7
+        },
+        "pick_two_obj_and_place": {
+          "n": 10,
+          "success": 6,
+          "rate": 0.6
+        }
+      }
+    },
+    "C-K5": {
+      "n": 60,
+      "success": 38,
+      "success_rate": 0.6333333333333333,
+      "termination": {
+        "success": 38,
+        "invalid_action": 8,
+        "step_limit": 14
+      },
+      "technical_failures": 0,
+      "avg_steps": 11.083333333333334,
+      "avg_injected": 3.6666666666666665,
+      "avg_skill_chars": 10025.833333333334,
+      "median_skill_chars": 10605.0,
+      "avg_first_step_input_tokens": 2605.6666666666665,
+      "median_first_step_input_tokens": 2676.0,
+      "avg_cum_input_tokens": 30824.333333333332,
+      "avg_cum_tokens": 30936.133333333335,
+      "median_cum_tokens": 25875.5,
+      "by_task_type": {
+        "look_at_obj_in_light": {
+          "n": 10,
+          "success": 5,
+          "rate": 0.5
+        },
+        "pick_and_place_simple": {
+          "n": 10,
+          "success": 8,
+          "rate": 0.8
+        },
+        "pick_clean_then_place_in_recep": {
+          "n": 10,
+          "success": 7,
+          "rate": 0.7
+        },
+        "pick_cool_then_place_in_recep": {
+          "n": 10,
+          "success": 7,
+          "rate": 0.7
+        },
+        "pick_heat_then_place_in_recep": {
+          "n": 10,
+          "success": 5,
+          "rate": 0.5
+        },
+        "pick_two_obj_and_place": {
+          "n": 10,
+          "success": 6,
+          "rate": 0.6
+        }
+      }
+    }
+  },
+  "paired": {
+    "C-K1_vs_C-K5": {
+      "common": 60,
+      "both_success": 32,
+      "only_a": 0,
+      "only_b": 6,
+      "both_fail": 22,
+      "discordant": 6,
+      "mcnemar_exact_p": 0.03125
+    },
+    "C-K1_vs_C-K3": {
+      "common": 60,
+      "both_success": 31,
+      "only_a": 1,
+      "only_b": 10,
+      "both_fail": 18,
+      "discordant": 11,
+      "mcnemar_exact_p": 0.01171875
+    },
+    "C-K3_vs_C-K5": {
+      "common": 60,
+      "both_success": 37,
+      "only_a": 4,
+      "only_b": 1,
+      "both_fail": 18,
+      "discordant": 5,
+      "mcnemar_exact_p": 0.375
+    },
+    "A_vs_C-K1": {
+      "common": 60,
+      "both_success": 21,
+      "only_a": 3,
+      "only_b": 11,
+      "both_fail": 25,
+      "discordant": 14,
+      "mcnemar_exact_p": 0.057373046875
+    },
+    "A_vs_C-K5": {
+      "common": 60,
+      "both_success": 23,
+      "only_a": 1,
+      "only_b": 15,
+      "both_fail": 21,
+      "discordant": 16,
+      "mcnemar_exact_p": 0.000518798828125
+    },
+    "A_vs_B": {
+      "common": 60,
+      "both_success": 21,
+      "only_a": 3,
+      "only_b": 12,
+      "both_fail": 24,
+      "discordant": 15,
+      "mcnemar_exact_p": 0.03515625
+    },
+    "B_vs_C-K1": {
+      "common": 60,
+      "both_success": 25,
+      "only_a": 8,
+      "only_b": 7,
+      "both_fail": 20,
+      "discordant": 15,
+      "mcnemar_exact_p": 1.0
+    },
+    "B_vs_C-K5": {
+      "common": 60,
+      "both_success": 30,
+      "only_a": 3,
+      "only_b": 8,
+      "both_fail": 19,
+      "discordant": 11,
+      "mcnemar_exact_p": 0.2265625
+    }
+  }
+}

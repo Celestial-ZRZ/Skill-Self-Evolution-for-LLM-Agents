@@ -1,0 +1,150 @@
+{
+  "code_revision": "8931400a6e666bb679ac366487f9bd6df1fb0666",
+  "environment_version": "python=3.11.18;alfworld=0.4.2;textworld=1.7.0",
+  "experiment_id": "s7-topk-v1-pilot",
+  "gate_mode": "naive",
+  "groups": {
+    "C1": {
+      "evaluation_digest": "55395fc7271e108fb2f955754b695f1fcce318fc17b80ae621dff85d7240c06e",
+      "final_snapshot": {
+        "operations": [
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE"
+        ],
+        "skill_count": 5,
+        "snapshot_id": "s6-cc3bd4920d0c642d640e2b68ce2deff563827c75d2ef19923cf650025bcceb16",
+        "updates": [
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UNCHANGED",
+          "UNCHANGED",
+          "UNCHANGED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "REJECTED",
+          "UPDATED",
+          "UNCHANGED",
+          "UPDATED",
+          "UPDATED",
+          "UNCHANGED",
+          "UNCHANGED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UNCHANGED",
+          "UPDATED",
+          "UNCHANGED",
+          "UNCHANGED",
+          "REJECTED",
+          "UPDATED",
+          "UPDATED",
+          "UNCHANGED",
+          "UPDATED",
+          "UNCHANGED",
+          "REJECTED",
+          "UPDATED",
+          "UNCHANGED",
+          "UNCHANGED",
+          "UNCHANGED",
+          "UPDATED",
+          "UPDATED",
+          "UNCHANGED",
+          "UPDATED",
+          "REJECTED",
+          "UPDATED",
+          "UNCHANGED"
+        ]
+      },
+      "run_digests": {
+        "061bcb29-6458-4b57-8ecb-b19db504ab5a": "e2fa4c3800b8682721b3792740fb02c19ce44b6af6f97827c895c441d3b3b94b",
+        "08b3c009-00d8-4b14-9730-3a6667aefbdc": "bf60b1baedbcf5b22320c0166caa4df5ef0798be356a76eadd17d50514e6fc43",
+        "3b80b022-4bd7-4793-ba8e-803d54bfb1b1": "b5a33903506c92e0f896ea7732d150d00e8c13e305c45c3cc9f56905c9aa2cad",
+        "43ac7b3d-91d8-4553-803f-03a8e32fe719": "720c83821a5ef9380428fe3d26d99c3941e5b671bff7d553215bee1141a9e0cd",
+        "46ac90f8-f422-4844-b8b8-f0c084e04069": "f92995a1811a1a2d14bdde4038b80cc413f2f4d511b965a2cb9422805a3b7bf9",
+        "519a6221-2d90-4f2d-af73-7f0c7ef810ca": "836515e92b4e2cb4b86653071cdfbbffc44d6c09e05095f812ed2e0ec3e50c1b",
+        "896e6c5e-3532-459f-bb5d-ffb5b00af8a9": "a013757d93633fcc484ef67accb8044341caba61bc08aa74323108bab6dea9ab",
+        "8a1aff25-8576-4665-833d-52d4c0234840": "673271af9a03440fc7540c7f269ad7ec7043e725e23712d4b41f493ba3480fbd",
+        "98c6830e-fa60-4896-843c-c3158626a043": "910b7576a9f8c0fa016de7c0d09709502e78f03d76ef97bb4b4cb6535667c981",
+        "b398183a-e77c-4920-bb3e-de360c9f9343": "d779a9e717a1e35a677c47131696adefd98a1a90cb49c6ee0e3974093813d34a",
+        "d4a97ab3-87c6-4271-9723-6793209433eb": "69e3794c3f9cf17f44f5caf5f03192957008b6ed58ca054b8713d77ffe0370cc",
+        "f8d0d171-77b6-4773-aa1a-6421690caafe": "bcfe8cc2f2e996637c3dc1a251c395ad448665bd33d745bc8a0d84ccdee77333"
+      },
+      "run_ids": [
+        "08b3c009-00d8-4b14-9730-3a6667aefbdc",
+        "43ac7b3d-91d8-4553-803f-03a8e32fe719",
+        "896e6c5e-3532-459f-bb5d-ffb5b00af8a9",
+        "061bcb29-6458-4b57-8ecb-b19db504ab5a",
+        "b398183a-e77c-4920-bb3e-de360c9f9343",
+        "d4a97ab3-87c6-4271-9723-6793209433eb",
+        "8a1aff25-8576-4665-833d-52d4c0234840",
+        "46ac90f8-f422-4844-b8b8-f0c084e04069",
+        "98c6830e-fa60-4896-843c-c3158626a043",
+        "3b80b022-4bd7-4793-ba8e-803d54bfb1b1",
+        "519a6221-2d90-4f2d-af73-7f0c7ef810ca",
+        "f8d0d171-77b6-4773-aa1a-6421690caafe"
+      ],
+      "summary": {
+        "avg_steps": 12.25,
+        "by_task_type": {
+          "look_at_obj_in_light": {
+            "n": 2,
+            "rate": 0.5,
+            "success": 1
+          },
+          "pick_and_place_simple": {
+            "n": 2,
+            "rate": 1.0,
+            "success": 2
+          },
+          "pick_clean_then_place_in_recep": {
+            "n": 2,
+            "rate": 0.5,
+            "success": 1
+          },
+          "pick_cool_then_place_in_recep": {
+            "n": 2,
+            "rate": 0.5,
+            "success": 1
+          },
+          "pick_heat_then_place_in_recep": {
+            "n": 2,
+            "rate": 0.0,
+            "success": 0
+          },
+          "pick_two_obj_and_place": {
+            "n": 2,
+            "rate": 1.0,
+            "success": 2
+          }
+        },
+        "input_tokens": 414607,
+        "n": 12,
+        "output_tokens": 1429,
+        "success": 7,
+        "success_rate": 0.5833333333333334
+      }
+    }
+  },
+  "identity_digest": "b60432d2237751b2146756fcaa16bb8255816249da110e6afc4b92a50687745f"
+}

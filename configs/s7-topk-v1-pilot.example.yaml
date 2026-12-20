@@ -1,0 +1,90 @@
+# Top-k 研究（无质量门控）验证阶段：学习 48 关，再在 12 关独立验证集上冻结评估。
+# 示例默认禁止付费调用；真实运行使用本地忽略的配置副本并另行授权。
+experiment_id: s7-topk-v1-pilot
+environment_config: configs/alfworld-pool.yaml
+train_pool: data/s7/pool-train-course-48.json
+test_pool: data/s7/pool-topk-v1-validation-12.json
+seed_snapshot_dir: skills/seed-v1
+output_dir: logs/s7-topk-v1-pilot
+session_root: data/s7-topk-v1/pilot-sessions
+snapshot_root: data/s7-topk-v1/pilot-snapshots
+seed: 7
+max_steps: 20
+library_mode: seed
+allow_paid_api: false
+gate_mode: naive
+l2_pass_threshold: 3
+blocking_dimensions: []
+forbid_instance_commands: false
+action_model:
+  provider: deepseek
+  model_id: deepseek-flash
+  parameters:
+    thinking: disabled
+    temperature: 0
+    max_tokens: 128
+    timeout_seconds: 30
+generator_model:
+  provider: deepseek
+  model_id: deepseek-flash
+  parameters:
+    thinking: disabled
+    temperature: 0
+    max_tokens: 4096
+    timeout_seconds: 60
+# Naive 分支不调用 Reviewer；使用 Mock 以免误发额外 API 请求。
+reviewer_model:
+  provider: mock_reviewer
+action_prompt_version: s4-actions-json-v1
+generator_prompt_version: s6-proposal-json-v9
+reviewer_prompt_version: s6-review-v4-consistent-evidence
+retrieval:
+  top_k: 3
+  min_score: 0.0
+  name_weight: 2.0
+  keyword_weight: 1.5
+  condition_weight: 1.5
+  description_weight: 1.0
+  task_type_bonus: 3.0
+  fallback_text: "No skill matched this task. Plan from the current observation."
+history:
+  limit: 5
+  skill_overlap_weight: 3.0
+  task_type_weight: 2.0
+  text_overlap_weight: 1.0
+  min_score: 0.0
+budget:
+  max_llm_request_attempts_per_task: 12
+  technical_retries: 2
+  format_repairs: 1
+  quality_revisions: 0
+  conflict_regenerations: 1
+  max_consecutive_update_errors: 3
+  max_consecutive_run_errors: 2
+# 验证阶段独立预留账本，峰时无缓存美元价；实际扣款以供应商账单为准。
+global_api_budget:
+  max_requests: 1500
+  max_tokens: 180000000
+  max_cost: "70.00"
+  currency: USD
+  action:
+    provider: deepseek
+    model_id: deepseek-flash
+    input_token_reservation: 50000
+    output_token_reservation: 128
+    input_price_per_million: "0.30"
+    output_price_per_million: "1.20"
+  generator:
+    provider: deepseek
+    model_id: deepseek-flash
+    input_token_reservation: 600000
+    output_token_reservation: 4096
+    input_price_per_million: "0.30"
+    output_price_per_million: "1.20"
+  reviewer:
+    provider: deepseek
+    model_id: deepseek-flash
+    input_token_reservation: 600000
+    output_token_reservation: 4096
+    input_price_per_million: "0.30"
+    output_price_per_million: "1.20"

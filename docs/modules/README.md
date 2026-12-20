@@ -1,6 +1,6 @@
-# 模块公开面索引（S5/S6）
+# 模块公开面索引（S5–S7）
 
-> 本目录是 S5/S6 新增模块的**接口契约**，只写"对外承诺"，不写实现思路。
+> 本目录是 S5–S7 模块与分析工具的**接口契约**，只写"对外承诺"，不写实现思路。
 > 每个模块必须：在源码中声明 `__all__`；在本目录有同名文档；文档的接口表与 `__all__` 双向一致。
 > 自动校验见 `tests/test_module_api.py`。
 
@@ -34,6 +34,7 @@ service   static_skill.py, evidence.py, evolution_loop.py 静态运行、证据�
 | `skillevo.dynamic_skill` | [dynamic_skill.md](dynamic_skill.md) | domains | 只注入 Active 的动态上下文、运行溯源与历史检索 |
 | `skillevo.evolution_loop` | [evolution_loop.md](evolution_loop.md) | service | S6 配置、Proposal 生成、格式修复/重试与共同 L0 |
 | `skillevo.api_budget` | [api_budget.md](api_budget.md) | service | S6 三角色共享持久化真实请求/Token/费用预留预算 |
+| `scripts.analyze_s7_topk` | [analyze_s7_topk.md](analyze_s7_topk.md) | offline tool | 从逐关记录与冻结快照复算 Top-k 验证门槛、五组首评及两阶段用量 |
 | `skillevo.taskpool` | [taskpool.md](taskpool.md) | core | S7 关卡→TaskSpec 与 trial_dir 的任务池数据契约 |
 
 ## 与 S4 的边界

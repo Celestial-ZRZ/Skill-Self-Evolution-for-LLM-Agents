@@ -2,6 +2,21 @@
 
 > 阶段清单记录验收结论。环境版本、复现命令与样本来源见 [环境说明](ENVIRONMENT.md)。
 
+## 2026-12-20 — S7 Top-k（无质量门控）对比完成，待项目审查
+
+- 按预注册计划 `s7-topk-v1` 在分支 `feat/s7-topk-no-gate@8931400` 执行验证与正式阶段。验证阶段：48 关学习（C1/naive，从 `seed-v1` 新开会话；UPDATED 21 全部 REVISE、UNCHANGED 16、REJECTED 4、UPDATE_ERROR 7），随后 12 关验证集门槛 **PASS**：12/12 关 K=5 实际注入条数多于 K=1（K=1 为 1 条，K=5 为 3–4 条），Skill 文本字符数比值中位数 4.94。
+- 正式阶段在 `pool-topk-v1-test-60` 60 关（官方 `train` 来源，非 `valid_unseen`，与学习/验证池房间互斥）上复用同一冻结快照 `s6-cc3bd492…`（5 条 active Skill）。首次评估：A 24/60，B 33/60，C-K1 32/60，C-K3 41/60，C-K5 38/60。K=3 最高；主比较 C-K1 vs C-K5 双侧精确 McNemar p=0.0312（6 个不一致对均由 K=5 获胜），C-K1 vs C-K3 p=0.0117，C-K3 vs C-K5 p=0.375。
+- 上下文成本：K=1 平均注入 1.00 条、首步输入 1,138 Token、每关累计 16,914 Token；K=3 为 3.00 条、2,539、30,462；K=5 为 3.67 条、2,606、30,936。同一快照上 K=5 有 20 关与 K=3 的注入相同。现有单轮证据不足以判定最优 K。
+- 两阶段共 4,672 次请求（验证 1,040、正式 3,632），0 错误、0 技术故障；已知 11,365,170 输入 / 207,982 输出 Token，按谷时无缓存估算约 12.2 元（峰时约 USD 3.65）。预检测试 4 项与全量离线回归 458 项通过，72 关 reset 通过。TASK 005 保持 Draft，未作阶段验收。[Top-k 结果与费用](reviews/S7-TOPK-V1-RESULT-2026-12-20.md) · [验证门槛](../logs/s7-topk-v1-pilot/topk/validation_gate.md)
+- PR #6 复核按选关时的 [13 份历史清单和 S3 配置](../configs/s7-topk-v1-history.json)固定输入。与并行扩样池共 4 个相同 trial，另有 6 个相同模板。详见[逐关交叉记录](reviews/S7-TOPK-V1-OVERLAP.tsv)。禁网运行 `python -m unittest tests.test_s7_topk_plan -q`，5 项通过。未重新选关或调用真实 API。
+- [复算工具](modules/analyze_s7_topk.md)从原始轨迹和快照重新计算验证门槛与五组首评。输入与输出合计预留分别为 87,587,072 和 182,064,896 Token。禁网运行 `python -m unittest tests.test_s7_topk_plan tests.test_s7_topk_analysis tests.test_module_api tests.test_boundaries -q`，21 项通过，两份 JSON 逐字段一致。
+
+### 2026-12-20 三个 PR 的本地整合复验
+
+按 #4 `0b98c4b`、#7 `a8a1347`、#6 `5465dc5` 的顺序在独立工作树模拟合入 `main@b69b696`，无文本冲突。项目 Linux 镜像断网、ALFWorld 数据目录只读，执行 `python -m unittest discover -s tests -q`，**488 项通过，0 失败、0 跳过（124.082 秒）**。同时核对 30 份变更文档的 385 处相对链接和 16 处锚点。Top-k 离线导出命令执行成功，未修改原始日志、快照或门控机制。
+
+本机有 S3 冒烟与部分历史 ALFWorld 数据，缺少 Top-k 两池 72 项和门控扩样三池 120 项对应的游戏文件。交叉检查看的是清单及归档，未逐关重跑这些关卡的 reset 或重新计算其游戏文件哈希。未发起真实模型请求。上述结果仅是合并前模拟，TASK 005 未验收。
+
 ## 当前阶段
 
 ### 2026-12-15 — S7 课程实验四组首评已完成，待项目审查

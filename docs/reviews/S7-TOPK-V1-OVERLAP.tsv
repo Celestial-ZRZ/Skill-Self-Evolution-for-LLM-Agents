@@ -1,0 +1,11 @@
+topk_pool	topk_index	expansion_pool	expansion_index	template	topk_trial	expansion_trial
+pool-topk-v1-test-60.json	10	pool-test-gate-expansion-48.json	12	look_at_obj_in_light-Pillow-None-DeskLamp-302	trial_T20190909_150941_601258	trial_T20190909_150916_682139
+pool-topk-v1-test-60.json	60	pool-test-gate-expansion-48.json	37	look_at_obj_in_light-Watch-None-DeskLamp-205	trial_T20190907_001948_509721	trial_T20190907_001948_509721
+pool-topk-v1-test-60.json	15	pool-train-gate-expansion-r1-36.json	12	pick_cool_then_place_in_recep-Lettuce-None-GarbageCan-17	trial_T20190907_114447_447854	trial_T20190907_114517_865985
+pool-topk-v1-test-60.json	21	pool-train-gate-expansion-r1-36.json	29	pick_cool_then_place_in_recep-Tomato-None-DiningTable-26	trial_T20190907_160916_014285	trial_T20190907_161020_211057
+pool-topk-v1-test-60.json	39	pool-train-gate-expansion-r1-36.json	32	pick_cool_then_place_in_recep-Mug-None-Shelf-5	trial_T20190908_151950_771768	trial_T20190908_151950_771768
+pool-topk-v1-test-60.json	59	pool-train-gate-expansion-r1-36.json	7	pick_heat_then_place_in_recep-Mug-None-CoffeeMachine-26	trial_T20190907_113522_291852	trial_T20190907_113552_080857
+pool-topk-v1-test-60.json	9	pool-train-gate-expansion-r2-36.json	8	pick_cool_then_place_in_recep-Pot-None-DiningTable-4	trial_T20190909_025405_606605	trial_T20190909_025030_569726
+pool-topk-v1-test-60.json	31	pool-train-gate-expansion-r2-36.json	4	pick_and_place_simple-ButterKnife-None-SideTable-28	trial_T20190908_133100_085069	trial_T20190908_133024_466656
+pool-topk-v1-validation-12.json	4	pool-train-gate-expansion-r2-36.json	23	look_at_obj_in_light-Laptop-None-DeskLamp-301	trial_T20190907_185632_149839	trial_T20190907_185632_149839
+pool-topk-v1-validation-12.json	12	pool-train-gate-expansion-r2-36.json	16	look_at_obj_in_light-Pillow-None-DeskLamp-303	trial_T20190907_034908_319218	trial_T20190907_034908_319218

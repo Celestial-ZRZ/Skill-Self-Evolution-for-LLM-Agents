@@ -1,0 +1,136 @@
+{
+  "code_revision": "8931400a6e666bb679ac366487f9bd6df1fb0666",
+  "environment_version": "python=3.11.18;alfworld=0.4.2;textworld=1.7.0",
+  "experiment_id": "s7-topk-v1-main-topk",
+  "runs": {
+    "k1": {
+      "avg_injected": 1.0,
+      "avg_input_tokens": 16790.716666666667,
+      "avg_steps": 12.4,
+      "by_task_type": {
+        "look_at_obj_in_light": {
+          "n": 10,
+          "rate": 0.5,
+          "success": 5
+        },
+        "pick_and_place_simple": {
+          "n": 10,
+          "rate": 0.6,
+          "success": 6
+        },
+        "pick_clean_then_place_in_recep": {
+          "n": 10,
+          "rate": 0.6,
+          "success": 6
+        },
+        "pick_cool_then_place_in_recep": {
+          "n": 10,
+          "rate": 0.6,
+          "success": 6
+        },
+        "pick_heat_then_place_in_recep": {
+          "n": 10,
+          "rate": 0.3,
+          "success": 3
+        },
+        "pick_two_obj_and_place": {
+          "n": 10,
+          "rate": 0.6,
+          "success": 6
+        }
+      },
+      "input_tokens": 1007443,
+      "n": 60,
+      "output_tokens": 7364,
+      "success": 32,
+      "success_rate": 0.5333333333333333
+    },
+    "k3": {
+      "avg_injected": 3.0,
+      "avg_input_tokens": 30349.05,
+      "avg_steps": 11.133333333333333,
+      "by_task_type": {
+        "look_at_obj_in_light": {
+          "n": 10,
+          "rate": 0.5,
+          "success": 5
+        },
+        "pick_and_place_simple": {
+          "n": 10,
+          "rate": 0.8,
+          "success": 8
+        },
+        "pick_clean_then_place_in_recep": {
+          "n": 10,
+          "rate": 0.9,
+          "success": 9
+        },
+        "pick_cool_then_place_in_recep": {
+          "n": 10,
+          "rate": 0.6,
+          "success": 6
+        },
+        "pick_heat_then_place_in_recep": {
+          "n": 10,
+          "rate": 0.7,
+          "success": 7
+        },
+        "pick_two_obj_and_place": {
+          "n": 10,
+          "rate": 0.6,
+          "success": 6
+        }
+      },
+      "input_tokens": 1820943,
+      "n": 60,
+      "output_tokens": 6768,
+      "success": 41,
+      "success_rate": 0.6833333333333333
+    },
+    "k5": {
+      "avg_injected": 3.6666666666666665,
+      "avg_input_tokens": 30824.333333333332,
+      "avg_steps": 11.083333333333334,
+      "by_task_type": {
+        "look_at_obj_in_light": {
+          "n": 10,
+          "rate": 0.5,
+          "success": 5
+        },
+        "pick_and_place_simple": {
+          "n": 10,
+          "rate": 0.8,
+          "success": 8
+        },
+        "pick_clean_then_place_in_recep": {
+          "n": 10,
+          "rate": 0.7,
+          "success": 7
+        },
+        "pick_cool_then_place_in_recep": {
+          "n": 10,
+          "rate": 0.7,
+          "success": 7
+        },
+        "pick_heat_then_place_in_recep": {
+          "n": 10,
+          "rate": 0.5,
+          "success": 5
+        },
+        "pick_two_obj_and_place": {
+          "n": 10,
+          "rate": 0.6,
+          "success": 6
+        }
+      },
+      "input_tokens": 1849460,
+      "n": 60,
+      "output_tokens": 6708,
+      "success": 38,
+      "success_rate": 0.6333333333333333
+    }
+  },
+  "skill_count": 5,
+  "snapshot": "snapshot:logs/s7-topk-v1-pilot/C1/snapshot",
+  "tasks": 60
+}
