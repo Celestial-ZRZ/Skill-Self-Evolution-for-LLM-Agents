@@ -71,4 +71,4 @@ Skill 能否帮助固定基础模型的 Agent 在后续 ALFWorld 任务中提高
 ## 9. S7 Top-k 对比的执行（无质量门控）
 
 - 2026-12-20 按[预注册计划](reviews/S7-TOPK-V1-PLAN-2026-12-19.md)完成验证（`s7-topk-v1-pilot`）与正式（`s7-topk-v1-main`）阶段。动态学习为 `gate_mode=naive`，冻结快照只读评估 A、B、C-K1/C-K3/C-K5；验证 12 关用于注入门槛，正式 60 关来自官方 `train` 的项目独立采集任务，不称 `valid_unseen`。
-- 结果：A 24/60，B 33/60，C-K1 32/60，C-K3 41/60，C-K5 38/60；主比较 C-K1 vs C-K5 双侧精确 McNemar p=0.0312，C-K3 vs C-K5 p=0.375。上下文成本随 K 上升并在 K≥3 后饱和。见 [Top-k 结果、配对比较与费用](reviews/S7-TOPK-V1-RESULT-2026-12-20.md)与[验证门槛](../logs/s7-topk-v1-pilot/topk/validation_gate.md)。本次运行授权仅覆盖此两阶段。
+- 结果：A 24/60，B 33/60，C-K1 32/60，C-K3 41/60，C-K5 38/60；主比较 C-K1 vs C-K5 双侧精确 McNemar p=0.0312，C-K3 vs C-K5 p=0.375。本轮 K=3 到 K=5 的累计 Token 均值增加约 1.6%，更大技能库下的效果待验证。见 [Top-k 结果、配对比较与费用](reviews/S7-TOPK-V1-RESULT-2026-12-20.md)与[验证门槛](../logs/s7-topk-v1-pilot/topk/validation_gate.md)。本次运行授权仅覆盖此两阶段。

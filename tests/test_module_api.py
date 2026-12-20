@@ -10,7 +10,7 @@ from pathlib import Path
 DOCS = Path(__file__).resolve().parents[1] / "docs" / "modules"
 INDEX = DOCS / "README.md"
 
-ROW = re.compile(r"^\|\s*`(?P<module>[a-z_.]+)`\s*\|\s*\[(?P<doc>[^\]]+)\]")
+ROW = re.compile(r"^\|\s*`(?P<module>[a-z0-9_.]+)`\s*\|\s*\[(?P<doc>[^\]]+)\]")
 SECTION = re.compile(r"^##\s+\d+\.\s*(职责|数据结构|接口|最小可运行示例)\s*$", re.MULTILINE)
 TABLE_ROW = re.compile(r"^\|\s*`(?P<name>[^`]+)`\s*\|", re.MULTILINE)
 
@@ -41,6 +41,7 @@ class ModuleContractTests(unittest.TestCase):
                 "skillevo.dynamic_skill",
                 "skillevo.evolution_loop",
                 "skillevo.api_budget",
+                "scripts.analyze_s7_topk",
                 "skillevo.taskpool",
             },
         )

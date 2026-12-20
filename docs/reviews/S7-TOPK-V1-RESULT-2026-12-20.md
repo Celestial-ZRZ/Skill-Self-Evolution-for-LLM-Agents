@@ -2,7 +2,7 @@
 
 2026-12-20 · `s7-topk-v1`（验证 `s7-topk-v1-pilot` + 正式 `s7-topk-v1-main`） · [预注册计划](S7-TOPK-V1-PLAN-2026-12-19.md) · [验证门槛](../../logs/s7-topk-v1-pilot/topk/validation_gate.md) · [正式统计报告](../../logs/s7-topk-v1-main/topk_report.md)
 
-**K=3 的成功率最高，成功 41/60（68.3%）。K=1 为 32/60（53.3%），主比较 K=1 vs K=5（38/60，63.3%）在 6 个不一致对上全部由 K=5 获胜（双侧精确 McNemar p = 0.0312）。K=3 与 K=5 无显著差异（p = 0.375）。** Top-k 的收益集中在 1→3 段；上下文成本随 K 单调上升，并在 K≥3 后饱和。
+**K=3 的成功率最高，成功 41/60（68.3%）。K=1 为 32/60（53.3%），主比较 K=1 vs K=5（38/60，63.3%）在 6 个不一致对上全部由 K=5 获胜（双侧精确 McNemar p = 0.0312）。K=3 与 K=5 无显著差异（p = 0.375）。** 本轮 K 从 1 增到 3 时成功数增幅最大。K 从 3 增到 5 时，首步输入和累计 Token 均只小幅增加。
 
 本轮为单轮 60 关评估，冻结快照只有 5 条 active Skill，测试池来自官方 `train` 的项目独立采集关卡，不能作为官方 `valid_unseen` 成绩。
 
@@ -71,9 +71,9 @@
 
 ## 5. 分析
 
-- **K=1 → K=3/K=5 有稳定提升。** 仅注入 1 条 Skill 时成功率 53.3%；K=3 为 68.3%（+15.0 个百分点，p=0.0117），K=5 为 63.3%（+10.0 个百分点，p=0.0312，6 个不一致对全部由 K=5 获胜）。只给一条 Skill 不足以覆盖任务所需知识。
-- **K=3 是峰值，K=3 → K=5 没有额外收益。** K=3 41/60 对 K=5 38/60（−5.0 个百分点，p=0.375，不显著）；分类型看差额集中在清洗（9/10→7/10）与加热（7/10→5/10），双物体放置持平。冻结快照只有 5 条 Skill，单任务实际可命中 3–4 条，K=5 平均只注入 3.67 条（K=3 为 3.00 条）。
-- **上下文长度随 Top-k 单调上升并在 K≥3 后饱和。** K=1 平均注入 1 条、2,394 字符、首步 1,138 Token、每关累计 16,914 Token；K=3 为 3 条、9,721 字符、2,539 Token、30,462 Token（每关累计约为 K=1 的 1.8 倍）；K=5 为 3.67 条、10,026 字符、2,606 Token、30,936 Token（相对 K=3 仅 +1.6%）。K=1 最省上下文，但成功率低 10–15 个百分点。
+- **本轮 K=3 和 K=5 的首评成功数均高于 K=1。** 仅注入 1 条 Skill 时成功率 53.3%；K=3 为 68.3%（+15.0 个百分点，p=0.0117），K=5 为 63.3%（+10.0 个百分点，p=0.0312，6 个不一致对全部由 K=5 获胜）。这些差异仅适用于本轮任务与冻结库。除预注册的 K=1 与 K=5 主比较外，其余比较均为探索性分析，未校正多重比较。
+- **K=3 的观测成功率最高，现有证据不足以确定最优 K。** K=3 41/60 对 K=5 38/60（−5.0 个百分点，p=0.375，不显著）；分类型看差额集中在清洗（9/10→7/10）与加热（7/10→5/10），双物体放置持平。冻结快照只有 5 条 Skill，单任务实际可命中 3–4 条，K=5 平均只注入 3.67 条（K=3 为 3.00 条）。
+- **本轮 K=3 到 K=5 的上下文开销增幅较小。** K=1 平均注入 1 条、2,394 字符、首步 1,138 Token、每关累计 16,914 Token；K=3 为 3 条、9,721 字符、2,539 Token、30,462 Token（每关累计约为 K=1 的 1.8 倍）；K=5 为 3.67 条、10,026 字符、2,606 Token、30,936 Token（相对 K=3 仅 +1.6%）。K=1 最省上下文，但成功率低 10–15 个百分点。
 - **与静态和无 Skill 的关系。** 动态学习快照 K=3（41/60）高于静态 seed-v1 K=3（33/60）与无 Skill（24/60）；A vs C-K5、A vs B 显著（p=0.0005、0.0352），A vs C-K1 未达 0.05（p=0.0574）。学习后的 Skill 文本明显变长（K=3 时 9,721 字符 vs seed 1,626 字符），相同 K 下动态快照的上下文成本约为静态种子的 2 倍。
 - **验证集与正式集对比。** 验证 12 关在 K=1/3/5 下逐关成败完全一致（均 7/12），而正式 60 关出现显著差异，说明 12 关只适合检查注入与运行性，不足以判断成功率。
 
@@ -81,18 +81,40 @@
 
 | 阶段 | 请求 | 错误 | 实际输入 / 输出 Token | 实际费用估算 | 预留费用 / 上限 |
 |---|---:|---:|---:|---:|---:|
-| 验证 `s7-topk-v1-pilot` | 1,040（action 976、generator 64） | 0 | 5,094,249 / 171,979 | USD 1.73（约 ¥5.78 谷时价） | $26.62 / $70；87.2M / 180M 预留 Token |
-| 正式 `s7-topk-v1-main` | 3,632（全部为 action） | 0 | 6,270,921 / 36,003 | USD 1.92（约 ¥6.41 谷时价） | $55.04 / $120；181.6M / 350M 预留 Token |
+| 验证 `s7-topk-v1-pilot` | 1,040（action 976、generator 64） | 0 | 5,094,249 / 171,979 | USD 1.73（约 ¥5.78 谷时价） | $26.62 / $70；87,587,072 / 180,000,000 预留 Token |
+| 正式 `s7-topk-v1-main` | 3,632（全部为 action） | 0 | 6,270,921 / 36,003 | USD 1.92（约 ¥6.41 谷时价） | $55.04 / $120；182,064,896 / 350,000,000 预留 Token |
 | **合计** | **4,672** | **0** | **11,365,170 / 207,982** | **USD 3.65（约 ¥12.2）** | — |
 
 - 正式阶段用时 69.2 分钟；无预算暂停、无未知用量记录。验证阶段使用独立预留账本，正式阶段复用验证冻结快照且不重新学习（因此正式阶段无生成/评审请求）。
 - 预留费用按峰时无缓存价（输入 $0.30/M、输出 $1.20/M）计；实际费用估算按峰时 USD 价与谷时无缓存价（输入 ¥1/M、输出 ¥4/M）分别给出，实际扣款以供应商账单为准。
 
+预留 Token 按账本逐次合计输入与输出上界。验证阶段为 87,200,000 + 387,072，正式阶段为 181,600,000 + 464,896。此前表格漏计输出预留，此更正不改变实际用量与费用估算。
+
 ## 7. 复现与核验
 
-- 冻结代码 `8931400a6e666bb679ac366487f9bd6df1fb0666`。运行入口沿用 `scripts/run_s7_experiment.py` 与 `scripts/run_s7_topk.py`：
-  - 验证：`run_s7_experiment.py --groups C1 --config <本地 pilot 配置> --code-revision 8931400… --allow-paid-api`，随后 `run_s7_topk.py --from-session data/s7-topk-v1/pilot-sessions/s7-c1 --ks 1,5 --out logs/s7-topk-v1-pilot/topk --code-revision 8931400… --allow-paid-api`；
-  - 正式：`run_s7_experiment.py --groups A,B --config <本地 main 配置> --code-revision 8931400… --allow-paid-api`，随后 `run_s7_topk.py --snapshot logs/s7-topk-v1-pilot/C1/snapshot --ks 1,3,5 --out logs/s7-topk-v1-main/topk --code-revision 8931400… --allow-paid-api`。
+**离线复算。** 在当前版本的仓库根目录使用已有镜像，以下命令不发起真实模型请求。输出目录须为新路径。复算工具检查 36 条验证评估与 300 条正式评估轨迹，按任务配对，读取两阶段完整用量账本，并生成两份 Markdown 和三份 JSON。详见[分析接口](../modules/analyze_s7_topk.md)。
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.offline.yml run --rm --pull never -T app python scripts/analyze_s7_topk.py --out artifacts/topk-audit
+```
+
+**原付费运行的命令记录。** 仅供核查。实际重复须另获授权，在冻结提交 `8931400a6e666bb679ac366487f9bd6df1fb0666` 的独立、无旧输出的容器工作区运行。下列变量指向两份已获授权的本地配置副本，示例 YAML 默认关闭付费。保留四条命令各自的配置和代码版本，先验证再决定是否进行正式运行。
+
+```sh
+REV=8931400a6e666bb679ac366487f9bd6df1fb0666
+PILOT=artifacts/s7-topk-v1-pilot.yaml
+MAIN=artifacts/s7-topk-v1-main.yaml
+python scripts/run_s7_experiment.py --groups C1 --config "$PILOT" --code-revision "$REV" --allow-paid-api
+python scripts/run_s7_topk.py --config "$PILOT" --from-session data/s7-topk-v1/pilot-sessions/s7-c1 --ks 1,5 --out logs/s7-topk-v1-pilot/topk --code-revision "$REV" --allow-paid-api
+```
+
+只有在独立核对验证门槛为 PASS 后，才进入本轮正式阶段。
+
+```sh
+python scripts/run_s7_experiment.py --groups A,B --config "$MAIN" --code-revision "$REV" --allow-paid-api
+python scripts/run_s7_topk.py --config "$MAIN" --snapshot logs/s7-topk-v1-pilot/C1/snapshot --ks 1,3,5 --out logs/s7-topk-v1-main/topk --code-revision "$REV" --allow-paid-api
+```
+
 - 离线核验：预检测试 `tests/test_s7_topk_plan.py` 4 项通过；全量离线回归 458 项通过；两个清单 SHA-256 校验通过；验证 12 关与正式 60 关逐关 ALFWorld reset 全部通过（72/72）；付费授权闸门在配置未授权时拒绝执行。
 - 逐关原始轨迹与汇总见 `logs/s7-topk-v1-pilot/`（含 `C1/snapshot`、`topk/k1`、`topk/k5`、`topk/validation_gate.md`）与 `logs/s7-topk-v1-main/`（`A/`、`B/`、`topk/k1`、`topk/k3`、`topk/k5`、`topk_report.md` 与 `topk_report.json`）；两阶段预留/用量账本分别在各自 `_runtime/s7-budget/`。验证阶段学习会话证据（`session.json`、`outcomes.jsonl`、`updates.jsonl`、`stages.jsonl`、各快照的 `manifest.json`/`skills.jsonl`/`s6_meta.json` 等）归档在 `data/s7-topk-v1/pilot-sessions/s7-c1/`。
 
@@ -100,6 +122,6 @@
 
 - 无预注册偏离：验证门槛先于正式阶段记录，正式阶段未重新学习、未换关卡、未修改计划固定条件。
 - 单轮、每关 1 条轨迹、60 关测试池（全部来自官方 `train` 且与学习/验证池房间互斥），结果不称官方 `valid_unseen`；未做重复试验与方差估计。
-- 冻结快照只有 5 条 active Skill，K=5 平均只注入 3.67 条，K=5 的“上限效应”限制了曲线右端；更大 Skill 库下 K=5 的表现可能不同。
+- 冻结快照只有 5 条 active Skill。K=5 有 40 关实际注入 4 条，其余 20 关与 K=3 的注入顺序和内容完全相同。单个快照和单轮测试不足以判断可重复性，更大的 Skill 库下可能得到不同结果。
 - 验证阶段学习中有 7 个任务出现提案生成失败（两次尝试），保留原终局；评估阶段无技术故障、无补跑。
 - 本轮运行授权仅覆盖验证与正式两阶段（`s7-topk-v1-pilot`、`s7-topk-v1-main`），不构成其他实验或后续重复运行的授权。
