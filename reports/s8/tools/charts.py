@@ -290,7 +290,7 @@ def review():
         p.t(x, 747, share, 52, color, True)
         p.t(x+247, 754, title, 27, TEXT, True, limit=295)
         p.t(x, 831, detail, 26, MUTED, limit=540)
-    p.finish("review", "五维评审达标还要通过事实核验。学习第 23 关两稿五维全通过，最终仍被 L1 拦下。",
+    p.finish("review", "27 份首稿都达到 3/5。第 15、23 关因完成动作缺乏获胜证据退修，第 39 关因 L1 发现反馈矛盾退修。",
              "来源   s7-course-r1 / C2 / stages.jsonl   /   采用 3/5 阈值，无单项必过   /   决策由程序综合 L1 与 L2 作出")
 
 def failures():

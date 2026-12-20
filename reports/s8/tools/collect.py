@@ -107,7 +107,10 @@ def gates(name):
     second = Counter(g["decision"] for g in scored if g["revision_attempt"])
     accepted = [g["l2"] for g in scored if g["decision"] == "ACCEPT" and g["l2"]]
     flags = [[g[f"d{i}"]["status"] != "PASS" for i in range(1, 6)] for g in accepted]
+    first_l2 = [g["l2"] for g in scored if not g["revision_attempt"] and g["l2"]]
+    histogram = Counter(sum(r[f"d{i}"]["status"] == "PASS" for i in range(1, 6)) for r in first_l2)
     return dict(first=dict(first), second=dict(second), approved_l2=len(flags),
+                first_l2_pass_counts={str(i): histogram[i] for i in range(6)},
                 any_nonpass=sum(map(any, flags)), nonpass_by_dim=[sum(v) for v in zip(*flags)])
 
 

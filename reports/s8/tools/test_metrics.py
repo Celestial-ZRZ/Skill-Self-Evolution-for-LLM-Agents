@@ -4,7 +4,7 @@ import unittest
 from collections import Counter
 from statistics import median
 
-from collect import COURSE, EXPANSIONS, REPORT, TOPK, collect, pair, read, ROOT
+from collect import COURSE, EXPANSIONS, REPORT, TOPK, collect, pair, read, rows, ROOT
 
 
 class TestFigures(unittest.TestCase):
@@ -43,6 +43,25 @@ class TestFigures(unittest.TestCase):
         three, five = ids("C-K3"), ids("C-K5")
         self.assertEqual(Counter(map(len, five)), {3: 20, 4: 40})
         self.assertEqual(sum(a == b for a, b in zip(three, five)), 20)
+
+    def test_course_revision_evidence(self):
+        counts = self.metrics["gates"][COURSE]["first_l2_pass_counts"]
+        self.assertEqual(counts, {"0": 0, "1": 0, "2": 0, "3": 3, "4": 11, "5": 13})
+        stages = rows(ROOT / "data" / COURSE / "sessions/s7-c2/stages.jsonl")
+        outcomes = []
+        for stage in stages:
+            g = stage.get("gate_result")
+            if not g or not g["l2"] or (not g["revision_attempt"] and g["decision"] == "ACCEPT"):
+                continue
+            issues = [q["issue"] for q in g["l2"]["completion_checks"] if q["issue"]]
+            contradictions = [q["kind"] for q in g["l1"] if q["status"] == "CONTRADICTED"]
+            passes = sum(g["l2"][f"d{i}"]["status"] == "PASS" for i in range(1, 6))
+            outcomes.append((stage["task_index"] + 1, g["decision"], passes, issues, contradictions))
+        self.assertEqual(outcomes, [
+            (15, "REQUEST_REVISION", 3, ["no_win"], []), (15, "ACCEPT", 5, [], []),
+            (23, "REQUEST_REVISION", 5, ["missing_evidence"], []), (23, "REJECT", 5, ["missing_evidence"], []),
+            (39, "REQUEST_REVISION", 4, [], ["environment_feedback"]), (39, "ACCEPT", 4, [], []),
+        ])
 
     def test_gate_and_failures(self):
         for name, expected, totals in zip(
