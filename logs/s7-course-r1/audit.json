@@ -1,0 +1,913 @@
+{
+  "groups": [
+    "A",
+    "B",
+    "C1",
+    "C2"
+  ],
+  "metrics": {
+    "A": {
+      "summary": {
+        "n": 60,
+        "success": 26,
+        "success_rate": 0.43333333333333335,
+        "avg_steps": 13.433333333333334,
+        "input_tokens": 708975,
+        "output_tokens": 7956,
+        "by_task_type": {
+          "look_at_obj_in_light": {
+            "n": 10,
+            "success": 5,
+            "rate": 0.5
+          },
+          "pick_and_place_simple": {
+            "n": 10,
+            "success": 8,
+            "rate": 0.8
+          },
+          "pick_clean_then_place_in_recep": {
+            "n": 10,
+            "success": 5,
+            "rate": 0.5
+          },
+          "pick_cool_then_place_in_recep": {
+            "n": 10,
+            "success": 1,
+            "rate": 0.1
+          },
+          "pick_heat_then_place_in_recep": {
+            "n": 10,
+            "success": 2,
+            "rate": 0.2
+          },
+          "pick_two_obj_and_place": {
+            "n": 10,
+            "success": 5,
+            "rate": 0.5
+          }
+        }
+      },
+      "ends": {
+        "step_limit": 24,
+        "success": 26,
+        "invalid_action": 10
+      },
+      "response_models": {
+        "deepseek-flash": 806
+      },
+      "injected": 0,
+      "all": {
+        "n": 806,
+        "unknown": 0,
+        "errors": {},
+        "i": 708975,
+        "o": 7956,
+        "mean_in": 879.6,
+        "peak_in": 2151,
+        "est_CNY": 0.740799
+      },
+      "roles": {
+        "action": {
+          "n": 806,
+          "unknown": 0,
+          "errors": {},
+          "i": 708975,
+          "o": 7956,
+          "mean_in": 879.6,
+          "peak_in": 2151,
+          "est_CNY": 0.740799
+        }
+      }
+    },
+    "B": {
+      "summary": {
+        "n": 60,
+        "success": 38,
+        "success_rate": 0.6333333333333333,
+        "avg_steps": 11.6,
+        "input_tokens": 828238,
+        "output_tokens": 6958,
+        "by_task_type": {
+          "look_at_obj_in_light": {
+            "n": 10,
+            "success": 7,
+            "rate": 0.7
+          },
+          "pick_and_place_simple": {
+            "n": 10,
+            "success": 7,
+            "rate": 0.7
+          },
+          "pick_clean_then_place_in_recep": {
+            "n": 10,
+            "success": 9,
+            "rate": 0.9
+          },
+          "pick_cool_then_place_in_recep": {
+            "n": 10,
+            "success": 5,
+            "rate": 0.5
+          },
+          "pick_heat_then_place_in_recep": {
+            "n": 10,
+            "success": 5,
+            "rate": 0.5
+          },
+          "pick_two_obj_and_place": {
+            "n": 10,
+            "success": 5,
+            "rate": 0.5
+          }
+        }
+      },
+      "ends": {
+        "success": 38,
+        "invalid_action": 9,
+        "step_limit": 13
+      },
+      "response_models": {
+        "deepseek-flash": 696
+      },
+      "injected": 60,
+      "all": {
+        "n": 696,
+        "unknown": 0,
+        "errors": {},
+        "i": 828238,
+        "o": 6958,
+        "mean_in": 1190.0,
+        "peak_in": 2510,
+        "est_CNY": 0.85607
+      },
+      "roles": {
+        "action": {
+          "n": 696,
+          "unknown": 0,
+          "errors": {},
+          "i": 828238,
+          "o": 6958,
+          "mean_in": 1190.0,
+          "peak_in": 2510,
+          "est_CNY": 0.85607
+        }
+      }
+    },
+    "C1-train": {
+      "summary": {
+        "n": 48,
+        "success": 31,
+        "success_rate": 0.6458333333333334,
+        "avg_steps": 11.916666666666666,
+        "input_tokens": 1084279,
+        "output_tokens": 5866,
+        "by_task_type": {
+          "look_at_obj_in_light": {
+            "n": 8,
+            "success": 4,
+            "rate": 0.5
+          },
+          "pick_and_place_simple": {
+            "n": 8,
+            "success": 6,
+            "rate": 0.75
+          },
+          "pick_clean_then_place_in_recep": {
+            "n": 8,
+            "success": 7,
+            "rate": 0.875
+          },
+          "pick_cool_then_place_in_recep": {
+            "n": 8,
+            "success": 6,
+            "rate": 0.75
+          },
+          "pick_heat_then_place_in_recep": {
+            "n": 8,
+            "success": 2,
+            "rate": 0.25
+          },
+          "pick_two_obj_and_place": {
+            "n": 8,
+            "success": 6,
+            "rate": 0.75
+          }
+        }
+      },
+      "ends": {
+        "success": 31,
+        "step_limit": 11,
+        "invalid_action": 6
+      },
+      "response_models": {
+        "deepseek-flash": 572
+      },
+      "injected": 48,
+      "all": {
+        "n": 633,
+        "unknown": 0,
+        "errors": {},
+        "i": 4003094,
+        "o": 133305,
+        "mean_in": 6324.0,
+        "peak_in": 77086,
+        "est_CNY": 4.536314
+      },
+      "roles": {
+        "action": {
+          "n": 572,
+          "unknown": 0,
+          "errors": {},
+          "i": 1084279,
+          "o": 5866,
+          "mean_in": 1895.6,
+          "peak_in": 4095,
+          "est_CNY": 1.107743
+        },
+        "generator": {
+          "n": 61,
+          "unknown": 0,
+          "errors": {},
+          "i": 2918815,
+          "o": 127439,
+          "mean_in": 47849.4,
+          "peak_in": 77086,
+          "est_CNY": 3.428571
+        }
+      }
+    },
+    "C1": {
+      "summary": {
+        "n": 60,
+        "success": 37,
+        "success_rate": 0.6166666666666667,
+        "avg_steps": 12.216666666666667,
+        "input_tokens": 1846971,
+        "output_tokens": 7475,
+        "by_task_type": {
+          "look_at_obj_in_light": {
+            "n": 10,
+            "success": 6,
+            "rate": 0.6
+          },
+          "pick_and_place_simple": {
+            "n": 10,
+            "success": 6,
+            "rate": 0.6
+          },
+          "pick_clean_then_place_in_recep": {
+            "n": 10,
+            "success": 10,
+            "rate": 1.0
+          },
+          "pick_cool_then_place_in_recep": {
+            "n": 10,
+            "success": 5,
+            "rate": 0.5
+          },
+          "pick_heat_then_place_in_recep": {
+            "n": 10,
+            "success": 3,
+            "rate": 0.3
+          },
+          "pick_two_obj_and_place": {
+            "n": 10,
+            "success": 7,
+            "rate": 0.7
+          }
+        }
+      },
+      "ends": {
+        "step_limit": 17,
+        "success": 37,
+        "invalid_action": 6
+      },
+      "response_models": {
+        "deepseek-flash": 733
+      },
+      "injected": 60,
+      "all": {
+        "n": 733,
+        "unknown": 0,
+        "errors": {},
+        "i": 1846971,
+        "o": 7475,
+        "mean_in": 2519.7,
+        "peak_in": 3932,
+        "est_CNY": 1.876871
+      },
+      "roles": {
+        "action": {
+          "n": 733,
+          "unknown": 0,
+          "errors": {},
+          "i": 1846971,
+          "o": 7475,
+          "mean_in": 2519.7,
+          "peak_in": 3932,
+          "est_CNY": 1.876871
+        }
+      }
+    },
+    "C2-train": {
+      "summary": {
+        "n": 48,
+        "success": 29,
+        "success_rate": 0.6041666666666666,
+        "avg_steps": 11.416666666666666,
+        "input_tokens": 1094157,
+        "output_tokens": 5683,
+        "by_task_type": {
+          "look_at_obj_in_light": {
+            "n": 8,
+            "success": 4,
+            "rate": 0.5
+          },
+          "pick_and_place_simple": {
+            "n": 8,
+            "success": 6,
+            "rate": 0.75
+          },
+          "pick_clean_then_place_in_recep": {
+            "n": 8,
+            "success": 5,
+            "rate": 0.625
+          },
+          "pick_cool_then_place_in_recep": {
+            "n": 8,
+            "success": 5,
+            "rate": 0.625
+          },
+          "pick_heat_then_place_in_recep": {
+            "n": 8,
+            "success": 3,
+            "rate": 0.375
+          },
+          "pick_two_obj_and_place": {
+            "n": 8,
+            "success": 6,
+            "rate": 0.75
+          }
+        }
+      },
+      "ends": {
+        "success": 29,
+        "step_limit": 11,
+        "model_error": 1,
+        "invalid_action": 7
+      },
+      "response_models": {
+        "deepseek-flash": 547,
+        "null": 1
+      },
+      "injected": 48,
+      "all": {
+        "n": 651,
+        "unknown": 1,
+        "errors": {
+          "transport_error": 1
+        },
+        "i": 5343493,
+        "o": 186261,
+        "mean_in": 8220.8,
+        "peak_in": 67784,
+        "est_CNY": 6.088537
+      },
+      "roles": {
+        "action": {
+          "n": 548,
+          "unknown": 1,
+          "errors": {
+            "transport_error": 1
+          },
+          "i": 1094157,
+          "o": 5683,
+          "mean_in": 2000.3,
+          "peak_in": 3379,
+          "est_CNY": 1.116889
+        },
+        "generator": {
+          "n": 71,
+          "unknown": 0,
+          "errors": {},
+          "i": 3329046,
+          "o": 171788,
+          "mean_in": 46888.0,
+          "peak_in": 67784,
+          "est_CNY": 4.016198
+        },
+        "reviewer": {
+          "n": 32,
+          "unknown": 0,
+          "errors": {},
+          "i": 920290,
+          "o": 8790,
+          "mean_in": 28759.1,
+          "peak_in": 51856,
+          "est_CNY": 0.95545
+        }
+      }
+    },
+    "C2": {
+      "summary": {
+        "n": 60,
+        "success": 37,
+        "success_rate": 0.6166666666666667,
+        "avg_steps": 10.3,
+        "input_tokens": 1643479,
+        "output_tokens": 6401,
+        "by_task_type": {
+          "look_at_obj_in_light": {
+            "n": 10,
+            "success": 5,
+            "rate": 0.5
+          },
+          "pick_and_place_simple": {
+            "n": 10,
+            "success": 6,
+            "rate": 0.6
+          },
+          "pick_clean_then_place_in_recep": {
+            "n": 10,
+            "success": 9,
+            "rate": 0.9
+          },
+          "pick_cool_then_place_in_recep": {
+            "n": 10,
+            "success": 7,
+            "rate": 0.7
+          },
+          "pick_heat_then_place_in_recep": {
+            "n": 10,
+            "success": 3,
+            "rate": 0.3
+          },
+          "pick_two_obj_and_place": {
+            "n": 10,
+            "success": 7,
+            "rate": 0.7
+          }
+        }
+      },
+      "ends": {
+        "model_error": 1,
+        "success": 37,
+        "invalid_action": 10,
+        "step_limit": 12
+      },
+      "response_models": {
+        "null": 1,
+        "deepseek-flash": 617
+      },
+      "injected": 60,
+      "all": {
+        "n": 618,
+        "unknown": 1,
+        "errors": {
+          "http_error": 1
+        },
+        "i": 1643479,
+        "o": 6401,
+        "mean_in": 2663.7,
+        "peak_in": 4212,
+        "est_CNY": 1.669083
+      },
+      "roles": {
+        "action": {
+          "n": 618,
+          "unknown": 1,
+          "errors": {
+            "http_error": 1
+          },
+          "i": 1643479,
+          "o": 6401,
+          "mean_in": 2663.7,
+          "peak_in": 4212,
+          "est_CNY": 1.669083
+        }
+      }
+    },
+    "C2-retry": {
+      "summary": {
+        "n": 1,
+        "success": 0,
+        "success_rate": 0.0,
+        "avg_steps": 20.0,
+        "input_tokens": 62385,
+        "output_tokens": 202,
+        "by_task_type": {
+          "pick_cool_then_place_in_recep": {
+            "n": 1,
+            "success": 0,
+            "rate": 0.0
+          }
+        }
+      },
+      "ends": {
+        "step_limit": 1
+      },
+      "response_models": {
+        "deepseek-flash": 20
+      },
+      "injected": 1,
+      "all": {
+        "n": 20,
+        "unknown": 0,
+        "errors": {},
+        "i": 62385,
+        "o": 202,
+        "mean_in": 3119.2,
+        "peak_in": 3403,
+        "est_CNY": 0.063193
+      },
+      "roles": {
+        "action": {
+          "n": 20,
+          "unknown": 0,
+          "errors": {},
+          "i": 62385,
+          "o": 202,
+          "mean_in": 3119.2,
+          "peak_in": 3403,
+          "est_CNY": 0.063193
+        }
+      }
+    }
+  },
+  "ledger": {
+    "reserved_tokens": 299232848,
+    "reserved_USD": "90.8344176",
+    "usage_lines": 4157,
+    "n": 4157,
+    "unknown": 2,
+    "errors": {
+      "transport_error": 1,
+      "http_error": 1
+    },
+    "i": 14436635,
+    "o": 348558,
+    "mean_in": 3474.5,
+    "peak_in": 77086,
+    "est_CNY": 15.830867
+  },
+  "evolution": {
+    "C1": {
+      "outcomes": {
+        "UPDATED": 27,
+        "UNCHANGED": 15,
+        "REJECTED": 3,
+        "UPDATE_ERROR": 3
+      },
+      "updates": {
+        "UPDATED": 27,
+        "UNCHANGED": 15,
+        "REJECTED": 3
+      },
+      "operations": {
+        "REVISE": 27
+      },
+      "decisions": {
+        "GATE ACCEPT": 27,
+        "GATE UNCHANGED": 15,
+        "GATE REJECT": 3
+      },
+      "l2": 0,
+      "skills": 5
+    },
+    "C2": {
+      "outcomes": {
+        "UPDATED": 26,
+        "UNCHANGED": 12,
+        "RUN_ERROR": 1,
+        "REJECTED": 3,
+        "UPDATE_ERROR": 5,
+        "PAUSED": 1
+      },
+      "updates": {
+        "UPDATED": 26,
+        "UNCHANGED": 12,
+        "REJECTED": 3
+      },
+      "operations": {
+        "REVISE": 26
+      },
+      "decisions": {
+        "GATE ACCEPT": 24,
+        "GATE UNCHANGED": 12,
+        "GATE REJECT": 2,
+        "GATE REQUEST_REVISION": 3,
+        "REVISION_GATE ACCEPT": 2,
+        "REVISION_GATE REJECT": 1
+      },
+      "l2": 30,
+      "skills": 5
+    }
+  },
+  "pairs": {
+    "A-B": {
+      "total": {
+        "both": 23,
+        "left": 3,
+        "right": 15,
+        "neither": 19,
+        "p": 0.007538
+      },
+      "pick_cool_then_place_in_recep": {
+        "both": 1,
+        "left": 0,
+        "right": 4,
+        "neither": 5,
+        "p": 0.125
+      },
+      "pick_clean_then_place_in_recep": {
+        "both": 5,
+        "left": 0,
+        "right": 4,
+        "neither": 1,
+        "p": 0.125
+      },
+      "look_at_obj_in_light": {
+        "both": 5,
+        "left": 0,
+        "right": 2,
+        "neither": 3,
+        "p": 0.5
+      },
+      "pick_two_obj_and_place": {
+        "both": 3,
+        "left": 2,
+        "right": 2,
+        "neither": 3,
+        "p": 1
+      },
+      "pick_heat_then_place_in_recep": {
+        "both": 2,
+        "left": 0,
+        "right": 3,
+        "neither": 5,
+        "p": 0.25
+      },
+      "pick_and_place_simple": {
+        "both": 7,
+        "left": 1,
+        "right": 0,
+        "neither": 2,
+        "p": 1
+      }
+    },
+    "A-C1": {
+      "total": {
+        "both": 24,
+        "left": 2,
+        "right": 13,
+        "neither": 21,
+        "p": 0.007385
+      },
+      "pick_cool_then_place_in_recep": {
+        "both": 1,
+        "left": 0,
+        "right": 4,
+        "neither": 5,
+        "p": 0.125
+      },
+      "pick_clean_then_place_in_recep": {
+        "both": 5,
+        "left": 0,
+        "right": 5,
+        "neither": 0,
+        "p": 0.0625
+      },
+      "look_at_obj_in_light": {
+        "both": 5,
+        "left": 0,
+        "right": 1,
+        "neither": 4,
+        "p": 1
+      },
+      "pick_two_obj_and_place": {
+        "both": 5,
+        "left": 0,
+        "right": 2,
+        "neither": 3,
+        "p": 0.5
+      },
+      "pick_heat_then_place_in_recep": {
+        "both": 2,
+        "left": 0,
+        "right": 1,
+        "neither": 7,
+        "p": 1
+      },
+      "pick_and_place_simple": {
+        "both": 6,
+        "left": 2,
+        "right": 0,
+        "neither": 2,
+        "p": 0.5
+      }
+    },
+    "A-C2": {
+      "total": {
+        "both": 22,
+        "left": 4,
+        "right": 15,
+        "neither": 19,
+        "p": 0.019211
+      },
+      "pick_cool_then_place_in_recep": {
+        "both": 1,
+        "left": 0,
+        "right": 6,
+        "neither": 3,
+        "p": 0.03125
+      },
+      "pick_clean_then_place_in_recep": {
+        "both": 4,
+        "left": 1,
+        "right": 5,
+        "neither": 0,
+        "p": 0.21875
+      },
+      "look_at_obj_in_light": {
+        "both": 5,
+        "left": 0,
+        "right": 0,
+        "neither": 5,
+        "p": 1
+      },
+      "pick_two_obj_and_place": {
+        "both": 4,
+        "left": 1,
+        "right": 3,
+        "neither": 2,
+        "p": 0.625
+      },
+      "pick_heat_then_place_in_recep": {
+        "both": 2,
+        "left": 0,
+        "right": 1,
+        "neither": 7,
+        "p": 1
+      },
+      "pick_and_place_simple": {
+        "both": 6,
+        "left": 2,
+        "right": 0,
+        "neither": 2,
+        "p": 0.5
+      }
+    },
+    "B-C1": {
+      "total": {
+        "both": 32,
+        "left": 6,
+        "right": 5,
+        "neither": 17,
+        "p": 1
+      },
+      "pick_cool_then_place_in_recep": {
+        "both": 4,
+        "left": 1,
+        "right": 1,
+        "neither": 4,
+        "p": 1
+      },
+      "pick_clean_then_place_in_recep": {
+        "both": 9,
+        "left": 0,
+        "right": 1,
+        "neither": 0,
+        "p": 1
+      },
+      "look_at_obj_in_light": {
+        "both": 6,
+        "left": 1,
+        "right": 0,
+        "neither": 3,
+        "p": 1
+      },
+      "pick_two_obj_and_place": {
+        "both": 5,
+        "left": 0,
+        "right": 2,
+        "neither": 3,
+        "p": 0.5
+      },
+      "pick_heat_then_place_in_recep": {
+        "both": 3,
+        "left": 2,
+        "right": 0,
+        "neither": 5,
+        "p": 0.5
+      },
+      "pick_and_place_simple": {
+        "both": 5,
+        "left": 2,
+        "right": 1,
+        "neither": 2,
+        "p": 1
+      }
+    },
+    "B-C2": {
+      "total": {
+        "both": 30,
+        "left": 8,
+        "right": 7,
+        "neither": 15,
+        "p": 1
+      },
+      "pick_cool_then_place_in_recep": {
+        "both": 4,
+        "left": 1,
+        "right": 3,
+        "neither": 2,
+        "p": 0.625
+      },
+      "pick_clean_then_place_in_recep": {
+        "both": 8,
+        "left": 1,
+        "right": 1,
+        "neither": 0,
+        "p": 1
+      },
+      "look_at_obj_in_light": {
+        "both": 5,
+        "left": 2,
+        "right": 0,
+        "neither": 3,
+        "p": 0.5
+      },
+      "pick_two_obj_and_place": {
+        "both": 4,
+        "left": 1,
+        "right": 3,
+        "neither": 2,
+        "p": 0.625
+      },
+      "pick_heat_then_place_in_recep": {
+        "both": 3,
+        "left": 2,
+        "right": 0,
+        "neither": 5,
+        "p": 0.5
+      },
+      "pick_and_place_simple": {
+        "both": 6,
+        "left": 1,
+        "right": 0,
+        "neither": 3,
+        "p": 1
+      }
+    },
+    "C1-C2": {
+      "total": {
+        "both": 32,
+        "left": 5,
+        "right": 5,
+        "neither": 18,
+        "p": 1
+      },
+      "pick_cool_then_place_in_recep": {
+        "both": 5,
+        "left": 0,
+        "right": 2,
+        "neither": 3,
+        "p": 0.5
+      },
+      "pick_clean_then_place_in_recep": {
+        "both": 9,
+        "left": 1,
+        "right": 0,
+        "neither": 0,
+        "p": 1
+      },
+      "look_at_obj_in_light": {
+        "both": 5,
+        "left": 1,
+        "right": 0,
+        "neither": 4,
+        "p": 1
+      },
+      "pick_two_obj_and_place": {
+        "both": 6,
+        "left": 1,
+        "right": 1,
+        "neither": 2,
+        "p": 1
+      },
+      "pick_heat_then_place_in_recep": {
+        "both": 2,
+        "left": 1,
+        "right": 1,
+        "neither": 6,
+        "p": 1
+      },
+      "pick_and_place_simple": {
+        "both": 5,
+        "left": 1,
+        "right": 1,
+        "neither": 3,
+        "p": 1
+      }
+    }
+  }
+}

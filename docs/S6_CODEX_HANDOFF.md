@@ -8,7 +8,7 @@
 2. `docs/HANDOFF-S5.md`、`docs/modules/README.md` 与七份 S5 模块公开面文档：仅作已实现基础设施的接口依据。
 3. `docs/S6_IMPLEMENTATION_SPEC.md`：**新版 S6 研究与工程机制唯一详细基线**。
 4. [`S6_REVIEWER_CALIBRATION.md`](S6_REVIEWER_CALIBRATION.md)：Generator/Reviewer 角色隔离及真实校准授权边界。
-5. `docs/DECISIONS.md` D018–D020、D029–D031：机制基线、审查修复接口、全局预算与合并收尾。
+5. `docs/DECISIONS.md` D018–D020、D029–D030、D033：机制基线、审查修复接口、全局预算与合并收尾。
 6. `docs/TASKS/004-S6-SKILL-EVOLUTION.md`：T6.0–T6.8 子任务、验收、状态与提交记录。
 
 ## 给 Codex 的实施边界

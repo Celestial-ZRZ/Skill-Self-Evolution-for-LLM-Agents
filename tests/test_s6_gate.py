@@ -34,6 +34,7 @@ from skillevo.evolution_loop import (
     run_l2,
 )
 from skillevo.experience import build_experience
+from skillevo.evolution_store import SessionStoreError
 from skillevo.llm import Completion, ErrorCode, ModelCallError
 from tests.s5_helpers import T0
 from tests.s6_helpers import make_dynamic_run, make_skill, make_snapshot, make_task
@@ -255,6 +256,91 @@ class L1Tests(unittest.TestCase):
                                            source_ids=("exp:missing",)))
         self.assertEqual(checks[0].status, "UNVERIFIED")
 
+    def test_historical_claim_checks_the_cited_version(self):
+        current = make_snapshot((make_skill("alpha", version=3),), snapshot_id="current")
+        historical = make_snapshot((make_skill("alpha", version=2),), snapshot_id="previous")
+        run, experience = make_evidence(historical)
+        claims = tuple(
+            make_observation("skill_reference", {"skill_id": "alpha", "version": version},
+                             source_ids=(str(run.run_id),), claim_id=f"c{index}")
+            for index, version in enumerate((2, 3), 1)
+        )
+        proposal = make_proposal(current, run, experience, observations=claims)
+        requested = []
+
+        def load_frozen(snapshot_id):
+            requested.append(snapshot_id)
+            return historical
+
+        checks = run_l1(
+            proposal, snapshot=current, experiences=(experience,), runs=(run,), load_run_snapshot=load_frozen,
+        )
+        self.assertEqual([check.status for check in checks], ["VERIFIED", "CONTRADICTED"])
+        self.assertEqual(requested, [historical.snapshot_id])
+        self.assertIn("v2", checks[1].message)
+
+    def test_known_empty_run_does_not_inherit_current_skill(self):
+        run, experience = make_evidence(None)
+        proposal = make_proposal(self.snapshot, run, experience, observations=(
+            make_observation("skill_reference", {"skill_id": "alpha", "version": 1},
+                             source_ids=(experience.experience_id,)),
+        ))
+        checks = run_l1(proposal, snapshot=self.snapshot, session_id=SESSION,
+                        experiences=(experience,), runs=(run,))
+        self.assertEqual(checks[0].status, "CONTRADICTED")
+        self.assertTrue(checks[0].repairable)
+
+    def test_explicit_proposal_base_checks_current_library(self):
+        current = make_snapshot((make_skill("alpha", version=3),), snapshot_id="current")
+        run, experience = make_evidence(self.snapshot)
+        proposal = make_proposal(current, run, experience, observations=(
+            make_observation("skill_reference", {"skill_id": "alpha", "version": 3, "scope": "proposal_base"},
+                             source_ids=(experience.experience_id,)),
+        ))
+        checks = run_l1(proposal, snapshot=current, experiences=(experience,), runs=(run,))
+        self.assertEqual(checks[0].status, "VERIFIED")
+        self.assertIn("提案基线", checks[0].message)
+
+    def test_injection_is_checked_only_when_structured_as_an_injection_claim(self):
+        run = self.run.model_copy(update={"execution": self.run.execution.model_copy(
+            update={"injected_skill_ids": ()},
+        )})
+        fields = {"skill_id": "alpha", "version": 1}
+        proposal = make_proposal(self.snapshot, run, self.experience, observations=(
+            make_observation("skill_reference", fields, source_ids=(str(run.run_id),), claim_id="c1"),
+            make_observation("skill_reference", {**fields, "scope": "injected"},
+                             source_ids=(str(run.run_id),), claim_id="c2"),
+        ))
+        checks = run_l1(proposal, snapshot=self.snapshot, experiences=(self.experience,), runs=(run,))
+        self.assertEqual([check.status for check in checks], ["VERIFIED", "CONTRADICTED"])
+
+    def test_missing_damaged_or_mismatched_run_snapshot_is_unverified(self):
+        current = make_snapshot((make_skill("alpha", version=2),), snapshot_id="current")
+        proposal = make_proposal(current, self.run, self.experience, observations=(
+            make_observation("skill_reference", {"skill_id": "alpha", "version": 2},
+                             source_ids=(self.experience.experience_id,)),
+        ))
+
+        def damaged_snapshot(_):
+            raise SessionStoreError("invalid digest")
+
+        for loader in (None, damaged_snapshot, lambda _: current):
+            with self.subTest(loader=loader):
+                checks = run_l1(proposal, snapshot=current, experiences=(self.experience,),
+                                runs=(self.run,), load_run_snapshot=loader)
+                self.assertEqual(checks[0].status, "UNVERIFIED")
+                self.assertFalse(checks[0].repairable)
+
+    def test_unrecognized_scope_and_incomplete_source_stay_unverified(self):
+        sid = self.experience.experience_id
+        checks = self._l1(
+            make_observation("skill_reference", {"skill_id": "alpha", "version": 1, "scope": "unknown"},
+                             source_ids=(sid,), claim_id="c1"),
+            make_observation("skill_reference", {"skill_id": "alpha", "version": 1},
+                             source_ids=(sid, "exp:missing"), claim_id="c2"),
+        )
+        self.assertEqual([check.status for check in checks], ["UNVERIFIED"] * 2)
+
 
 class L2Tests(unittest.TestCase):
     def setUp(self):
@@ -334,6 +420,44 @@ class DecisionTests(unittest.TestCase):
             "ACCEPT",
         )
 
+    def test_blocking_dimension_blocks_even_when_pass_count_reached(self):
+        """D2 为 PARTIAL 时，即使其余四维 PASS 达阈值，也必须先修订。"""
+        l2 = make_l2(d2=make_dim("PARTIAL", issues=("Too specific to one receptacle.",), repairable=True))
+        self.assertEqual(
+            decide_gate(
+                "quality_gated", make_l0(True), self.proposal, l1=(make_check("VERIFIED"),),
+                l2=l2, l2_pass_threshold=3, blocking_dimensions=("d2",),
+            ),
+            "REQUEST_REVISION",
+        )
+        self.assertEqual(
+            decide_gate(
+                "quality_gated", make_l0(True), self.proposal, l1=(make_check("VERIFIED"),),
+                l2=l2, l2_pass_threshold=3, blocking_dimensions=("d2",), revision_attempt=1,
+            ),
+            "REJECT",
+        )
+
+    def test_blocking_dimensions_default_keeps_previous_decision(self):
+        """默认不设阻断维度时，D2=PARTIAL 仍按阈值放行（回归保护）。"""
+        l2 = make_l2(d2=make_dim("PARTIAL", issues=("Too specific.",), repairable=True))
+        self.assertEqual(
+            decide_gate(
+                "quality_gated", make_l0(True), self.proposal, l1=(make_check("VERIFIED"),),
+                l2=l2, l2_pass_threshold=3,
+            ),
+            "ACCEPT",
+        )
+
+    def test_blocking_dimensions_must_be_valid_and_unique(self):
+        l2 = make_l2()
+        with self.assertRaises(ValueError):
+            decide_gate("quality_gated", make_l0(True), self.proposal,
+                        l1=(make_check("VERIFIED"),), l2=l2, blocking_dimensions=("d6",))
+        with self.assertRaises(ValueError):
+            decide_gate("quality_gated", make_l0(True), self.proposal,
+                        l1=(make_check("VERIFIED"),), l2=l2, blocking_dimensions=("d2", "d2"))
+
     def test_repairable_l1_requests_revision_then_rejects(self):
         check = make_check("CONTRADICTED", repairable=True)
         self.assertEqual(
@@ -392,6 +516,63 @@ class DecisionTests(unittest.TestCase):
     def test_gated_requires_l1_and_l2(self):
         with self.assertRaises(ValueError):
             decide_gate("quality_gated", make_l0(True), self.proposal)
+
+
+class RevisionInstructionTests(unittest.TestCase):
+    """修订指令必须把 Reviewer 的具体意见转成定向改写动作。"""
+
+    def setUp(self):
+        self.snapshot = make_snapshot((make_skill("alpha"),))
+        self.run, self.experience = make_evidence(self.snapshot)
+        self.proposal = make_proposal(self.snapshot, self.run, self.experience)
+        self.context = ProposalContext(
+            session_id=SESSION, current_run=self.run,
+            current_experience=self.experience, history=(), snapshot=self.snapshot,
+        )
+
+    def _gate_with_d2_partial(self):
+        dims = dict(
+            d1=make_dim(), d2=make_dim("PARTIAL", issues=("single instance only",), repairable=True),
+            d3=make_dim(), d4=make_dim(), d5=make_dim(),
+        )
+        return GateResult(
+            gate_result_id="gate:rev", proposal_id=self.proposal.proposal_id,
+            update_id=self.proposal.update_id, gate_mode="quality_gated",
+            l0=make_l0(True), l1=(make_check("VERIFIED"),), l2=make_l2(**dims),
+            decision="REQUEST_REVISION", technical_error=None,
+            revision_attempt=0, revision_of=None, created_at=T0,
+        )
+
+    def test_revision_instruction_carries_issue_and_rewrite_rules(self):
+        client = ScriptedClient([json.dumps({
+            "operation": "ADD", "target_skill_id": None, "target_version": None,
+            "skill_draft": {
+                "skill_id": "new-skill", "skill_name": "Skill new-skill",
+                "description": "Reusable guidance.", "applicable_conditions": ["When the task matches."],
+                "procedure": ["Do the matching action."], "pitfalls": [], "keywords": ["mug"],
+                "task_types": ["pick_clean_then_place_in_recep"],
+                "source_experience_ids": [self.experience.experience_id],
+            },
+            "retire_skill_ids": [], "retire_reason": None,
+            "source_experience_ids": [self.experience.experience_id],
+            "source_run_ids": [str(self.run.run_id)],
+            "observations": [{
+                "claim_id": "c1", "kind": "task_result",
+                "source_ids": [self.experience.experience_id], "text": "The run succeeded.",
+                "data": {"success": True, "termination_reason": "success", "step_count": 1},
+            }],
+            "inferences": [{"inference_id": "i1", "text": "Reusable.", "based_on_claim_ids": ["c1"]}],
+            "rationale": "Use it.",
+        })])
+        revised = generate_revision(
+            client, self.proposal, self._gate_with_d2_partial(), self.context,
+        )
+        self.assertEqual(revised.revision_attempt, 1)
+        payload = json.loads(client.calls[0][-1].content)["revision_instruction"]
+        self.assertIn("single instance only", payload)          # Reviewer 原文
+        self.assertIn("D2 generalizability is PARTIAL", payload)
+        self.assertIn("replace every concrete object or receptacle identifier with a role", payload)
+        self.assertIn("take <target> from <receptacle>", payload)
 
 
 class GateOrchestrationTests(unittest.TestCase):

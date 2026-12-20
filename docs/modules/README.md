@@ -7,7 +7,8 @@
 ## 分层与依赖方向
 
 ```text
-core      experience.py, skill.py, evolution.py          纯数据契约，只依赖 pydantic 与 S4 contracts
+core      experience.py, skill.py, evolution.py, taskpool.py
+                                                         纯数据契约，只依赖 pydantic 与 S4 contracts
 infra     experience_store.py, skill_store.py, evolution_store.py
                                                          JSON/JSONL 持久化、快照冻结与会话目录
 domains   retrieval.py, dynamic_skill.py                 确定性检索、动态 Active 视图与历史检索
@@ -33,6 +34,7 @@ service   static_skill.py, evidence.py, evolution_loop.py 静态运行、证据�
 | `skillevo.dynamic_skill` | [dynamic_skill.md](dynamic_skill.md) | domains | 只注入 Active 的动态上下文、运行溯源与历史检索 |
 | `skillevo.evolution_loop` | [evolution_loop.md](evolution_loop.md) | service | S6 配置、Proposal 生成、格式修复/重试与共同 L0 |
 | `skillevo.api_budget` | [api_budget.md](api_budget.md) | service | S6 三角色共享持久化真实请求/Token/费用预留预算 |
+| `skillevo.taskpool` | [taskpool.md](taskpool.md) | core | S7 关卡→TaskSpec 与 trial_dir 的任务池数据契约 |
 
 ## 与 S4 的边界
 

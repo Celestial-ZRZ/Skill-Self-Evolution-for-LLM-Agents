@@ -81,6 +81,11 @@ class SessionInitializationTests(unittest.TestCase):
         self.assertIsNone(store.checkpoint().active_snapshot_id)
         self.assertEqual(store.checkpoint().next_task_sequence, 0)
 
+    def test_loading_missing_run_snapshot_raises_session_error(self):
+        store = self._empty_session()
+        with self.assertRaisesRegex(SessionStoreError, "运行冻结快照无法读取或校验"):
+            store.load_run_snapshot("missing-snapshot")
+
     def test_create_rejects_nonempty_session_dir(self):
         self._seed_session()
         with self.assertRaises(SessionStoreError):

@@ -1,0 +1,61 @@
+{
+  "experiment_id": "s7-dryrun",
+  "gate_mode": "quality_gated",
+  "code_revision": null,
+  "groups": {
+    "C1": {
+      "summary": {
+        "n": 6,
+        "success": 1,
+        "success_rate": 0.16666666666666666,
+        "avg_steps": 6.0,
+        "input_tokens": 37785,
+        "output_tokens": 332,
+        "by_task_type": {
+          "look_at_obj_in_light": {
+            "n": 1,
+            "success": 0,
+            "rate": 0.0
+          },
+          "pick_and_place_simple": {
+            "n": 1,
+            "success": 0,
+            "rate": 0.0
+          },
+          "pick_clean_then_place_in_recep": {
+            "n": 1,
+            "success": 1,
+            "rate": 1.0
+          },
+          "pick_cool_then_place_in_recep": {
+            "n": 1,
+            "success": 0,
+            "rate": 0.0
+          },
+          "pick_heat_then_place_in_recep": {
+            "n": 1,
+            "success": 0,
+            "rate": 0.0
+          },
+          "pick_two_obj_and_place": {
+            "n": 1,
+            "success": 0,
+            "rate": 0.0
+          }
+        }
+      },
+      "final_snapshot": {
+        "snapshot_id": "s6-d5e72f0e983848117c9812999764f8b992e2a7d180daddb66414093e49810df1",
+        "skill_count": 5,
+        "updates": [
+          "REJECTED",
+          "REJECTED",
+          "UPDATED",
+          "REJECTED",
+          "REJECTED",
+          "REJECTED"
+        ]
+      }
+    }
+  }
+}

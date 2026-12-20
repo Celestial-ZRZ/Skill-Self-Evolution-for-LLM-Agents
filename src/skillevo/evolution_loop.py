@@ -8,15 +8,16 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Iterable, Literal
+from typing import Callable, Iterable, Literal
 
 import yaml
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from skillevo.agent import AgentLoop
+from skillevo.agent import PROMPT_VERSION, ActionPromptVersion, AgentLoop
 from skillevo.api_budget import BudgetedClient, SessionAPIBudget, SessionAPISettings
 from skillevo.contracts import TaskRun, TaskSpec
 from skillevo.dynamic_skill import (
@@ -32,6 +33,8 @@ from skillevo.dynamic_skill import (
 from skillevo.environment import TaskEnvironment
 from skillevo.evolution import (
     ActivePointer,
+    CompletionCheck,
+    CompletionClaim,
     EvolutionRecord,
     GateDecision,
     GateResult,
@@ -40,6 +43,7 @@ from skillevo.evolution import (
     L0Issue,
     L0Result,
     L1Check,
+    L1Status,
     L2Dimension,
     L2Review,
     Observation,
@@ -62,6 +66,8 @@ from skillevo.runlog import run_logged_task
 from skillevo.skill import Skill, SkillSnapshot, build_snapshot
 
 __all__ = [
+    "COMPLETION_REVIEWER_PROMPT_VERSION",
+    "CONSISTENT_REVIEWER_PROMPT_VERSION",
     "PROPOSAL_PROMPT_VERSION",
     "REVIEWER_PROMPT_VERSION",
     "BudgetSettings",
@@ -94,26 +100,109 @@ __all__ = [
     "run_l1",
     "run_l2",
     "validate_l0",
+    "prompt_metadata",
 ]
 
-PROPOSAL_PROMPT_VERSION = "s6-proposal-json-v1"
-REVIEWER_PROMPT_VERSION = "s6-review-v1"
+PROPOSAL_PROMPT_VERSION = "s6-proposal-json-v9"
+
+# Skill 文本中禁止出现的实例级命令字面量（如 'go to desk 1'）。
+# 实测：seed-v1 与 C1 快照命中 0 次；C2 快照命中 87 次，后者正是 invalid_action 的来源。
+_INSTANCE_COMMAND = re.compile(
+    r"""['"][^'"]{0,60}\b(go to|take|move|examine|use|open|close|put)\b[^'"]{0,60}['"]""",
+    re.IGNORECASE,
+)
+
+REVIEWER_PROMPT_VERSION = "s6-review-v2"
+COMPLETION_REVIEWER_PROMPT_VERSION = "s6-review-v3-completion-evidence"
+CONSISTENT_REVIEWER_PROMPT_VERSION = "s6-review-v4-consistent-evidence"
 _DEFAULT_CONFIG = Path("configs/s6-mock.yaml")
 _MAX_SOURCES = 6  # 当前 Experience + 最多 5 条历史
 
 GENERATOR_SYSTEM = (
-    "You are the S6 Skill proposal generator. Return exactly one JSON object, with no markdown or extra text. "
-    "Required fields: operation, target_skill_id, target_version, skill_draft, retire_skill_ids, retire_reason, "
+    "You are the S6 Skill proposal generator. Return exactly one JSON object, with no markdown or extra text, "
+    "and follow the exact schema below without adding extra fields. "
+    "Top-level fields: operation, target_skill_id, target_version, skill_draft, retire_skill_ids, retire_reason, "
     "source_experience_ids, source_run_ids, observations, inferences, rationale. "
     "operation is one of ADD, REVISE, RETIRE, NO_CHANGE, REVISE_RETIRE. "
+    "Field rules per operation are STRICT and enforced by a validator; violating them rejects the whole proposal: "
+    "NO_CHANGE -> target_skill_id=null, target_version=null, skill_draft=null, retire_skill_ids=[], "
+    "retire_reason=null. Do not attach a draft or a target to NO_CHANGE; if you want to change content, use REVISE. "
+    "ADD -> target_skill_id=null, target_version=null, skill_draft required, retire_skill_ids=[], retire_reason=null; "
+    "REVISE -> target_skill_id and target_version required, skill_draft required with the same skill_id as the target, "
+    "retire_skill_ids=[], retire_reason=null; "
+    "RETIRE -> target_skill_id and target_version required, skill_draft=null, retire_skill_ids=[], "
+    "retire_reason required; "
+    "REVISE_RETIRE -> target_skill_id, target_version and skill_draft required, retire_skill_ids non-empty and not "
+    "containing the target, retire_reason required. "
+    "skill_draft is required for ADD/REVISE/REVISE_RETIRE and null otherwise. A skill_draft object has exactly these "
+    "fields and nothing else: skill_id (string), skill_name (string), description (string), "
+    "applicable_conditions (array of strings), procedure (array of strings), pitfalls (array of strings), "
+    "keywords (array of strings), task_types (array of strings), source_experience_ids (non-empty array of strings). "
+    "Do NOT put version or status inside skill_draft. "
+    "Each observation object has exactly: claim_id (string), kind (one of task_result, action_occurred, "
+    "environment_feedback, task_requirement, skill_reference), source_ids (non-empty array of strings), "
+    "text (string), data (object, optional). kind and source_ids are TOP-LEVEL fields, not inside data. "
+    "data holds kind-specific fields: task_result {success, termination_reason, step_count}; "
+    "action_occurred {step_index, action} where action MUST be the exact literal command copied verbatim from the "
+    "cited run (object numbers included, e.g. \"take apple 2 from countertop 1\"); the role-placeholder form "
+    "belongs ONLY in skill_draft, never in observations. Cite exactly one run_id in source_ids for an "
+    "action_occurred or environment_feedback observation so the fact can be located unambiguously; "
+    "environment_feedback {step_index, observation_after, done, won}; "
+    "task_requirement {requirement}; skill_reference {skill_id, version}. If a claim cannot be structured, use data={}. "
+    "Each inference object has inference_id, text, based_on_claim_ids (array of observation claim_id values). "
+    "Cross-field rules, also enforced by the validator: every operation except NO_CHANGE needs at least one "
+    "observation; skill_draft.source_experience_ids must be a non-empty SUBSET of source_experience_ids and must "
+    "never introduce an id that is absent from source_experience_ids; every based_on_claim_ids entry must equal a "
+    "claim_id you defined in observations; no array may contain duplicate values. "
+    "target_version must equal the CURRENT version of target_skill_id exactly as listed in active_snapshot "
+    "(the runner will assign the incremented version); do NOT invent a new version number. "
+    "Use only the exact experience_id and run_id values that appear in the context for source_experience_ids, "
+    "source_run_ids, skill_draft.source_experience_ids, and every observation.source_ids; never invent identifiers. "
+    "Canonical shape for an ADD proposal (copy the structure, replace placeholders with real ids): "
+    "{\"operation\":\"ADD\",\"target_skill_id\":null,\"target_version\":null,\"skill_draft\":{\"skill_id\":\"kebab-case-id\","
+    "\"skill_name\":\"Short name\",\"description\":\"What the skill achieves.\",\"applicable_conditions\":[\"When to use it.\"],"
+    "\"procedure\":[\"Step one.\"],\"pitfalls\":[],\"keywords\":[\"term\"],\"task_types\":[\"pick_and_place_simple\"],"
+    "\"source_experience_ids\":[\"exp:REAL_ID\"]},\"retire_skill_ids\":[],\"retire_reason\":null,"
+    "\"source_experience_ids\":[\"exp:REAL_ID\"],\"source_run_ids\":[\"REAL_RUN_ID\"],"
+    "\"observations\":[{\"claim_id\":\"c1\",\"kind\":\"task_result\",\"source_ids\":[\"exp:REAL_ID\"],"
+    "\"text\":\"The run succeeded.\",\"data\":{\"success\":true,\"termination_reason\":\"success\",\"step_count\":3}}],"
+    "\"inferences\":[{\"inference_id\":\"i1\",\"text\":\"Reusable.\",\"based_on_claim_ids\":[\"c1\"]}],"
+    "\"rationale\":\"Why this update is warranted.\"} "
+    "Before returning, silently verify: (a) no field contains a \"<name> <number>\" instance; "
+    "(b) the skill would still apply to a different room of the same task type; "
+    "(c) each procedure step says how to decide, not what this run did. Rewrite if any check fails. "
+    "Write the skill as a PROCEDURE FOR A TASK FAMILY, not a report of one episode. Rules: "
+    "(1) Name roles, never instances: write \"the target object\", \"the receptacle holding it\", "
+    "\"the destination surface\"; never write an object or receptacle with a number (desk 1, mug 3), "
+    "and never put instance-level commands inside quotes. "
+    "(2) Every procedure step is conditional and role-based, in the form [condition] -> [action on a role]. "
+    "Good: \"If the target is not visible, navigate to an unvisited open surface and look.\" "
+    "Bad: \"Go to the coffeetable and look.\" "
+    "(3) Keep steps executable by using the environment action verbs with role placeholders: "
+    "take <target> from <receptacle>, heat <target> with <appliance>, put <target> in <destination>. "
+    "(4) applicable_conditions describe TASK STRUCTURE, not the episode: good \"Task requires heating an object "
+    "then placing it in a receptacle\"; bad \"The mug was on the countertop in the observed kitchen\". "
+    "(5) description states the task family the skill covers and the general goal it achieves. "
+    "(6) pitfalls describe recurring failure modes of that family, not this run's single slip. "
+    "(7) keywords are concept tokens (verbs, states, object classes) and task_types are ALFWorld task type "
+    "ids; neither may contain instance numbers or trial-specific identifiers. "
+    "(8) When one flow covers several task types, write ONE broader skill and list all of them in task_types "
+    "instead of several near-duplicate skills; prefer fewer, broader, reusable skills. "
+    "(9) Derive the skill from the WHOLE evidence set, not just the current run: payload.same_type_instances "
+    "lists prior instances of the same task type with their normalized action sequences. State what is COMMON "
+    "across them; treat any difference as a condition or a role, never as a fact. "
+    "(10) When two or more distinct task instances support the skill, cite them all in source_experience_ids and "
+    "source_run_ids (and reference their ids from observations.source_ids); a skill backed by several instances "
+    "is judged better than one resting on a single run. "
+    "(11) Use payload.task_type_coverage to decide coverage: if the same flow applies to several task types, list "
+    "all of them in task_types and keep ONE skill instead of near-duplicates. "
+    "(12) If the evidence covers only one episode, still write the most general version this evidence does not "
+    "contradict, and do not invent details the evidence cannot support. "
     "Conservative policy: prefer NO_CHANGE when existing active skills already cover the evidence; prefer REVISE for a "
     "minimal improvement; use ADD only for genuinely independent reusable knowledge; RETIRE or REVISE_RETIRE require a "
     "specific locatable problem and at least two distinct task instances. "
     "Keep observations (facts with source_ids) strictly separate from inferences (causal or generalization judgments "
-    "that reference observation claim_id values). For each observation include a data object with the kind-specific "
-    "fields: task_result {success, termination_reason, step_count}; action_occurred {step_index, action}; "
-    "environment_feedback {step_index, observation_after, done, won}; task_requirement {requirement}; "
-    "skill_reference {skill_id, version}. If a claim cannot be structured, omit data so it is treated as UNVERIFIED. "
+    "that reference observation claim_id values). "
     "Do not include proposal_id, update_id, base_snapshot_id, base_snapshot_digest, generator_model_id, "
     "generator_prompt_version, or timestamps; the deterministic runner adds them. Use only the provided source IDs "
     "and active snapshot skills. If a conflict object is present, active_snapshot is the latest proposal base and "
@@ -121,14 +210,85 @@ GENERATOR_SYSTEM = (
 )
 
 REVIEWER_SYSTEM = (
-    "You are the S6 independent quality reviewer. Return exactly one JSON object with fields d1, d2, d3, d4, d5. "
+    "You are the S6 independent quality reviewer. Return exactly one JSON object with fields d1, d2, d3, d4, d5 "
+    "and nothing else. "
     "Each dimension must be {status: PASS|PARTIAL|FAIL, issues: [strings], sources: [strings], repairable: bool, "
     "suggestion: string|null}. d1 is evidence consistency, d2 generalizability, d3 actionability, d4 applicability, "
-    "d5 library consistency. Base your judgment on the provided TaskRun/Experience/environment facts, the frozen "
+    "d5 library consistency. "
+    "Field rules are STRICT and enforced by a validator; violating them rejects the whole response: "
+    "PASS -> issues=[] and repairable=false; if you have any concern to record, use PARTIAL instead of PASS. "
+    "PARTIAL or FAIL -> issues must contain at least one item. repairable=true means a targeted revision can fix it. "
+    "sources should cite the claim_id or skill_id values you actually relied on. "
+    "Canonical shape (copy the structure; PASS carries an empty issues array): "
+    "{\"d1\":{\"status\":\"PASS\",\"issues\":[],\"sources\":[],\"repairable\":false,\"suggestion\":null},"
+    "\"d2\":{\"status\":\"PARTIAL\",\"issues\":[\"Too specific to one receptacle.\"],\"sources\":[\"c2\"],"
+    "\"repairable\":true,\"suggestion\":\"Generalize to the object class.\"}, "
+    "\"d3\":{\"status\":\"PASS\",\"issues\":[],\"sources\":[],\"repairable\":false,\"suggestion\":null}, "
+    "\"d4\":{\"status\":\"PASS\",\"issues\":[],\"sources\":[],\"repairable\":false,\"suggestion\":null}, "
+    "\"d5\":{\"status\":\"PASS\",\"issues\":[],\"sources\":[],\"repairable\":false,\"suggestion\":null}} "
+    "Base your judgment on the provided TaskRun/Experience/environment facts, the frozen "
     "snapshot, and the L1 checks. The proposal's observations, inferences, and rationale are claims, not facts; do not "
     "treat the generator's explanation as independent evidence. UNVERIFIED L1 checks are not automatically PASS or "
     "FAIL. PASS means quality review passed, not that future task success is proven."
 )
+
+
+COMPLETION_REVIEWER_SYSTEM = REVIEWER_SYSTEM.replace(
+    " and nothing else.", ", completion_claims and nothing else.", 1,
+).replace(
+    '"suggestion":null}} ', '"suggestion":null},"completion_claims":[]} ', 1,
+) + (
+    " In addition to scoring the five dimensions, list each procedure step that says or strongly implies that "
+    "a specific action itself completes the task in a stated state. Each completion_claims entry contains "
+    "procedure_index (zero-based index into skill_draft.procedure) and evidence (null, or an object "
+    "{run_id, step_index, action}). Use a cited TaskRun with the same task type and relevant preconditions. "
+    "The action must instantiate the procedure's action, match the exact executed action at that zero-based "
+    "step, appear in its admissible_actions, and lead directly to won=true. A different successful action "
+    "does not support the asserted action, even if it wins the same task. If no cited transition supports "
+    "the assertion, record it with evidence=null. Do not infer a rejected command from a missing action. "
+    "Search, recovery, avoiding a known loop, and checking the environment's goal status do not by themselves "
+    "assert completion. Return completion_claims=[] when there are no such assertions or no skill_draft."
+)
+
+
+CONSISTENT_REVIEWER_SYSTEM = COMPLETION_REVIEWER_SYSTEM + (
+    " Use review_index for every review. Include each required_stop once, using its exact zero-based "
+    "procedure_index, even if another part of the instruction advises against looping. A state alone "
+    "cannot justify stopping. For each assertion compare the actual action and preconditions with the "
+    "cited winning transition. Never credit an earlier action with a later action's win. A recovery "
+    "instruction conditional on the task still running is not itself a claim of success. "
+    "For D5 compare target_version to base_snapshot only. Each skill_reference has its own scope. "
+    "A VERIFIED historical version may differ from the proposal base without implying a conflict."
+)
+
+
+# Exact legacy prompt bodies from S6 merge 2d167ea; current bodies are unchanged.
+_LEGACY_GENERATOR_SYSTEM = 'You are the S6 Skill proposal generator. Return exactly one JSON object, with no markdown or extra text. Required fields: operation, target_skill_id, target_version, skill_draft, retire_skill_ids, retire_reason, source_experience_ids, source_run_ids, observations, inferences, rationale. operation is one of ADD, REVISE, RETIRE, NO_CHANGE, REVISE_RETIRE. Conservative policy: prefer NO_CHANGE when existing active skills already cover the evidence; prefer REVISE for a minimal improvement; use ADD only for genuinely independent reusable knowledge; RETIRE or REVISE_RETIRE require a specific locatable problem and at least two distinct task instances. Keep observations (facts with source_ids) strictly separate from inferences (causal or generalization judgments that reference observation claim_id values). For each observation include a data object with the kind-specific fields: task_result {success, termination_reason, step_count}; action_occurred {step_index, action}; environment_feedback {step_index, observation_after, done, won}; task_requirement {requirement}; skill_reference {skill_id, version}. If a claim cannot be structured, omit data so it is treated as UNVERIFIED. Do not include proposal_id, update_id, base_snapshot_id, base_snapshot_digest, generator_model_id, generator_prompt_version, or timestamps; the deterministic runner adds them. Use only the provided source IDs and active snapshot skills. If a conflict object is present, active_snapshot is the latest proposal base and run_snapshot is evidence from the current run; do not add new evidence sources.'
+_LEGACY_REVIEWER_SYSTEM = "You are the S6 independent quality reviewer. Return exactly one JSON object with fields d1, d2, d3, d4, d5. Each dimension must be {status: PASS|PARTIAL|FAIL, issues: [strings], sources: [strings], repairable: bool, suggestion: string|null}. d1 is evidence consistency, d2 generalizability, d3 actionability, d4 applicability, d5 library consistency. Base your judgment on the provided TaskRun/Experience/environment facts, the frozen snapshot, and the L1 checks. The proposal's observations, inferences, and rationale are claims, not facts; do not treat the generator's explanation as independent evidence. UNVERIFIED L1 checks are not automatically PASS or FAIL. PASS means quality review passed, not that future task success is proven."
+
+
+def _prompt_text(role: str, version: str) -> str:
+    registry = {
+        "generator": {PROPOSAL_PROMPT_VERSION: GENERATOR_SYSTEM, "s6-proposal-json-v1": _LEGACY_GENERATOR_SYSTEM},
+        "reviewer": {
+            REVIEWER_PROMPT_VERSION: REVIEWER_SYSTEM,
+            "s6-review-v1": _LEGACY_REVIEWER_SYSTEM,
+            COMPLETION_REVIEWER_PROMPT_VERSION: COMPLETION_REVIEWER_SYSTEM,
+            CONSISTENT_REVIEWER_PROMPT_VERSION: CONSISTENT_REVIEWER_SYSTEM,
+        },
+    }
+    try:
+        return registry[role][version]
+    except KeyError:
+        raise ValueError("Unsupported prompt version; check out the matching historical commit") from None
+
+
+def prompt_metadata(generator_version: str, reviewer_version: str) -> dict:
+    """Return the actual registered prompt versions and content hashes, without changing text."""
+    return {
+        role: {"version": version, "sha256": hashlib.sha256(_prompt_text(role, version).encode()).hexdigest()}
+        for role, version in (("generator", generator_version), ("reviewer", reviewer_version))
+    }
 
 
 class RoleSettings(BaseModel):
@@ -168,18 +328,28 @@ class S6Settings(BaseModel):
     session_root: Path = Field(default=Path("data/s6/sessions"))
     logs_dir: Path = Field(default=Path("logs/s6"))
     max_steps: int = Field(default=20, ge=1)
+    action_prompt_version: ActionPromptVersion = PROMPT_VERSION
     retrieval: RetrievalConfig = RetrievalConfig()
     history: HistoryRetrievalConfig = HistoryRetrievalConfig()
     gate_mode: Literal["naive", "quality_gated"] = "naive"
+    l2_pass_threshold: int = Field(default=5, ge=1, le=5)
+    blocking_dimensions: tuple[Literal["d1", "d2", "d3", "d4", "d5"], ...] = ()
+    forbid_instance_commands: bool = False
     generator: RoleSettings = RoleSettings(
         provider="mock", model_id="mock-generator-v1", prompt_version=PROPOSAL_PROMPT_VERSION,
     )
     reviewer: RoleSettings = RoleSettings(
-        provider="mock", model_id="mock-reviewer-v1", prompt_version="s6-review-v1",
+        provider="mock", model_id="mock-reviewer-v1", prompt_version="s6-review-v2",
     )
     budget: BudgetSettings = BudgetSettings()
     allow_paid_api: bool = False
     global_api_budget: SessionAPISettings | None = None
+
+    @model_validator(mode="after")
+    def _blocking_dimensions_unique(self) -> "S6Settings":
+        if len(self.blocking_dimensions) != len(set(self.blocking_dimensions)):
+            raise ValueError("blocking_dimensions 不能重复")
+        return self
 
 
 def load_settings(path: Path = _DEFAULT_CONFIG) -> S6Settings:
@@ -290,6 +460,49 @@ class ProposalContext(BaseModel):
         return self
 
 
+def _reserve_same_type_hits(
+    hits: tuple[HistoryHit, ...],
+    entries: tuple[HistoryEntry, ...],
+    *,
+    task_type: str | None,
+    session_id: str,
+    current: Experience,
+    current_task_text: str,
+    current_injected_skills,
+    max_task_sequence: int,
+    config: HistoryRetrievalConfig,
+    limit: int,
+) -> tuple[HistoryHit, ...]:
+    """确保最近一条同 task_type 实例留在历史里，让 Generator 有跨实例材料可用。
+
+    若检索结果已包含同类实例则原样返回；否则用最近一条同类实例替换分数最低的一条，
+    并为它重算分数（复用 select_history 的打分口径，只放这一条候选）。
+    """
+    if not task_type or any(hit.entry.task_type == task_type for hit in hits):
+        return hits
+    same_type_entries = tuple(
+        entry for entry in entries
+        if entry.task_type == task_type and entry.task_instance_id != current.task_id
+        and entry.task_sequence <= max_task_sequence and entry.session_id == session_id
+    )
+    if not same_type_entries:
+        return hits
+    newest = max(same_type_entries, key=lambda entry: entry.task_sequence)
+    scored = select_history(
+        session_id=session_id, current=current, current_task_text=current_task_text,
+        current_injected_skills=current_injected_skills, entries=(newest,),
+        max_task_sequence=max_task_sequence, config=config,
+    )
+    if not scored:
+        return hits
+    reserved = scored[0]
+    if len(hits) < limit:
+        return (*hits, reserved)
+    # select_history already orders by descending score, then stable tie-breaks.
+    kept = hits[: max(limit - 1, 0)]
+    return (*kept, reserved)
+
+
 class UpdateBudgetExceeded(RuntimeError):
     """更新相关请求超过每任务硬预算或单项重试上限。"""
 
@@ -364,6 +577,63 @@ class ProposalGenerationError(RuntimeError):
         self.code = code
         self.attempts = attempts
         self.last_error = last_error
+
+
+_ACTION_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"^(go to) (.+)$", re.I), r"\1 <receptacle>"),
+    (re.compile(r"^(take) (.+?) (from) (.+)$", re.I), r"\1 <object> \3 <receptacle>"),
+    (re.compile(r"^(move) (.+?) (to) (.+)$", re.I), r"\1 <object> \3 <receptacle>"),
+    (re.compile(r"^(put) (.+?) (in|on) (.+)$", re.I), r"\1 <object> \3 <receptacle>"),
+    (re.compile(r"^(heat|cool|clean) (.+?) (with) (.+)$", re.I), r"\1 <object> \3 <appliance>"),
+    (re.compile(r"^(examine) (.+)$", re.I), r"\1 <entity>"),
+    (re.compile(r"^(use) (.+)$", re.I), r"\1 <appliance>"),
+    (re.compile(r"^(open|close) (.+)$", re.I), r"\1 <receptacle>"),
+)
+
+
+def _normalized_action(action: str) -> str:
+    """把具体命令压成"动词 + 角色"形式，供 Generator 做泛化归纳（不泄漏实例编号）。"""
+    text = action.strip()
+    for pattern, template in _ACTION_PATTERNS:
+        if pattern.match(text):
+            return pattern.sub(template, text).lower()
+    return text.lower() if text.isalpha() else "<other>"
+
+
+def _same_type_instances(context: "ProposalContext") -> list[dict[str, object]]:
+    """同 task_type 的历史实例（按任务序号降序，最多 2 条），只给结果与动作种类序列。"""
+    wanted = context.current_run.task.task_type
+    runs = {str(item.run_id): item for item in context.history_runs}
+    picked: list[dict[str, object]] = []
+    for hit in sorted(context.history, key=lambda item: item.entry.task_sequence, reverse=True):
+        if hit.entry.task_type != wanted:
+            continue
+        run = runs.get(hit.entry.run_id)
+        if run is None:
+            continue
+        picked.append({
+            "task_instance_id": hit.entry.task_instance_id,
+            "experience_id": hit.entry.experience_id,
+            "run_id": hit.entry.run_id,
+            "outcome": {
+                "success": run.result.success,
+                "termination_reason": run.result.termination_reason,
+                "step_count": run.result.step_count,
+            },
+            "action_kinds": [_normalized_action(step.action) for step in run.steps if step.action],
+        })
+        if len(picked) == 2:
+            break
+    return picked
+
+
+def _task_type_coverage(context: "ProposalContext") -> dict[str, int]:
+    """已提交历史中各 task_type 的实例数，用于判断能否合并成更综合的 Skill。"""
+    counts: dict[str, int] = {}
+    for hit in context.history:
+        key = hit.entry.task_type or "unknown"
+        counts[key] = counts.get(key, 0) + 1
+    return dict(sorted(counts.items()))
 
 
 def _snapshot_payload(
@@ -450,6 +720,8 @@ def build_proposal_messages(
             context.snapshot, base_id=context.base_snapshot_id,
             base_digest=context.base_snapshot_digest,
         ),
+        "same_type_instances": _same_type_instances(context),
+        "task_type_coverage": _task_type_coverage(context),
         "allowed_operations": ["ADD", "REVISE", "RETIRE", "NO_CHANGE", "REVISE_RETIRE"],
     }
     if extra_payload is not None:
@@ -457,7 +729,7 @@ def build_proposal_messages(
             raise TypeError("extra_payload 必须是 dict 或 None")
         payload.update(extra_payload)
     return (
-        Message(role="system", content=GENERATOR_SYSTEM),
+        Message(role="system", content=_prompt_text("generator", prompt_version)),
         Message(role="user", content=json.dumps(payload, ensure_ascii=False, sort_keys=True)),
     )
 
@@ -539,11 +811,36 @@ def _build_proposal(
     )
 
 
+_REPAIR_RULES = (
+    "Re-emit the COMPLETE corrected JSON object (single object, no markdown fences, no extra keys). "
+    "Check the operation field against these strict rules first, because a violation rejects the whole response: "
+    "NO_CHANGE -> target_skill_id=null, target_version=null, skill_draft=null, retire_skill_ids=[], "
+    "retire_reason=null; "
+    "ADD -> target_skill_id=null, target_version=null, skill_draft required, retire_skill_ids=[], retire_reason=null; "
+    "REVISE -> target_skill_id and target_version required, skill_draft required (same skill_id as target), "
+    "retire_skill_ids=[], retire_reason=null; "
+    "RETIRE -> target_skill_id and target_version required, skill_draft=null, retire_skill_ids=[], "
+    "retire_reason required; "
+    "REVISE_RETIRE -> target_skill_id, target_version, skill_draft required, retire_skill_ids non-empty and "
+    "excluding the target, retire_reason required. "
+    "Also re-check the STYLE rules: skill_draft must be a task-family procedure, with roles instead of "
+    "instances, conditional role-based steps, role placeholders such as take <target> from <receptacle>, "
+    "no instance numbers, and no quoted instance commands such as 'go to desk 1'. "
+    "Also re-check these cross-field rules: every operation except NO_CHANGE needs at least one observation; "
+    "skill_draft.source_experience_ids must be a non-empty subset of source_experience_ids and must not introduce "
+    "new ids; every based_on_claim_ids entry must be a claim_id you defined; no array may contain duplicates; "
+    "every observation needs TOP-LEVEL claim_id, kind, source_ids and text; skill_draft must contain no version or "
+    "status field; and every identifier must be copied from the context rather than invented."
+)
+
+
 def _repair_message(raw: str, error: Exception) -> str:
+    previous = raw if len(raw) <= 6000 else raw[:6000] + "\n...[truncated]"
     return (
-        f"Your previous response was invalid: {error}. Return exactly one corrected JSON object with the required "
-        "fields; no markdown, no extra keys, and do not invent proposal_id/update_id/base snapshot metadata. "
-        "Previous response:\n" + raw
+        f"Your previous response was rejected by the schema validator: {error}\n"
+        + _REPAIR_RULES
+        + "\nPrevious response:\n"
+        + previous
     )
 
 
@@ -709,10 +1006,12 @@ def validate_l0(
     snapshot: SkillSnapshot | None,
     experiences: Iterable[Experience],
     runs: Iterable[TaskRun],
+    forbid_instance_commands: bool = False,
 ) -> L0Result:
     """共同 L0：Schema、来源、合法目标/版本、快照、退役实例与合并安全。
 
     只校验字段和引用，不做语义因果判断；L1/L2 由 T6.4 处理。
+    ``forbid_instance_commands`` 开启时额外禁止 Skill 文本携带实例级命令字面量。
     """
     if not isinstance(proposal, SkillUpdateProposal):
         raise TypeError(f"proposal 必须是 SkillUpdateProposal，实际为 {type(proposal).__name__}")
@@ -880,6 +1179,19 @@ def validate_l0(
                 field="inferences.based_on_claim_ids", source_id=inference.inference_id,
             ))
 
+    if forbid_instance_commands and proposal.skill_draft is not None:
+        draft = proposal.skill_draft
+        text = " ".join([
+            draft.description, *draft.procedure, *draft.applicable_conditions, *draft.pitfalls,
+        ])
+        found = _INSTANCE_COMMAND.search(text)
+        if found:
+            issues.append(_issue(
+                "SKILL_INSTANCE_COMMAND",
+                f"skill_draft 含实例级命令字面量 {found.group(0)[:60]!r}；改为原则描述",
+                field="skill_draft",
+            ))
+
     return L0Result(passed=not issues, issues=tuple(issues))
 
 
@@ -903,14 +1215,60 @@ def _observation_runs(
         run = run_map.get(source_id)
         if run is None and source_id in exp_map:
             run = run_map.get(exp_map[source_id].run_id)
-        if run is not None and str(run.run_id) not in seen:
+        if run is None:
+            return ()
+        if str(run.run_id) not in seen:
             seen.add(str(run.run_id))
             runs.append(run)
     return tuple(runs)
 
 
+def _check_skill_reference(
+    observation: Observation,
+    run: TaskRun,
+    base_snapshot: SkillSnapshot | None,
+    resolve_snapshot: Callable[[str], SkillSnapshot | None],
+) -> tuple[L1Status, str]:
+    data = observation.data
+    skill_id, version = data.get("skill_id"), data.get("version")
+    scope = data.get("scope", "run_snapshot")
+    if (set(data) - {"skill_id", "version", "scope"} or not isinstance(skill_id, str)
+            or not skill_id.strip() or type(version) is not int or version < 1):
+        return "UNVERIFIED", "Skill 引用缺少合法的结构化字段"
+    if scope == "proposal_base":
+        reference = base_snapshot
+        view = "提案基线"
+    elif scope in ("run_snapshot", "injected"):
+        snapshot_id = run.execution.skill_snapshot_id
+        if snapshot_id is None:
+            return "UNVERIFIED", "来源 TaskRun 缺少冻结快照标识"
+        try:
+            reference = resolve_snapshot(snapshot_id)
+        except (KeyError, OSError, SessionStoreError):
+            return "UNVERIFIED", f"无法读取或校验来源 TaskRun 的冻结快照 {snapshot_id}"
+        view = "来源 TaskRun 的冻结快照"
+    else:
+        return "UNVERIFIED", "无法识别 Skill 引用的 scope"
+
+    skill = next((item for item in reference.skills if item.skill_id == skill_id), None) if reference else None
+    if scope == "injected":
+        if skill_id not in run.execution.injected_skill_ids:
+            return "CONTRADICTED", "来源 TaskRun 未注入该 Skill"
+        if skill is None or skill.status != "active":
+            return "UNVERIFIED", "来源 TaskRun 的注入记录与冻结快照不一致"
+        view = "来源 TaskRun 的实际注入记录"
+    if skill is None:
+        return "CONTRADICTED", f"{view}中不存在该 Skill"
+    if skill.version != version:
+        return "CONTRADICTED", f"{view}记录的版本为 v{skill.version}，与声明的 v{version} 不一致"
+    return "VERIFIED", f"{view}中的 Skill 版本一致"
+
+
 def _check_observation(
-    observation: Observation, run: TaskRun, snapshot: SkillSnapshot | None,
+    observation: Observation,
+    run: TaskRun,
+    snapshot: SkillSnapshot | None,
+    resolve_snapshot: Callable[[str], SkillSnapshot | None],
 ) -> L1Check:
     data = observation.data
     status = "UNVERIFIED"
@@ -968,20 +1326,8 @@ def _check_observation(
             status, message = "VERIFIED", "要求可从任务文本直接核对"
         else:
             status, message = "UNVERIFIED", "要求与任务文本无直接包含关系，无法确定性核验"
-    elif observation.kind == "skill_reference" and keys == {"skill_id", "version"}:
-        skill_id = data.get("skill_id")
-        version = data.get("version")
-        if isinstance(skill_id, str) and type(version) is int:
-            if snapshot is None:
-                status, message = "CONTRADICTED", "空库快照中不存在该 Skill"
-            else:
-                skill = next((item for item in snapshot.skills if item.skill_id == skill_id), None)
-                if skill is None:
-                    status, message = "CONTRADICTED", "快照中不存在该 Skill"
-                elif skill.version != version:
-                    status, message = "CONTRADICTED", "快照中的 Skill 版本不一致"
-                else:
-                    status, message = "VERIFIED", "快照中的 Skill 版本一致"
+    elif observation.kind == "skill_reference":
+        status, message = _check_skill_reference(observation, run, snapshot, resolve_snapshot)
 
     return L1Check(
         claim_id=observation.claim_id, kind=observation.kind, status=status, message=message,
@@ -995,6 +1341,8 @@ def run_l1(
     snapshot: SkillSnapshot | None,
     experiences: Iterable[Experience],
     runs: Iterable[TaskRun],
+    session_id: str | None = None,
+    load_run_snapshot: Callable[[str], SkillSnapshot] | None = None,
 ) -> tuple[L1Check, ...]:
     """只读取真实运行记录，对有限事实做确定性核验；无法判断返回 UNVERIFIED。"""
     if not isinstance(proposal, SkillUpdateProposal):
@@ -1002,6 +1350,24 @@ def run_l1(
     if snapshot is not None and not isinstance(snapshot, SkillSnapshot):
         raise TypeError("snapshot 必须是 SkillSnapshot 或 None")
     exp_map, run_map = _source_maps(experiences, runs)
+    snapshots: dict[str, SkillSnapshot | None] = {}
+    if snapshot is not None:
+        snapshots[snapshot.snapshot_id] = snapshot
+    elif proposal.base_snapshot_digest == EMPTY_VIEW_DIGEST:
+        snapshots[proposal.base_snapshot_id] = None
+    if session_id is not None:
+        snapshots[dynamic_view_id(session_id)] = None
+
+    def resolve_snapshot(snapshot_id: str) -> SkillSnapshot | None:
+        if snapshot_id not in snapshots:
+            if load_run_snapshot is None:
+                raise KeyError(snapshot_id)
+            historical = load_run_snapshot(snapshot_id)
+            if not isinstance(historical, SkillSnapshot) or historical.snapshot_id != snapshot_id:
+                raise KeyError(snapshot_id)
+            snapshots[snapshot_id] = historical
+        return snapshots[snapshot_id]
+
     checks: list[L1Check] = []
     for observation in proposal.observations:
         claim_runs = _observation_runs(observation, exp_map, run_map)
@@ -1011,7 +1377,7 @@ def run_l1(
                 message="无法唯一确定来源 TaskRun", source_ids=observation.source_ids,
             ))
         else:
-            checks.append(_check_observation(observation, claim_runs[0], snapshot))
+            checks.append(_check_observation(observation, claim_runs[0], snapshot, resolve_snapshot))
     return tuple(checks)
 
 
@@ -1025,14 +1391,142 @@ class _L2Payload(BaseModel):
     d5: L2Dimension
 
 
-def _parse_l2(text: str) -> _L2Payload:
+class _CompletionL2Payload(_L2Payload):
+    completion_claims: tuple[CompletionClaim, ...]
+
+
+def _parse_l2(text: str, *, check_completion: bool = False) -> _L2Payload | _CompletionL2Payload:
     try:
         raw = json.loads(text, object_pairs_hook=_unique_pairs)
     except (json.JSONDecodeError, ValueError) as error:
         raise ValueError("Reviewer 响应不是合法 JSON 对象") from error
     if not isinstance(raw, dict):
         raise ValueError("Reviewer 响应必须是 JSON 对象")
-    return _L2Payload.model_validate(raw)
+    response_type = _CompletionL2Payload if check_completion else _L2Payload
+    return response_type.model_validate(raw)
+
+
+def _explicit_stops(procedure: tuple[str, ...]) -> dict[int, str | None]:
+    """Index affirmative, standalone stop directives. Leave implicit claims to the Reviewer."""
+    stops = {}
+    for index, instruction in enumerate(procedure):
+        # Match an imperative clause, not "do not stop", "stop searching" or "stop if ...".
+        for sentence in re.split(r"[.;!?]", instruction.casefold()):
+            stop = re.search(r"(?:^|[:,]|\bthen\b|\band\b)\s*stop(?: immediately)?\s*$", sentence)
+            if not stop:
+                continue
+            if re.search(r"\b(?:if|when|once)\s+(?:won\s*=\s*true|(?:the )?environment "
+                         r"(?:reports|confirms) (?:a win|success))\b", sentence):
+                continue
+            # A state predicate alone has no terminal action a reviewer can cite.
+            command = None
+            if stop.group().startswith(("and", "then")):
+                clause = re.split(r"[:,]|\bthen\b", sentence[:stop.start()].rstrip(" ,"))[-1].strip()
+                if clause and not clause.startswith(("if ", "when ", "once ")):
+                    command = clause
+            stops[index] = command
+            break
+    return stops
+
+
+def _review_index(
+    proposal: SkillUpdateProposal, checks: tuple[L1Check, ...], cited_experiences: list[Experience],
+    cited_runs: list[TaskRun], stops: dict[int, str | None],
+) -> dict:
+    """Small, reproducible pointers into the cited evidence. No new evidence is retrieved."""
+    experiences, runs = _source_maps(cited_experiences, cited_runs)
+    statuses = {check.claim_id: check.status for check in checks}
+    references = []
+    for item in proposal.observations:
+        if item.kind != "skill_reference":
+            continue
+        scope = item.data.get("scope", "run_snapshot")
+        sources = _observation_runs(item, experiences, runs)
+        snapshot_id = None
+        if scope == "proposal_base":
+            snapshot_id = proposal.base_snapshot_id
+        elif scope in ("run_snapshot", "injected") and len(sources) == 1:
+            snapshot_id = sources[0].execution.skill_snapshot_id
+        references.append({
+            "claim_id": item.claim_id, "scope": scope, "snapshot_id": snapshot_id,
+            "claimed_version": item.data.get("version"), "l1_status": statuses.get(item.claim_id),
+        })
+    draft = proposal.skill_draft
+    procedure = draft.procedure if draft else ()
+    return {
+        "required_stops": [
+            {"procedure_index": i, "text": procedure[i]} for i in stops
+        ],
+        "winning_transitions": [
+            {"run_id": str(run.run_id), "step_index": step.step_index, "action": step.action}
+            for run in cited_runs if run.result.success and draft
+            and (not draft.task_types or run.task.task_type in draft.task_types)
+            for step in run.steps if step.won and step.action in step.admissible_actions
+        ],
+        "skill_references": references,
+    }
+
+
+def _matches_command(template: str, action: str) -> bool:
+    """Bind each placeholder to one object name and an optional numeric instance."""
+    parts = re.split(r"(<[a-z_]+>)", template)
+    pattern = "".join(r"[a-z]+(?: \d+)?" if i % 2 else re.escape(text) for i, text in enumerate(parts))
+    return re.fullmatch(pattern, action.casefold()) is not None
+
+
+def _check_completion_evidence(
+    claim: CompletionClaim, cited_runs: dict[str, TaskRun], task_types: tuple[str, ...],
+    stops: dict[int, str | None],
+) -> CompletionCheck:
+    evidence = claim.evidence
+    if evidence is None:
+        issue = "missing_evidence"
+    elif evidence.run_id not in cited_runs:
+        issue = "uncited_run"
+    else:
+        run = cited_runs[evidence.run_id]
+        if task_types and run.task.task_type not in task_types:
+            issue = "wrong_task_type"
+        elif evidence.step_index >= len(run.steps):
+            issue = "invalid_step"
+        else:
+            step = run.steps[evidence.step_index]
+            if evidence.action not in step.admissible_actions:
+                issue = "action_not_admissible"
+            elif evidence.action != step.action:
+                issue = "action_not_executed"
+            elif not (step.won and run.result.success):
+                issue = "no_win"
+            elif claim.procedure_index in stops and stops[claim.procedure_index] is None:
+                issue = "state_only_stop"
+            elif (command := stops.get(claim.procedure_index)) and not _matches_command(command, evidence.action):
+                issue = "wrong_completion_action"
+            else:
+                issue = None
+    return CompletionCheck(procedure_index=claim.procedure_index, evidence=evidence, issue=issue)
+
+
+def _consistent_checks(
+    claims: tuple[CompletionClaim, ...], procedure: tuple[str, ...], stops: dict[int, str | None],
+    cited: dict[str, TaskRun], task_types: tuple[str, ...],
+) -> tuple[CompletionCheck, ...]:
+    indexed = {claim.procedure_index: claim for claim in claims}
+    if len(indexed) != len(claims):
+        raise ValueError("Use each procedure_index at most once")
+    # A one-based citation is recoverable only when the one supplied, verified win
+    # instantiates the sole stop command and the cited line cannot name that action.
+    if len(stops) == len(claims) == 1:
+        index, command = next(iter(stops.items()))
+        reported = claims[0].procedure_index
+        if (command and reported == index + 1
+                and not re.search(r"\b" + re.escape(command.split()[0]) + r"\b", procedure[reported].casefold())):
+            corrected = claims[0].model_copy(update={"procedure_index": index})
+            check = _check_completion_evidence(corrected, cited, task_types, stops)
+            if check.issue is None:
+                return (check.model_copy(update={"reported_procedure_index": reported}),)
+    for index in stops:
+        indexed.setdefault(index, CompletionClaim(procedure_index=index, evidence=None))
+    return tuple(_check_completion_evidence(indexed[i], cited, task_types, stops) for i in sorted(indexed))
 
 
 def run_l2(
@@ -1075,10 +1569,18 @@ def run_l2(
         "cited_experiences": [experience.model_dump(mode="json") for experience in cited_experiences],
         "cited_runs": [run.model_dump(mode="json") for run in cited_runs],
     }
+    consistent = prompt_version == CONSISTENT_REVIEWER_PROMPT_VERSION
+    draft = proposal.skill_draft
+    procedure = draft.procedure if draft else ()
+    stops = _explicit_stops(procedure) if consistent else {}
+    if consistent:
+        payload["review_index"] = _review_index(proposal, checks, cited_experiences, cited_runs, stops)
     messages = [
-        Message(role="system", content=REVIEWER_SYSTEM),
+        Message(role="system", content=_prompt_text("reviewer", prompt_version)),
         Message(role="user", content=json.dumps(payload, ensure_ascii=False, sort_keys=True)),
     ]
+    check_completion = consistent or prompt_version == COMPLETION_REVIEWER_PROMPT_VERSION
+    completion_checks = None
     retries, repairs = 0, 0
     while True:
         if tracker is not None:
@@ -1099,7 +1601,19 @@ def run_l2(
             retries += 1
             continue
         try:
-            parsed = _parse_l2(completion.content)
+            parsed = _parse_l2(completion.content, check_completion=check_completion)
+            if isinstance(parsed, _CompletionL2Payload):
+                claims = parsed.completion_claims
+                if any(claim.procedure_index >= len(procedure) for claim in claims):
+                    raise ValueError("completion_claims must refer to an existing procedure step")
+                cited = {str(run.run_id): run for run in cited_runs}
+                task_types = draft.task_types if draft else ()
+                if consistent:
+                    completion_checks = _consistent_checks(claims, procedure, stops, cited, task_types)
+                else:
+                    completion_checks = tuple(
+                        _check_completion_evidence(claim, cited, task_types, stops) for claim in claims
+                    )
             break
         except (ValueError, ValidationError) as error:
             if repairs >= 1:
@@ -1107,8 +1621,11 @@ def run_l2(
             if tracker is not None:
                 tracker.format_repair()
             repairs += 1
+            fields = "d1, d2, d3, d4, d5 and completion_claims" if check_completion else "d1, d2, d3, d4, d5"
             messages.append(Message(role="user", content=(
-                "Return corrected JSON with only d1, d2, d3, d4, d5 and the required dimension fields. "
+                f"Your previous response was rejected by the schema validator: {error}\n"
+                f"Return corrected JSON with only {fields}. Strict rules: PASS requires issues=[] and "
+                "repairable=false (use PARTIAL if you have any concern); PARTIAL/FAIL require at least one issue. "
                 "Keep the original trusted evidence unchanged. Previous response:\n" + completion.content
             )))
     return L2Review(
@@ -1116,6 +1633,7 @@ def run_l2(
         reviewer_model_id=client.description.model_id,
         reviewer_prompt_version=prompt_version,
         created_at=created_at or datetime.now(timezone.utc),
+        completion_checks=completion_checks,
     )
 
 
@@ -1127,6 +1645,8 @@ def decide_gate(
     l1: Iterable[L1Check] | None = None,
     l2: L2Review | None = None,
     revision_attempt: int = 0,
+    l2_pass_threshold: int = 5,
+    blocking_dimensions: tuple[str, ...] = (),
 ) -> GateDecision:
     """确定性决策表；LLM 只提供维度状态，最终分类由代码计算。"""
     if gate_mode not in ("naive", "quality_gated"):
@@ -1137,6 +1657,13 @@ def decide_gate(
         raise TypeError("proposal 必须是 SkillUpdateProposal")
     if type(revision_attempt) is not int or revision_attempt not in (0, 1):
         raise ValueError("revision_attempt 必须是 0 或 1")
+    if type(l2_pass_threshold) is not int or not (1 <= l2_pass_threshold <= 5):
+        raise ValueError("l2_pass_threshold 必须是 1..5 的整数")
+    blocking = tuple(blocking_dimensions)
+    if any(item not in ("d1", "d2", "d3", "d4", "d5") for item in blocking):
+        raise ValueError("blocking_dimensions 只能包含 d1..d5")
+    if len(blocking) != len(set(blocking)):
+        raise ValueError("blocking_dimensions 不能重复")
     if not l0.passed:
         return "REJECT"
     if proposal.operation == "NO_CHANGE":
@@ -1157,13 +1684,15 @@ def decide_gate(
     dimensions = l2.dimensions
     if any(dimension.status == "FAIL" and not dimension.repairable for dimension in dimensions):
         return "REJECT"
-    soft_failure = any(
-        dimension.status == "PARTIAL" or (dimension.status == "FAIL" and dimension.repairable)
-        for dimension in dimensions
-    )
-    if repairable_l1 or soft_failure:
+    if repairable_l1 or any(check.issue is not None for check in l2.completion_checks or ()):
         return "REQUEST_REVISION" if revision_attempt == 0 else "REJECT"
-    return "ACCEPT"
+    if any(getattr(l2, key).status != "PASS" for key in blocking):
+        # 阻断维度即使未达 FAIL，也不允许被其余 PASS 求和抵消。
+        return "REQUEST_REVISION" if revision_attempt == 0 else "REJECT"
+    pass_count = sum(1 for dimension in dimensions if dimension.status == "PASS")
+    if pass_count >= l2_pass_threshold:
+        return "ACCEPT"
+    return "REQUEST_REVISION" if revision_attempt == 0 else "REJECT"
 
 
 def gate_proposal(
@@ -1180,6 +1709,10 @@ def gate_proposal(
     gate_result_id: str | None = None,
     created_at: datetime | None = None,
     tracker: UpdateBudget | None = None,
+    l2_pass_threshold: int = 5,
+    blocking_dimensions: tuple[str, ...] = (),
+    forbid_instance_commands: bool = False,
+    load_run_snapshot: Callable[[str], SkillSnapshot] | None = None,
 ) -> GateResult:
     """执行共同 L0；Gated 再执行 L1/L2，并返回结构化 GateResult。"""
     if gate_mode not in ("naive", "quality_gated"):
@@ -1195,6 +1728,7 @@ def gate_proposal(
     l0 = validate_l0(
         proposal, session_id=session_id, current_experience_id=current_experience_id,
         snapshot=snapshot, experiences=experiences, runs=runs,
+        forbid_instance_commands=forbid_instance_commands,
     )
     revision_attempt = proposal.revision_attempt
     revision_of = proposal.revision_of
@@ -1202,6 +1736,7 @@ def gate_proposal(
     if not l0.passed or gate_mode == "naive" or proposal.operation == "NO_CHANGE":
         decision = decide_gate(
             gate_mode, l0, proposal, revision_attempt=revision_attempt,
+            l2_pass_threshold=l2_pass_threshold, blocking_dimensions=blocking_dimensions,
         )
         return GateResult(
             gate_result_id=gate_result_id, proposal_id=proposal.proposal_id,
@@ -1211,7 +1746,10 @@ def gate_proposal(
         )
     if l2_client is None:
         raise ValueError("Quality-Gated 需要 l2_client")
-    l1 = run_l1(proposal, snapshot=snapshot, experiences=experiences, runs=runs)
+    l1 = run_l1(
+        proposal, snapshot=snapshot, experiences=experiences, runs=runs,
+        session_id=session_id, load_run_snapshot=load_run_snapshot,
+    )
     try:
         l2 = run_l2(
             l2_client, proposal, snapshot=snapshot, experiences=experiences, runs=runs,
@@ -1227,6 +1765,7 @@ def gate_proposal(
         )
     decision = decide_gate(
         gate_mode, l0, proposal, l1=l1, l2=l2, revision_attempt=revision_attempt,
+        l2_pass_threshold=l2_pass_threshold, blocking_dimensions=blocking_dimensions,
     )
     return GateResult(
         gate_result_id=gate_result_id, proposal_id=proposal.proposal_id,
@@ -1234,6 +1773,45 @@ def gate_proposal(
         l1=l1, l2=l2, decision=decision, technical_error=None,
         revision_attempt=revision_attempt, revision_of=revision_of, created_at=now,
     )
+
+
+def _review_fix_hints(gate_result: GateResult) -> str:
+    """把 Reviewer 的具体意见与维度状态转成定向改写指令。"""
+    lines: list[str] = []
+    review = gate_result.l2
+    if review is not None:
+        for check in review.completion_checks or ():
+            if check.issue is not None:
+                lines.append(
+                    f"Completion assertion in procedure[{check.procedure_index}] has no verified winning "
+                    f"transition ({check.issue}). Restrict or remove the unsupported completion instruction. "
+                    "Keep the supported search or recovery guidance and use only the same cited evidence."
+                )
+        for key, label in (
+            ("d1", "D1 evidence consistency"), ("d2", "D2 generalizability"),
+            ("d3", "D3 actionability"), ("d4", "D4 applicability"), ("d5", "D5 library consistency"),
+        ):
+            dimension = getattr(review, key)
+            if dimension.status == "PASS":
+                continue
+            issues = "; ".join(dimension.issues[:3])
+            lines.append(f"{label} is {dimension.status}: {issues}")
+    for check in gate_result.l1 or ():
+        if check.status != "VERIFIED":
+            lines.append(f"L1 {check.kind} check {check.claim_id} is {check.status}: {check.message}")
+    return "\n".join(lines) if lines else "No specific issue was recorded."
+
+
+_D2_REWRITE_RULES = (
+    "If D2 (generalizability) is not PASS, rewrite the skill as follows: replace every concrete object or "
+    "receptacle identifier with a role; restate each procedure step as [condition] -> [action on a role]; "
+    "use role placeholders such as take <target> from <receptacle>; move episode-specific detail out of the "
+    "skill or drop it; widen task_types only where the same flow genuinely applies. "
+    "If D3 (actionability) is not PASS, keep the environment action verbs and add the missing preconditions "
+    "instead of deleting the step. If D1 is not PASS, fix or remove the unsupported claims without adding "
+    "new sources. If D4 is not PASS, state task-structure preconditions rather than episode facts. "
+    "If D5 is not PASS, align the content with the existing active skills instead of duplicating them. "
+)
 
 
 def generate_revision(
@@ -1288,9 +1866,10 @@ def generate_revision(
     payload["original_proposal"] = original.model_dump(mode="json")
     payload["gate_result"] = gate_result.model_dump(mode="json")
     payload["revision_instruction"] = (
-        "Return a corrected proposal JSON payload for P1. You may correct claims, change the skill content, "
-        "or legally change the operation, including NO_CHANGE. Do not add source_experience_ids or "
-        "source_run_ids beyond the original proposal."
+        "Return a corrected proposal JSON payload for P1. Fix only what the review flagged; you may correct "
+        "claims, change the skill content, or legally change the operation, including NO_CHANGE. Do not add "
+        "source_experience_ids or source_run_ids beyond the original proposal.\n"
+        "Reviewer findings:\n" + _review_fix_hints(gate_result) + "\n" + _D2_REWRITE_RULES
     )
     messages = [
         Message(
@@ -2034,6 +2613,9 @@ class LearningSession:
         settings: S6Settings,
         output_dir: Path | None = None,
         reviewer_client: LLMClient | None = None,
+        code_revision: str | None = None,
+        environment_version: str | None = None,
+        api_budget: SessionAPIBudget | None = None,
     ) -> None:
         if not isinstance(store, SessionStore):
             raise TypeError(f"store 必须是 SessionStore，实际为 {type(store).__name__}")
@@ -2065,10 +2647,14 @@ class LearningSession:
         self.reviewer = reviewer_client
         self.loop = AgentLoop(
             environment, action_client, max_steps=settings.max_steps,
+            action_prompt_version=settings.action_prompt_version,
             experiment_id=settings.experiment_id,
+            code_revision=code_revision, environment_version=environment_version,
         )
         self.updater = SkillUpdater(store)
-        api_budget = SessionAPIBudget(store, settings.global_api_budget)
+        if api_budget is not None and api_budget.settings != settings.global_api_budget:
+            raise ValueError("Shared API budget must match the experiment settings")
+        api_budget = api_budget or SessionAPIBudget(store, settings.global_api_budget)
         if settings.allow_paid_api:
             if self.loop.client.description.provider != 'mock':
                 self.loop.client = BudgetedClient(self.loop.client, api_budget, role='action')
@@ -2278,7 +2864,10 @@ class LearningSession:
             snapshot=context.snapshot, experiences=experiences, runs=runs,
             gate_mode=self.settings.gate_mode, l2_client=self.reviewer,
             l2_prompt_version=self.settings.reviewer.prompt_version,
-            tracker=tracker,
+            tracker=tracker, l2_pass_threshold=self.settings.l2_pass_threshold,
+            blocking_dimensions=self.settings.blocking_dimensions,
+            forbid_instance_commands=self.settings.forbid_instance_commands,
+            load_run_snapshot=self.store.load_run_snapshot,
         )
 
     def _budget_for(self, index: int, task: TaskSpec, now: datetime) -> UpdateBudget:
@@ -2472,15 +3061,25 @@ class LearningSession:
                     snapshot=frozen_snapshot, context=dynamic_context, created_at=now,
                 )
                 checkpoint = self.store.checkpoint()
+                history_entries = self.store.read_history(
+                    max_task_sequence=tracker.state.task_sequence - 1,
+                )
                 hits = select_history(
                     session_id=self.store.session_id, current=experience,
                     current_task_text=task.task_text,
                     current_injected_skills=provenance.injected_skills,
-                    entries=self.store.read_history(
-                        max_task_sequence=tracker.state.task_sequence - 1,
-                    ),
+                    entries=history_entries,
                     max_task_sequence=tracker.state.task_sequence - 1,
                     config=self.settings.history,
+                )
+                hits = _reserve_same_type_hits(
+                    hits, history_entries, task_type=task.task_type,
+                    session_id=self.store.session_id, current=experience,
+                    current_task_text=task.task_text,
+                    current_injected_skills=provenance.injected_skills,
+                    max_task_sequence=tracker.state.task_sequence - 1,
+                    config=self.settings.history,
+                    limit=self.settings.history.limit,
                 )
                 entry = build_history_entry(
                     session_id=self.store.session_id,
@@ -2709,6 +3308,10 @@ class LearningSession:
                         l2_client=self.reviewer,
                         l2_prompt_version=self.settings.reviewer.prompt_version,
                         created_at=now, tracker=tracker,
+                        l2_pass_threshold=self.settings.l2_pass_threshold,
+                        blocking_dimensions=self.settings.blocking_dimensions,
+                        forbid_instance_commands=self.settings.forbid_instance_commands,
+                        load_run_snapshot=self.store.load_run_snapshot,
                     )
                     decisions.append(conflict_gate.decision)
                     self._append_stage(

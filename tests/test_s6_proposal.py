@@ -139,6 +139,110 @@ class ProposalGenerationTests(unittest.TestCase):
             self.assertIn(policy, system.content)
         self.assertIn("Put a clean mug", user.content)
 
+    def _draft_with_text(self, **text):
+        base = dict(
+            skill_id="new-skill", skill_name="Skill new-skill",
+            description="Reusable guidance.", applicable_conditions=("When the task matches.",),
+            procedure=("Do the matching action.",), keywords=("mug",),
+            task_types=("pick_clean_then_place_in_recep",),
+            source_experience_ids=(self.experience.experience_id,),
+        )
+        base.update(text)
+        return SkillDraft(**base)
+
+    def _proposal_from_draft(self, draft):
+        return SkillUpdateProposal(
+            proposal_id="prop:style", update_id="upd:style", operation="ADD",
+            base_snapshot_id=self.snapshot.snapshot_id, base_snapshot_digest=self.snapshot.digest,
+            target_skill_id=None, target_version=None, skill_draft=draft,
+            retire_skill_ids=(), retire_reason=None,
+            source_experience_ids=(self.experience.experience_id,),
+            source_run_ids=(str(self.run.run_id),),
+            observations=(Observation(
+                claim_id="c1", kind="task_result", source_ids=(self.experience.experience_id,),
+                text="The task succeeded.",
+                data={"success": True, "termination_reason": "success", "step_count": 1},
+            ),),
+            inferences=(Inference(
+                inference_id="i1", text="Reusable.", based_on_claim_ids=("c1",),
+            ),),
+            rationale="Use the evidence.", generator_model_id="mock-generator-v1",
+            generator_prompt_version=PROPOSAL_PROMPT_VERSION, created_at=T0,
+        )
+
+    def test_instance_commands_are_rejected_only_when_enabled(self):
+        """开关开启时禁止引号包裹的实例级命令；默认关闭以保持历史行为。"""
+        draft = self._draft_with_text(procedure=("First 'go to desk 1'.",))
+        proposal = self._proposal_from_draft(draft)
+        common = dict(session_id="s6-test", current_experience_id=self.experience.experience_id,
+                      snapshot=self.snapshot, experiences=(self.experience,), runs=(self.run,))
+
+        enabled = validate_l0(proposal, forbid_instance_commands=True, **common)
+        self.assertFalse(enabled.passed)
+        self.assertIn("SKILL_INSTANCE_COMMAND", [issue.code for issue in enabled.issues])
+
+        disabled = validate_l0(proposal, **common)
+        self.assertTrue(disabled.passed)
+
+    def test_principle_wording_passes_instance_command_rule(self):
+        """纯原则描述（与真实 seed 语料一致的写法）不应被误伤。"""
+        draft = self._draft_with_text(
+            procedure=("Navigate to the receptacle holding the target object.",
+                       "Pick up the target object, then apply the required transformation."),
+            pitfalls=("Emitting an action that is not in admissible_actions terminates the run.",),
+        )
+        proposal = self._proposal_from_draft(draft)
+        result = validate_l0(
+            proposal, session_id="s6-test",
+            current_experience_id=self.experience.experience_id, snapshot=self.snapshot,
+            experiences=(self.experience,), runs=(self.run,), forbid_instance_commands=True,
+        )
+        self.assertTrue(result.passed, [issue.code for issue in result.issues])
+
+    def test_payload_carries_normalized_same_type_instances(self):
+        """同类历史实例必须以"动词+角色"形式出现，不得泄漏实例编号。"""
+        from skillevo.contracts import StepRecord
+        snapshot = make_snapshot([make_skill("alpha")])
+        current_run, current_exp = make_context(snapshot)
+        history_step = StepRecord(
+            step_index=0, observation_before="You see a counter.",
+            admissible_actions=("go to desk 1",), action="go to desk 1",
+            observation_after="You arrive at desk 1.", done=True, won=True,
+        )
+        history_run = make_dynamic_run(
+            build_dynamic_context(
+                make_task(task_id="alfworld:train/sample/2"), snapshot, session_id="s6-test"),
+            task=make_task(task_id="alfworld:train/sample/2"), run_id=RUN_ID_2, steps=(history_step,),
+        )
+        history_exp = build_experience(history_run, created_at=T0)
+        entry = make_history_entry(
+            task_sequence=0, task_instance_id="alfworld:train/sample/2",
+            run_id=RUN_ID_2, experience_id=history_exp.experience_id,
+            base_snapshot_id=snapshot.snapshot_id, base_snapshot_digest=snapshot.digest,
+        )
+        context = ProposalContext(
+            session_id="s6-test", current_run=current_run, current_experience=current_exp,
+            history=(HistoryHit(entry=entry, score=1.0, matched_task_type=True),),
+            history_experiences=(history_exp,), history_runs=(history_run,), snapshot=snapshot,
+        )
+        _, user = build_proposal_messages(context)
+        payload = json.loads(user.content)
+        instances = payload["same_type_instances"]
+        self.assertEqual(len(instances), 1)
+        self.assertEqual(instances[0]["action_kinds"], ["go to <receptacle>"])
+        self.assertNotIn("desk 1", json.dumps(instances))
+        self.assertEqual(payload["task_type_coverage"], {"pick_clean_then_place_in_recep": 1})
+
+    def test_prompt_pool_states_aggregation_rules(self):
+        client = ScriptedClient([json.dumps(self._payload())])
+        generate_proposal(
+            client, self.context, proposal_id="prop:agg", update_id="upd:agg", created_at=T0,
+        )
+        system = client.calls[0][0].content
+        self.assertIn("same_type_instances", system)
+        self.assertIn("task_type_coverage", system)
+        self.assertIn("cite them all in source_experience_ids", system)
+
     def test_prompt_locks_conservative_no_change_policy(self):
         client = ScriptedClient([json.dumps(self._payload())])
         generate_proposal(
@@ -200,6 +304,40 @@ class ProposalGenerationTests(unittest.TestCase):
         self.assertEqual(raised.exception.code, "format_error")
         self.assertEqual(raised.exception.attempts, 2)
         self.assertEqual(len(client.calls), 2)
+
+    def test_repair_message_restates_operation_field_contract(self):
+        """真实模型会给出 NO_CHANGE + skill_draft；修复消息必须重申各操作字段规则。"""
+        invalid = self._payload(
+            operation="NO_CHANGE", target_skill_id="alpha", target_version=1,
+            skill_draft=self._draft("alpha"),
+        )
+        client = ScriptedClient([json.dumps(invalid), json.dumps(self._payload())])
+        proposal = generate_proposal(
+            client, self.context, proposal_id="prop:strict", update_id="upd:strict", created_at=T0,
+        )
+        self.assertEqual(proposal.operation, "ADD")
+        repair = client.calls[1][-1].content
+        self.assertIn("schema validator", repair)
+        for rule in ("NO_CHANGE ->", "ADD ->", "REVISE ->", "RETIRE ->", "REVISE_RETIRE ->"):
+            self.assertIn(rule, repair)
+
+    def test_system_prompt_states_operation_field_contract(self):
+        client = ScriptedClient([json.dumps(self._payload())])
+        generate_proposal(
+            client, self.context, proposal_id="prop:contract", update_id="upd:contract", created_at=T0,
+        )
+        system = client.calls[0][0].content
+        self.assertIn("Do not attach a draft or a target to NO_CHANGE", system)
+        for rule in ("ADD ->", "REVISE ->", "RETIRE ->", "REVISE_RETIRE ->"):
+            self.assertIn(rule, system)
+        self.assertIn("SUBSET of source_experience_ids", system)
+        self.assertIn("at least one observation", system)
+        self.assertIn("Canonical shape for an ADD proposal", system)
+        self.assertIn("PROCEDURE FOR A TASK FAMILY", system)
+        self.assertIn("take <target> from <receptacle>", system)  # 角色占位符
+        self.assertIn("prefer fewer, broader, reusable skills", system)  # 鼓励综合型 Skill
+        self.assertIn("silently verify", system)  # 输出前自查
+        self.assertIn("desk 1, mug 3", system)  # 反例必须出现在提示词里
 
     def test_technical_retries_are_bounded(self):
         client = ScriptedClient([

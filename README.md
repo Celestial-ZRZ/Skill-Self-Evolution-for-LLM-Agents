@@ -4,6 +4,8 @@
 
 ## 项目当前阶段
 
+S7 本地修复了 L1 历史 Skill 版本的取证错误。原始会话回审定位了 Reviewer 已指出风险后仍放行的案例，也查到历史注入事实未被识别的案例。全量 413 项禁网测试通过，真实 API 请求为 0。详见 [L1 修复与回审](docs/reviews/S7-L1-RECHECK-2026-12-12.md)、[项目进度](docs/PROGRESS.md)与 [S7 运行说明](docs/S7_RUN_REPRODUCIBILITY.md)。
+
 S4 无 Skill Agent Loop 与执行日志已验收并合并 main，TASK 002 为 Done。33 项离线测试通过，DeepSeek 在一个训练关卡上完成了真实多步执行。阶段记录见 [TASK 002](docs/TASKS/002-S4-AGENT-LOOP.md)。
 
 S5 的 Experience、Skill 快照、确定性检索、静态注入与证据归档已实现，TASK 003 为 **Done**，PR #1 合并提交 `0d8d50c`。功能和调用方式见 [S5 交接单](docs/HANDOFF-S5.md)，历史验证见 [审查记录](docs/reviews/S5-2026-11-09.md#7-后续修复记录)。

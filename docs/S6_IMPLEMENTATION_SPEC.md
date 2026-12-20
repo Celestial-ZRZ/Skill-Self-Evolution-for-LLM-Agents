@@ -91,6 +91,8 @@
 
 首版支持能够可靠核验的 `task_result`、`action_occurred`、`environment_feedback`、可结构化的 `task_requirement`、`skill_reference`。按需要读取真实 TaskRun，返回 `VERIFIED / CONTRADICTED / UNVERIFIED`。无法通过结构化规则确定时必须返回 UNVERIFIED，不猜测或把未经证实的因果解释视为事实。
 
+`skill_reference` 的 `skill_id/version` 默认锚定 `source_ids` 所指向的唯一 TaskRun，以该运行冻结的快照为证据。需要核对实际注入或提案基线时，分别使用 `scope=injected` 或 `scope=proposal_base`。已知空库和快照缺失分别记录为可核对事实和证据不足。详见 [Observation 契约](modules/evolution.md#2-数据结构)和 [S7 回审证据](reviews/S7-L1-RECHECK-2026-12-12.md)。
+
 ### L2：仅 Quality-Gated 的五维 LLM 语义检查
 
 | 维度 | 标准 |

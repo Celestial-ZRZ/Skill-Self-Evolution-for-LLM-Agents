@@ -1,0 +1,19 @@
+# S7 多任务池配置：data_path 由 PooledAlfworldEnvironment 按 trial 覆盖；
+# task_types 覆盖全部六类。eval 数据键由适配器按 split 写入。
+dataset:
+  data_path: ${ALFWORLD_DATA}/full/json_2.1.1/train
+  eval_id_data_path: ${ALFWORLD_DATA}/full/json_2.1.1/valid_seen
+  eval_ood_data_path: ${ALFWORLD_DATA}/full/json_2.1.1/valid_unseen
+  num_train_games: 1
+  num_eval_games: 1
+env:
+  type: AlfredTWEnv
+  task_types: [1, 2, 3, 4, 5, 6]
+  domain_randomization: false
+  goal_desc_human_anns_prob: 0
+  expert_type: handcoded
+general:
+  training_method: dqn
+rl:
+  training:
+    max_nb_steps_per_episode: 20

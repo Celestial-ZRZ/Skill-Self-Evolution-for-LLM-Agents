@@ -33,19 +33,24 @@ S6 演化服务入口：读取离线配置、生成单份 `SkillUpdateProposal`�
 
 L0 问题码（节选）：`BASE_SNAPSHOT_MISMATCH`、`SOURCE_LIMIT`、`CURRENT_EXPERIENCE_MISSING`、`SOURCE_EXPERIENCE_MISSING`、`SOURCE_RUN_MISSING`、`SOURCE_RUN_UNLINKED`、`SOURCE_SPLIT`、`SOURCE_FACT_MISMATCH`、`ADD_TARGET_EXISTS`、`TARGET_NOT_IN_SNAPSHOT`、`TARGET_VERSION_MISMATCH`、`TARGET_NOT_ACTIVE`、`RETIRE_SKILL_NOT_IN_SNAPSHOT`、`RETIRE_SKILL_NOT_ACTIVE`、`RETIRE_SOURCE_COUNT`、`RETIRE_REASON_MISSING`、`OBSERVATION_SOURCE_MISSING`、`INFERENCE_SOURCE_MISSING`。
 
-L1 只读取真实 `TaskRun`/`Experience` 与结构化 `Observation.data`：
+L1 按真实 `TaskRun`、`Experience`、冻结快照与结构化 `Observation.data` 核验有限事实。
 - `task_result` 核对 success/termination_reason/step_count；
 - `action_occurred` 核对 step_index/action；
 - `environment_feedback` 核对 step_index/observation_after/done/won；
 - `task_requirement` 只做任务文本直接包含检查；
-- `skill_reference` 核对冻结快照中的 skill_id/version。
-缺失、格式未知或来源 TaskRun 不唯一时返回 `UNVERIFIED`，不猜测。CONTRADICTED 默认标记为可修复，供一次修订纠正。
+- `skill_reference` 按来源运行的 `execution.skill_snapshot_id` 查找冻结快照，或按声明的 `scope=proposal_base` 查提案基线。`scope=injected` 使用原运行的注入 ID 与同一快照核对。详见 [Observation 契约](evolution.md#2-数据结构)。
+
+学习会话和冲突重生成通过 `SessionStore.load_run_snapshot` 加载种子或会话快照。同一 L1 调用内复用已加载的快照。已知空库来自 `s6-empty:<session_id>`，可核验“当时尚无该 Skill”的事实。加载失败、来源缺失或不唯一、字段不受支持时返回 `UNVERIFIED`。确定的矛盾返回 `CONTRADICTED` 并进入现有修订规则。
 
 L2 Reviewer 输入为 proposal、L1、冻结快照、被引用 Experience/TaskRun；输出 D1 证据一致性、D2 可泛化性、D3 可执行性、D4 适用条件、D5 库内一致性。Reviewer 的 Prompt 明确说明 rationale/inferences 只是声明，不是事实。
 
+S7 可在独立实验配置中设置 `reviewer_prompt_version: s6-review-v3-completion-evidence`。新版评审为声称能直接完成任务的 procedure 步骤提供结构化引用，程序核验引用动作是否合法、是否实际执行并获得 `won=true`。不支持的完成声明在首稿要求修订，修订后仍存在则拒绝。详见 [完成动作证据规则](../reviews/S7-COMPLETION-EVIDENCE-2026-12-13.md)。
+
+可选 `s6-review-v4-consistent-evidence` 在 v3 的输入中增加 `review_index`，列明需要核验的停止指令、同类已引用获胜步骤和历史 Skill 引用的快照范围。按零基步骤编号核对，漏报不再绕过证据检查。显式命令还要匹配动作模板，单凭状态不能借用另一动作的成功。隐含完成声明和前置条件是否匹配仍需 Reviewer 判断。[编号纠正、结果与限制](../reviews/S7-OFFLINE-CONSISTENCY-2026-12-14.md)。v1 至 v3 的原评审规则不变。
+
 确定性决策：
 - L0 失败 → `REJECT`；NO_CHANGE 通过 L0 → `UNCHANGED`；Naive 通过 L0 → `ACCEPT`。
-- Gated：存在不可修复 L1 矛盾或不可修复 L2 FAIL → `REJECT`；存在可修复 L1 矛盾或 PARTIAL/可修复 FAIL → 未修订时 `REQUEST_REVISION`，已修订则 `REJECT`；全部 PASS 且无阻断 L1 → `ACCEPT`。
+- Gated 优先拒绝不可修复的 L1 矛盾或 L2 FAIL。可修复的 L1 矛盾、必过维度未达到 PASS、PASS 总数低于配置阈值，均在初稿触发 `REQUEST_REVISION`，在修订稿触发 `REJECT`。其余提案 `ACCEPT`。默认阈值为 5，归档的 S7 full 和 r2 配置为 3，且未设置必过维度。
 - 模型/API/解析故障写入 `technical_error`，`decision` 为空，不伪装 Reject/Accept。
 - `UNVERIFIED` 不机械失败；由 L2 判断支持程度。
 
@@ -61,6 +66,7 @@ SkillUpdater：
 `StageRecord`（`frozen=True`，`extra="forbid"`）：`event_id`、`task_index`、`task_instance_id`、`stage`、`run`/`experience`/`proposal`/`gate_result`/`evolution` 载荷、`created_at`。`EVIDENCE`/`PROPOSAL` 必须带 TaskRun 与 Experience，`PROPOSAL`/`REVISION`/`CONFLICT` 必须带 proposal，`GATE`/`REVISION_GATE` 必须带 gate_result，`UPDATE` 必须带 evolution；`EVIDENCE` 在写历史前落盘，用于崩溃后恢复证据，不替代 `pending_prepare`。
 
 LearningSession：
+- 可选 `code_revision` / `environment_version` 进入学习 TaskRun；可选 `api_budget` 供 S7 共用实验总账本，必须与 `settings.global_api_budget` 配置相等。省略时保留 S6 原有会话预算行为；不改变每任务更新次数预算或 Gate 规则。
 - `tasks` 按传入顺序执行，不重排；每个任务开始前从 `Active` 读取冻结快照，动态上下文只注入该快照的 active Skill。
 - 任务运行使用 `run_logged_task`，Experience/Provenance/HistoryEntry 写入会话；历史检索只读已提交序号。
 - Naive/Gated 共用同一运行、检索、生成、L0、Updater 生命周期；Gated 仅额外调用 L1/L2。
@@ -71,12 +77,18 @@ LearningSession：
 
 ## 3. 接口
 
+| 名字 | 作用 |
+|---|---|
+| `prompt_metadata` | 返回实际注册的 Generator/Reviewer Prompt 版本和 SHA-256；当前 v9/v2 与历史 v1 正文分别绑定，未知版本拒绝。完整历史流程复现仍须检出对应 Git 提交。 |
+
 | 名字 | 作用 | 参数 | 返回 | 异常 |
 |---|---|---|---|---|
-| `PROPOSAL_PROMPT_VERSION` | 默认 Proposal Prompt 版本 | — | `"s6-proposal-json-v1"` | — |
-| `REVIEWER_PROMPT_VERSION` | 默认 Reviewer Prompt 版本 | — | `"s6-review-v1"` | — |
+| `PROPOSAL_PROMPT_VERSION` | 默认 Proposal Prompt 版本 | — | `"s6-proposal-json-v9"` | — |
+| `REVIEWER_PROMPT_VERSION` | 默认 Reviewer Prompt 版本 | — | `"s6-review-v2"` | — |
+| `COMPLETION_REVIEWER_PROMPT_VERSION` | 可选的完成动作证据评审版本 | — | `"s6-review-v3-completion-evidence"` | — |
+| `CONSISTENT_REVIEWER_PROMPT_VERSION` | 可选的停止指令与引用范围核验版本 | — | `"s6-review-v4-consistent-evidence"` | — |
 | `BudgetSettings` | 预算与熔断阈值 | `**fields` | `BudgetSettings` | `pydantic.ValidationError` |
-| `LearningSession` | 固定顺序多任务学习闭环 | `store`；`environment`；`action_client`；`generator_client`；`tasks`；`settings`；`output_dir`；`reviewer_client` | 实例 | `TypeError`；`ValueError` |
+| `LearningSession` | 固定顺序多任务学习闭环 | `store`；`environment`；`action_client`；`generator_client`；`tasks`；`settings`；`output_dir`；`reviewer_client`；`code_revision`；`environment_version`；`api_budget` | 实例 | `TypeError`；`ValueError` |
 | `ProposalBudget` | 单次生成尝试上限 | `max_attempts`；`technical_retries`；`format_repairs` | `ProposalBudget` | `pydantic.ValidationError` |
 | `ProposalContext` | Generator 只读上下文 | `session_id`；`current_run`；`current_experience`；`history`；`history_experiences`；`history_runs`；`snapshot` | `ProposalContext` | `pydantic.ValidationError` |
 | `PreparedUpdate` | PREPARE 返回的待提交快照 | `update_id`；`proposal_id`；`gate_result_id`；`operation`；父/新快照字段；`created_at` | `PreparedUpdate` | `pydantic.ValidationError` |
@@ -95,10 +107,10 @@ LearningSession：
 | `generate_conflict_proposal` | 基于最新 Active 重生成过期提案，保留原运行证据 | `client`；`context`；`previous_proposal`；`conflict`；`latest_snapshot`；`tracker`；`budget`；`prompt_version`；`created_at` | `SkillUpdateProposal` | `TypeError`；`ValueError`；`ProposalGenerationError`；`UpdateBudgetExceeded` |
 | `load_settings` | 读取 YAML 配置 | `path: Path` | `S6Settings` | `FileNotFoundError`；`ValueError` |
 | `validate_l0` | 共同 L0 校验 | `proposal`；`session_id`；`current_experience_id`；`snapshot`；`experiences`；`runs` | `L0Result` | `TypeError`；`ValueError` |
-| `run_l1` | 有限事实核验 | `proposal`；`snapshot`；`experiences`；`runs` | `tuple[L1Check, ...]` | `TypeError`；`ValueError` |
+| `run_l1` | 有限事实核验 | `proposal`、`snapshot`、`experiences`、`runs`、可选 `session_id` 与 `load_run_snapshot` | `tuple[L1Check, ...]` | `TypeError`、`ValueError` |
 | `run_l2` | 五维独立评审 | `client`；`proposal`；`snapshot`；`experiences`；`runs`；`l1`；`prompt_version`；`created_at`；`tracker` | `L2Review` | `TypeError`；`ValueError`；`ReviewerError`；`UpdateBudgetExceeded` |
 | `decide_gate` | 确定性决策表 | `gate_mode`；`l0`；`proposal`；`l1`；`l2`；`revision_attempt` | `GateDecision` | `TypeError`；`ValueError` |
-| `gate_proposal` | 执行 L0/L1/L2 并记录 GateResult | `proposal`；`session_id`；`current_experience_id`；`snapshot`；`experiences`；`runs`；`gate_mode`；`l2_client`；`l2_prompt_version`；`gate_result_id`；`created_at`；`tracker` | `GateResult` | `TypeError`；`ValueError`；`UpdateBudgetExceeded` |
+| `gate_proposal` | 执行 L0/L1/L2 并记录 GateResult | `proposal`、`session_id`、`current_experience_id`、`snapshot`、`experiences`、`runs`、`gate_mode`、`l2_client`、`l2_prompt_version`、`gate_result_id`、`created_at`、`tracker`、可选 `load_run_snapshot` | `GateResult` | `TypeError`、`ValueError`、`UpdateBudgetExceeded` |
 | `generate_revision` | 生成 P1 定向修订 | `client`；`original`；`gate_result`；`context`；`budget`；`prompt_version`；`proposal_id`；`created_at`；`tracker` | `SkillUpdateProposal` | `TypeError`；`ValueError`；`ProposalGenerationError`；`UpdateBudgetExceeded` |
 | `SkillUpdater` | 确定性更新与原子提交入口 | `store: SessionStore` | 实例 | `TypeError` |
 | `SkillUpdater.prepare` | 构建/落盘新快照并写 pending | `proposal`；`gate_result`；`created_at` | `PreparedUpdate` | `TypeError`；`ValueError`；`UpdateConflictError`；`UpdatePausedError` |

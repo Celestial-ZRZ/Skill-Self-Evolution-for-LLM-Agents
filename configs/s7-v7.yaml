@@ -1,0 +1,50 @@
+# S7 小样本验证配置：6 关学习 + 6 关评估（每类型 1 关），用于快速验证门控修复。
+# 两组在本文件里靠「组」区分：C1=naive（无门控）、C2=gated（D2 阻断 + 禁止实例命令）。
+experiment_id: s7-v7
+environment_config: configs/alfworld-pool.yaml
+train_pool: data/s7/pool-train-12.json
+test_pool: data/s7/pool-test-12.json
+seed_snapshot_dir: skills/seed-v1
+output_dir: logs/s7-v7
+max_steps: 20
+seed: 0
+allow_paid_api: true
+gate_mode: quality_gated
+l2_pass_threshold: 3
+blocking_dimensions: []
+forbid_instance_commands: true
+library_mode: empty
+action_model:
+  provider: deepseek
+  model_id: deepseek-flash
+  parameters: {thinking: disabled, max_tokens: 128, timeout_seconds: 30, temperature: 0}
+generator_model:
+  provider: deepseek
+  model_id: deepseek-flash
+  parameters: {thinking: disabled, max_tokens: 4096, timeout_seconds: 60, temperature: 0}
+reviewer_model:
+  provider: deepseek
+  model_id: deepseek-flash
+  parameters: {thinking: disabled, max_tokens: 4096, timeout_seconds: 60, temperature: 0}
+generator_prompt_version: s6-proposal-json-v9
+reviewer_prompt_version: s6-review-v2
+retrieval: {top_k: 3}
+history: {limit: 3}
+budget:
+  max_llm_request_attempts_per_task: 12
+  technical_retries: 2
+  format_repairs: 1
+  quality_revisions: 1
+  conflict_regenerations: 1
+  max_consecutive_update_errors: 3
+  max_consecutive_run_errors: 2
+session_root: data/s7-v7/sessions
+snapshot_root: data/s7-v7/snapshots
+global_api_budget:
+  max_requests: 2000
+  max_tokens: 50000000
+  max_cost: "30.00"
+  currency: USD
+  action: {provider: deepseek, model_id: deepseek-flash, input_token_reservation: 50000, output_token_reservation: 128, input_price_per_million: "0.15", output_price_per_million: "0.60"}
+  generator: {provider: deepseek, model_id: deepseek-flash, input_token_reservation: 600000, output_token_reservation: 4096, input_price_per_million: "0.15", output_price_per_million: "0.60"}
+  reviewer: {provider: deepseek, model_id: deepseek-flash, input_token_reservation: 600000, output_token_reservation: 4096, input_price_per_million: "0.15", output_price_per_million: "0.60"}

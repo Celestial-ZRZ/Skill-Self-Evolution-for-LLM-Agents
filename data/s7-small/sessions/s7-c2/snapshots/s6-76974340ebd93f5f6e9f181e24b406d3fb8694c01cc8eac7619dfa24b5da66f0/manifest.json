@@ -1,0 +1,18 @@
+{
+  "created_at": "2026-12-08T10:05:19.139744+00:00",
+  "digest": "57d037666702f0187caaf2e6ffeb78d0db766e9f86a2d51f348645468676e657",
+  "schema_version": "1.0",
+  "skill_count": 2,
+  "skills": [
+    {
+      "skill_id": "admissible-action-check-before-acting",
+      "version": 1
+    },
+    {
+      "skill_id": "goal-progress-check-avoid-step-limit",
+      "version": 2
+    }
+  ],
+  "snapshot_id": "s6-76974340ebd93f5f6e9f181e24b406d3fb8694c01cc8eac7619dfa24b5da66f0",
+  "source": "s6-evolution:upd:9ca6a370-27e5-4798-94c1-750ef1295ea6"
+}

@@ -1,0 +1,24 @@
+{
+  "active_snapshot_digest": "a12e244a40eacf296f0ec790542b2d0534ed7310b1801b73eabc2f418737cf6a",
+  "active_snapshot_id": "s6-74690ae8419547717e207e68e385d0c746c0d19749ca293fb81ca4f74207c138",
+  "active_update_id": "upd:73990e30-ea49-4927-9836-f11a684985c9",
+  "api_request_count": 110,
+  "consecutive_run_errors": 0,
+  "consecutive_update_errors": 0,
+  "last_processed_task_sequence": 5,
+  "next_task_sequence": 6,
+  "pause": null,
+  "pending_prepare": null,
+  "processed_task_instance_ids": [
+    "alfworld:json_2.1.1/train/look_at_obj_in_light-Pen-None-DeskLamp-320/trial_T20190908_111544_109631",
+    "alfworld:json_2.1.1/train/pick_and_place_simple-Watch-None-CoffeeTable-213/trial_T20190909_010748_137974",
+    "alfworld:json_2.1.1/train/pick_clean_then_place_in_recep-Plate-None-Fridge-19/trial_T20190907_014028_680948",
+    "alfworld:json_2.1.1/train/pick_cool_then_place_in_recep-Apple-None-SideTable-21/trial_T20190907_180711_700359",
+    "alfworld:json_2.1.1/train/pick_heat_then_place_in_recep-Cup-None-SideTable-28/trial_T20190907_165415_245751",
+    "alfworld:json_2.1.1/train/pick_two_obj_and_place-RemoteControl-None-CoffeeTable-227/trial_T20190909_011704_966095"
+  ],
+  "schema_version": "1.0",
+  "session_id": "s7-c2",
+  "task_budget": null,
+  "updated_at": "2026-12-08T10:05:45.915933Z"
+}

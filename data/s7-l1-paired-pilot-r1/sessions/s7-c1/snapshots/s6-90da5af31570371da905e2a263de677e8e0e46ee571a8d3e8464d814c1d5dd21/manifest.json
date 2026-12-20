@@ -1,0 +1,14 @@
+{
+  "created_at": "2026-12-12T06:32:37.654341+00:00",
+  "digest": "b1a92c2bf4c544ff2ba81f4a64f93ea732bf6bd1b42ca9fec7da7645cb2ff572",
+  "schema_version": "1.0",
+  "skill_count": 1,
+  "skills": [
+    {
+      "skill_id": "look-at-object-under-lamp",
+      "version": 2
+    }
+  ],
+  "snapshot_id": "s6-90da5af31570371da905e2a263de677e8e0e46ee571a8d3e8464d814c1d5dd21",
+  "source": "s6-evolution:upd:3c80d8b9-5fa9-4230-b198-ac73fc541533"
+}

@@ -3,6 +3,7 @@
 import json
 from collections.abc import Callable
 from datetime import datetime, timezone
+from typing import Literal, get_args
 from uuid import uuid4
 
 from skillevo.contracts import (
@@ -10,13 +11,20 @@ from skillevo.contracts import (
     RunTrace, StepRecord, TaskRun, TaskSpec,
 )
 from skillevo.environment import Observation, TaskEnvironment
+from skillevo.execution_guidance import execution_guidance
 from skillevo.llm import Completion, LLMClient, Message, ModelCallError
 
 
-PROMPT_VERSION = "s4-actions-json-v1"
+ActionPromptVersion = Literal["s4-actions-json-v1", "s7-actions-skill-guidance-v2"]
+PROMPT_VERSION: ActionPromptVersion = "s4-actions-json-v1"
+GUIDED_PROMPT_VERSION: ActionPromptVersion = "s7-actions-skill-guidance-v2"
 SYSTEM = (
     'Choose exactly one command from admissible_actions to complete the task. '
     'Return only a JSON object of the form {"action":"<exact command>"}.'
+)
+GUIDED_SYSTEM = SYSTEM + (
+    " Check the skill against execution_guidance and the latest feedback. Prefer the suggested action "
+    "when it still fits the goal. Only the environment can confirm success."
 )
 
 
@@ -32,6 +40,7 @@ def unique_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
 
 
 def decision_messages(trace: RunTrace, state: Observation, context: InjectedContext | None) -> tuple[Message, ...]:
+    system = SYSTEM
     payload = {
         "task": trace.task.task_text,
         "initial_observation": trace.initial_observation,
@@ -41,7 +50,12 @@ def decision_messages(trace: RunTrace, state: Observation, context: InjectedCont
     }
     if context is not None:
         payload["additional_context"] = context.content
-    return Message(role="system", content=SYSTEM), Message(
+        if trace.model.prompt_version == GUIDED_PROMPT_VERSION:
+            guidance = execution_guidance(trace, state, context)
+            if guidance:
+                payload["execution_guidance"] = guidance
+                system = GUIDED_SYSTEM
+    return Message(role="system", content=system), Message(
         role="user", content=json.dumps(payload, ensure_ascii=False),
     )
 
@@ -49,7 +63,10 @@ def decision_messages(trace: RunTrace, state: Observation, context: InjectedCont
 class AgentLoop:
     def __init__(self, environment: TaskEnvironment, client: LLMClient, *, max_steps: int,
                  experiment_id: str = "s4-debug", environment_version: str | None = None,
-                 code_revision: str | None = None):
+                 code_revision: str | None = None, action_prompt_version: ActionPromptVersion = PROMPT_VERSION):
+        if action_prompt_version not in get_args(ActionPromptVersion):
+            raise ValueError("Unsupported action prompt version")
+        self.action_prompt_version = action_prompt_version
         self.environment = environment
         self.client = client
         self.max_steps = max_steps
@@ -64,7 +81,8 @@ class AgentLoop:
         info = self.client.description
         trace = RunTrace(
             schema_version="1.0", run_id=uuid4(), experiment_id=self.experiment_id, task=task,
-            model=RunModel(**info.model_dump(), requested_model_id=info.model_id, prompt_version=PROMPT_VERSION),
+            model=RunModel(**info.model_dump(), requested_model_id=info.model_id,
+                           prompt_version=self.action_prompt_version),
             execution=Execution(mode=context.mode if context else "no_skill", max_steps=self.max_steps,
                                 context_source=context.source if context else None,
                                 skill_snapshot_id=context.skill_snapshot_id if context else None,

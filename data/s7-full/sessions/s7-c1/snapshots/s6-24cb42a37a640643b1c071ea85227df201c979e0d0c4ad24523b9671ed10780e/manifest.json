@@ -1,0 +1,34 @@
+{
+  "created_at": "2026-12-10T07:16:35.057114+00:00",
+  "digest": "9a5fd5c41a561ae8209048bd67f9ea1205e3cff4140b52e18c3c1a8295df49e1",
+  "schema_version": "1.0",
+  "skill_count": 6,
+  "skills": [
+    {
+      "skill_id": "clean-object-then-place-in-receptacle",
+      "version": 4
+    },
+    {
+      "skill_id": "cool-object-then-place-in-receptacle",
+      "version": 5
+    },
+    {
+      "skill_id": "examine-object-with-lamp",
+      "version": 6
+    },
+    {
+      "skill_id": "heat-object-then-place-in-receptacle",
+      "version": 3
+    },
+    {
+      "skill_id": "pick-and-place-simple-search",
+      "version": 4
+    },
+    {
+      "skill_id": "pick-two-objects-and-place-in-receptacle",
+      "version": 5
+    }
+  ],
+  "snapshot_id": "s6-24cb42a37a640643b1c071ea85227df201c979e0d0c4ad24523b9671ed10780e",
+  "source": "s6-evolution:upd:4687792d-8821-4052-8497-3bdf482fd930"
+}

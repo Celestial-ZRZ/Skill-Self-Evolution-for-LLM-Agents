@@ -28,7 +28,7 @@ from skillevo.evolution import (
     SnapshotMeta,
 )
 from skillevo.skill import SkillSnapshot
-from skillevo.skill_store import load_snapshot, save_snapshot
+from skillevo.skill_store import SkillStoreError, load_snapshot, save_snapshot
 
 __all__ = ["SessionStore", "SessionStoreError"]
 
@@ -336,12 +336,18 @@ class SessionStore:
     def load_run_snapshot(self, snapshot_id: str) -> SkillSnapshot:
         """恢复已完成运行所冻结的视图，不把最新 Active 当成原运行快照。"""
         metadata = self.metadata()
-        if snapshot_id == metadata.seed_snapshot_id:
-            snapshot = load_snapshot(self._snapshot_path(metadata.seed_snapshot_dir))
-            if snapshot.snapshot_id != snapshot_id or snapshot.digest != metadata.seed_snapshot_digest:
-                raise SessionStoreError("运行所用种子快照已改变")
-            return snapshot
-        return self.load_session_snapshot(snapshot_id)
+        try:
+            if snapshot_id == metadata.seed_snapshot_id:
+                snapshot = load_snapshot(self._snapshot_path(metadata.seed_snapshot_dir))
+                if snapshot.snapshot_id != snapshot_id or snapshot.digest != metadata.seed_snapshot_digest:
+                    raise SessionStoreError("运行所用种子快照已改变")
+                return snapshot
+            snapshot = self.load_session_snapshot(snapshot_id)
+        except (OSError, UnicodeError, SkillStoreError) as error:
+            raise SessionStoreError(f"运行冻结快照无法读取或校验：{snapshot_id}") from error
+        if snapshot.snapshot_id != snapshot_id:
+            raise SessionStoreError("运行所用快照的 ID 与请求不一致")
+        return snapshot
 
     def read_history(self, *, max_task_sequence: int | None = None) -> tuple[HistoryEntry, ...]:
         """读取严格递增的历史索引；可截断到已提交的最大任务序号。"""

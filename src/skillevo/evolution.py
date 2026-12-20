@@ -305,6 +305,32 @@ class L2Dimension(BaseModel):
         return self
 
 
+class CompletionEvidence(BaseModel):
+    """The exact action and step offered as evidence of task completion."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+    run_id: str = Field(min_length=1)
+    step_index: int = Field(ge=0, strict=True)
+    action: str = Field(min_length=1)
+
+
+class CompletionClaim(BaseModel):
+    """A Reviewer-identified completion assertion in the candidate procedure."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+    procedure_index: int = Field(ge=0, strict=True)
+    evidence: CompletionEvidence | None
+
+
+class CompletionCheck(CompletionClaim):
+    """The result of comparing a completion claim with the cited TaskRun."""
+
+    reported_procedure_index: int | None = Field(default=None, ge=0, strict=True, exclude_if=lambda v: v is None)
+    issue: Literal["missing_evidence", "uncited_run", "wrong_task_type", "invalid_step",
+                   "action_not_admissible", "action_not_executed", "no_win",
+                   "state_only_stop", "wrong_completion_action"] | None
+
+
 class L2Review(BaseModel):
     """Reviewer 的五维结构化评审；PASS 不等于真实成功率。"""
 
@@ -318,6 +344,7 @@ class L2Review(BaseModel):
     reviewer_model_id: str = Field(min_length=1)
     reviewer_prompt_version: str = Field(min_length=1)
     created_at: AwareDatetime
+    completion_checks: tuple[CompletionCheck, ...] | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @property
     def dimensions(self) -> tuple[L2Dimension, ...]:

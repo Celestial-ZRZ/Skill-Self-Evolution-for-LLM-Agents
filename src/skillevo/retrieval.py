@@ -156,5 +156,8 @@ def render_context(
         source=f"skill-snapshot:{snapshot.snapshot_id}",
         skill_snapshot_id=snapshot.snapshot_id,
         skill_ids=tuple(hit.skill.skill_id for hit in hits),
+        matched_task_types=tuple(sorted({
+            task_type for hit in hits if hit.skill.status == "active" for task_type in hit.skill.task_types
+        })),
         mode="static_skill",
     )

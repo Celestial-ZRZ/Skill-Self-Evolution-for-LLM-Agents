@@ -1,0 +1,26 @@
+{
+  "created_at": "2026-12-12T16:32:35.617633+00:00",
+  "digest": "388b65be63bc511fad5d90cc61a6bffcb5e9d100c05efd2d47a2c60dde37ec34",
+  "schema_version": "1.0",
+  "skill_count": 4,
+  "skills": [
+    {
+      "skill_id": "look-at-object-under-lamp",
+      "version": 2
+    },
+    {
+      "skill_id": "pick-and-place-simple-search-and-deliver",
+      "version": 2
+    },
+    {
+      "skill_id": "pick-clean-then-place-in-receptacle",
+      "version": 4
+    },
+    {
+      "skill_id": "pick-cool-then-place-in-receptacle",
+      "version": 2
+    }
+  ],
+  "snapshot_id": "s6-a5296280a1538c35afd88c1d9f1530e0c0a64466f5d57b86d5389169b6ae43bc",
+  "source": "s6-evolution:upd:be41308f-ba74-417c-9e4f-8d0ce4457edd"
+}

@@ -1,0 +1,14 @@
+{
+  "created_at": "2026-12-08T08:30:34.284556+00:00",
+  "digest": "25993c41421203e5da04ed40b275d57ae681562c11a0db1a1581fdf8ad399fb8",
+  "schema_version": "1.0",
+  "skill_count": 1,
+  "skills": [
+    {
+      "skill_id": "look-at-obj-in-light-procedure",
+      "version": 5
+    }
+  ],
+  "snapshot_id": "s6-8e8d75cdb6c535c3c0520ab6d7e74f4c655f408394e8f94b13215be7811377ba",
+  "source": "s6-evolution:upd:b1984b55-49cd-477e-9961-8a6b0bdd4f4a"
+}

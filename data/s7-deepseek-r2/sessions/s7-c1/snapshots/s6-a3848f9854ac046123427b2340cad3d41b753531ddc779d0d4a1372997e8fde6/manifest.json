@@ -1,0 +1,26 @@
+{
+  "created_at": "2026-12-08T09:08:16.438043+00:00",
+  "digest": "d5c91cf4dcf14775d8f456c1369189ae647434ba57439a6afa78c47197caa07b",
+  "schema_version": "1.0",
+  "skill_count": 4,
+  "skills": [
+    {
+      "skill_id": "examine-object-with-lamp",
+      "version": 6
+    },
+    {
+      "skill_id": "pick-and-place-simple-search",
+      "version": 5
+    },
+    {
+      "skill_id": "pick-clean-then-place",
+      "version": 5
+    },
+    {
+      "skill_id": "pick-cool-then-place",
+      "version": 5
+    }
+  ],
+  "snapshot_id": "s6-a3848f9854ac046123427b2340cad3d41b753531ddc779d0d4a1372997e8fde6",
+  "source": "s6-evolution:upd:fa1794ee-f1d5-4ca7-8023-9526181ece21"
+}
