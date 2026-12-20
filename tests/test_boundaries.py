@@ -129,6 +129,28 @@ class DependencyDirectionTests(unittest.TestCase):
             with self.subTest(module=module):
                 self.assertEqual(imported & forbidden, set())
 
+    def test_gate_analysis_has_no_live_runtime_dependency(self):
+        for name in ("analyze_s7_course.py", "analyze_s7_history.py", "analyze_s7_expansion.py"):
+            with self.subTest(script=name):
+                path = SRC.parents[1] / "scripts" / name
+                tree = ast.parse(path.read_text(encoding="utf-8"))
+                modules = {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
+                modules.update(alias.name for node in ast.walk(tree) if isinstance(node, ast.Import)
+                               for alias in node.names)
+                self.assertEqual(modules - {"__future__", "argparse", "collections", "datetime", "decimal",
+                                            "hashlib", "json", "math", "pathlib", "random", "re", "statistics"}, set())
+
+    def test_expansion_preparation_only_reaches_public_environment_facade(self):
+        path = SRC.parents[1] / "scripts" / "prepare_s7_expansion.py"
+        imports, private, _ = imports_of(path)
+        self.assertEqual(imports, {"alfworld_pool"})
+        self.assertEqual(private, set())
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        modules = {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
+        modules.update(alias.name for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names)
+        self.assertEqual(modules - {"__future__", "argparse", "collections", "csv", "hashlib", "io", "json",
+                                    "pathlib", "yaml", "skillevo.alfworld_pool"}, set())
+
     def test_alfworld_is_only_a_lazy_runtime_dependency(self):
         """任何新模块都不应在导入期依赖 alfworld/ALFWorld 适配器。"""
         for module in ALL_TABLES:

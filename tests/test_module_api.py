@@ -43,6 +43,10 @@ class ModuleContractTests(unittest.TestCase):
                 "skillevo.api_budget",
                 "scripts.analyze_s7_topk",
                 "skillevo.taskpool",
+                "scripts.analyze_s7_course",
+                "scripts.analyze_s7_history",
+                "scripts.analyze_s7_expansion",
+                "scripts.prepare_s7_expansion",
             },
         )
 

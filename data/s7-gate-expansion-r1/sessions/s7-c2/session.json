@@ -1,0 +1,10 @@
+{
+  "created_at": "2026-12-19T10:15:39.295970Z",
+  "library_mode": "seed",
+  "origin": "human_seed",
+  "schema_version": "1.0",
+  "seed_snapshot_digest": "24fecadc20a1d7282c530cffd8b90bf0cf90144a8f67765ff84a5d9e6997fc34",
+  "seed_snapshot_dir": "skills/seed-v1",
+  "seed_snapshot_id": "seed-v1",
+  "session_id": "s7-c2"
+}
