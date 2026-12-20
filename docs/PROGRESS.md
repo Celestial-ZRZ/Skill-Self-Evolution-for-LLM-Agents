@@ -2,6 +2,12 @@
 
 > 阶段清单记录验收结论。环境版本、复现命令与样本来源见 [环境说明](ENVIRONMENT.md)。
 
+## 2026-12-20 S7 验收收尾
+
+- [TASK 005](TASKS/005-S7-EXPERIMENTS.md) 为 Done，主负责人蒋豪，审查人赵睿哲。PR #5、#6、#7 已合并，项目负责人已确认验收。S6 收尾文档 PR #4 同期合入 `7c3438d`。
+- 本地 main 已快进至 GitHub 的 `9cb528b`。实际合并版 Linux 镜像禁网运行 `python -m unittest discover -s tests -q`，488 项全部通过（128.568 秒）。无新增付费请求。下方历史记录中的待审查、临时模拟状态不再是当前状态。
+- 核查开放 PR 为零，五条分支两端的提交均为 main 的祖先。已清理本地和 GitHub 的 `analysis/s7-quality-gate-expansion`（`a8a1347`）、`codex/docs-s6-merge-closeout`（`0b98c4b`）、`codex/s7-experiment-audit`（`b69b696`）、`feat/s7-experiments`（本地 `b236935`、远端 `2f905d5`）和 `feat/s7-topk-no-gate`（`67fd671`）。实验数据和提交历史均保留。
+
 ## 2026-12-20 — S7 Top-k（无质量门控）对比完成，待项目审查
 
 - 按预注册计划 `s7-topk-v1` 在分支 `feat/s7-topk-no-gate@8931400` 执行验证与正式阶段。验证阶段：48 关学习（C1/naive，从 `seed-v1` 新开会话；UPDATED 21 全部 REVISE、UNCHANGED 16、REJECTED 4、UPDATE_ERROR 7），随后 12 关验证集门槛 **PASS**：12/12 关 K=5 实际注入条数多于 K=1（K=1 为 1 条，K=5 为 3–4 条），Skill 文本字符数比值中位数 4.94。
@@ -17,7 +23,7 @@
 
 本机有 S3 冒烟与部分历史 ALFWorld 数据，缺少 Top-k 两池 72 项和门控扩样三池 120 项对应的游戏文件。交叉检查看的是清单及归档，未逐关重跑这些关卡的 reset 或重新计算其游戏文件哈希。未发起真实模型请求。上述结果仅是合并前模拟，TASK 005 未验收。
 
-## 当前阶段
+## S7 开发与审查记录（以下按当时状态保留）
 
 ### 2026-12-20 — 门控分组与冻结条件复核（PR #7）
 
@@ -217,7 +223,7 @@
 - [x] S4：负责人验收通过，已合并 main，TASK 002 Done（赵睿哲）。
 - [x] S5：Experience / Skill Library / 静态 Skill（TASK 003 Done，PR #1 已合并 main，合并提交 `0d8d50c`；蒋豪）。
 - [x] S6：动态 Skill 演化与混合质量门控（TASK 004 Done，PR #3 已合并 main，`2d167ea`；最终 310 项离线测试通过；李子坤）。
-- [ ] S7：[TASK 005](TASKS/005-S7-EXPERIMENTS.md) 为 Draft，已按单独授权完成课程四组首评，待项目负责人审查。
+- [x] S7：[TASK 005](TASKS/005-S7-EXPERIMENTS.md) 已验收。蒋豪负责，赵睿哲审查，合并版本 `9cb528b`。
 - [ ] S8：报告、演示、引用与提交材料（仅在 ROADMAP 保留目标）。
 
 ## 任务状态与阶段交接约定
