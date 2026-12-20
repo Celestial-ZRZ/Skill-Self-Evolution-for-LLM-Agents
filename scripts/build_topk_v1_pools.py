@@ -30,6 +30,7 @@ OFFICIAL_ROOT = Path("data/alfworld/full")
 TRAIN_ROOT = OFFICIAL_ROOT / "json_2.1.1" / "train"
 LEARNING_POOL = Path("data/s7/pool-train-course-48.json")
 SMOKE_CONFIG = Path("configs/alfworld-smoke.yaml")
+HISTORY = Path("configs/s7-topk-v1-history.json")
 
 
 def _digest(text: str) -> bytes:
@@ -44,37 +45,27 @@ def _file_digest(path: Path) -> str:
     return h.hexdigest()
 
 
-def _historical(exclude: Path) -> tuple[set[str], set[str], set[str], set[str]]:
-    trials: set[str] = set()
-    templates: set[str] = set()
-    hashes: set[str] = set()
-    rooms: set[str] = set()
-    for path in sorted(Path("data/s7").glob("pool-*.json")):
-        if path == exclude or path.name.startswith("pool-topk-v1-"):
-            continue
-        pool = TaskPool.model_validate_json(path.read_text(encoding="utf-8"))
-        for entry in pool.entries:
-            p = entry.trial_dir
-            trials.add(p.name)
-            templates.add(p.parent.name)
-            rooms.add(p.parent.name.rsplit("-", 1)[-1])
-            game = p / "game.tw-pddl"
-            if game.is_file():
-                hashes.add(_file_digest(game))
+def _historical() -> tuple[set[str], set[str], set[str]]:
+    """Only inputs available to the sampler at preregistration belong here."""
+    index = json.loads(HISTORY.read_text(encoding="utf-8"))
+    if _file_digest(SMOKE_CONFIG) != index["smoke_config_sha256"]:
+        raise ValueError("S3 smoke configuration differs from frozen history")
     smoke = yaml.safe_load(SMOKE_CONFIG.read_text(encoding="utf-8"))
-    smoke_path = Path(smoke["dataset"]["data_path"].replace("${ALFWORLD_DATA}", "data/alfworld"))
-    if smoke_path.is_dir():
-        trials.add(smoke_path.name)
-        templates.add(smoke_path.parent.name)
-        game = smoke_path / "game.tw-pddl"
-        if game.is_file():
-            hashes.add(_file_digest(game))
-    return trials, templates, hashes, rooms
+    trials = [Path(smoke["dataset"]["data_path"].replace("${ALFWORLD_DATA}", "data/alfworld"))]
+    for name, expected in index["pools"].items():
+        path = Path(name)
+        if _file_digest(path) != expected:
+            raise ValueError(f"Historical pool differs from frozen history: {path}")
+        pool = TaskPool.model_validate_json(path.read_text(encoding="utf-8"))
+        trials.extend(entry.trial_dir for entry in pool.entries)
+    games = (t / "game.tw-pddl" for t in trials)
+    return ({t.name for t in trials}, {t.parent.name for t in trials},
+            {_file_digest(game) for game in games if game.is_file()})
 
 
-def _candidates(train_root: Path, historical: tuple[set[str], set[str], set[str], set[str]],
+def _candidates(train_root: Path, historical: tuple[set[str], set[str], set[str]],
                 learning_rooms: set[str]) -> dict[str, list[tuple[str, str, Path]]]:
-    trials, templates, hashes, _ = historical
+    trials, templates, hashes = historical
     per_type: dict[str, dict[str, tuple[bytes, Path]]] = defaultdict(dict)
     seen_hashes: set[str] = set()
     for game in sorted(train_root.glob("*/*/game.tw-pddl")):
@@ -177,8 +168,7 @@ def main(argv: list[str] | None = None) -> int:
     if len(learning.entries) != 48:
         raise ValueError("Learning pool must contain 48 tasks")
     learning_rooms = {e.trial_dir.parent.name.rsplit("-", 1)[-1] for e in learning.entries}
-    historical_trials, historical_templates, historical_hashes, _ = _historical(args.validation_out)
-    candidates = _candidates(TRAIN_ROOT, (historical_trials, historical_templates, historical_hashes, set()), learning_rooms)
+    candidates = _candidates(TRAIN_ROOT, _historical(), learning_rooms)
     validation, test = _allocate(candidates)
     val_trials = _ordered_blocks(validation, 2)
     test_trials = _ordered_blocks(test, 10)

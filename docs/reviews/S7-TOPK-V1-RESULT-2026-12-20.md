@@ -21,6 +21,12 @@
 - 数据：学习池 `data/s7/pool-train-course-48.json`（官方 `train` 48 关，六类各 8）。验证池 `data/s7/pool-topk-v1-validation-12.json`（`train` 12 关，六类各 2）；正式测试池 `data/s7/pool-topk-v1-test-60.json`（`train` 60 关，六类各 10）。两份清单 SHA-256 与计划一致（`aa8cbff…`、`51d9949…`），与学习池房间互斥，并排除全部历史 `data/s7/pool-*.json`、同模板与相同游戏文件哈希及烟测关卡。验证集仅用于门槛检查。
 - 验证阶段学习（48 关，从 `seed-v1` 新开会话）：UPDATED 21（全部 REVISE）、UNCHANGED 16、REJECTED 4（L0）、UPDATE_ERROR 7（提案生成两次尝试失败，保留原终局）。冻结快照 `logs/s7-topk-v1-pilot/C1/snapshot`，snapshot_id `s6-cc3bd4920d0c642d640e2b68ce2deff563827c75d2ef19923cf650025bcceb16`，5 条 active Skill：`alfworld-locate-object` v13、`alfworld-place-object` v4、`alfworld-take-object` v1、`alfworld-transform-object` v3、`alfworld-two-objects` v5。正式阶段只读复用该快照，未重新学习、未重新读取 Active。
 
+### 选关复核与并行实验边界
+
+按预注册时的主线 `b69b696` 固定[排除清单](../../configs/s7-topk-v1-history.json)，共 13 个历史任务池和 S3 冒烟配置。后加入的清单不参与回溯选关。没有本地 ALFWorld 文件时只检查清单、trial、模板和房间，游戏文件哈希检查需要本地数据。
+
+与并行门控扩样 `502dc35` 有 10 个相同模板，其中 4 个是同一 trial。[逐关记录](S7-TOPK-V1-OVERLAP.tsv)使用清单中从 1 开始的关卡编号。正式第 60 关与扩样评估第 37 关相同，第 39 关与 R1 学习第 32 关相同。验证第 4、12 关分别与 R2 学习第 23、16 关相同。轮内学习与评估房间互斥，结果按实验分别报告，避免将复用关卡计为独立样本。
+
 ## 2. 验证阶段与门槛（12 关，正式运行前）
 
 - 门槛结果：**PASS**。K=5 实际注入条数多于 K=1 的任务 **12/12**（门槛 ≥ 9）；K=5/K=1 逐关 Skill 文本字符数比值中位数 **4.94**（门槛 ≥ 1.5，范围 1.33–6.05）。K=1 每关注入 1 条；K=5 每关注入 3–4 条。

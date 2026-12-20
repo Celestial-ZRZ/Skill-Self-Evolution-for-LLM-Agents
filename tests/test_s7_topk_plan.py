@@ -4,10 +4,12 @@ No model calls and no ALFWorld actions are made here. The manifests are pinned
 so later analysis can verify that the evaluation pools were not swapped.
 """
 
+import csv
 import hashlib
 import unittest
 from pathlib import Path
 
+from scripts.build_topk_v1_pools import HISTORY, _historical
 from skillevo.experiment import load_s7_settings
 from skillevo.taskpool import TaskPool
 
@@ -88,25 +90,44 @@ class TopkPlanTests(unittest.TestCase):
                 trials.add(entry.trial_dir.name)
 
     def test_pools_exclude_every_historical_manifest_and_smoke_trial(self):
-        for pool_path in Path("data/s7").glob("pool-*.json"):
-            if pool_path.name.startswith("pool-topk-v1-"):
-                continue
-            history = TaskPool.model_validate_json(pool_path.read_text())
-            past_trials = {entry.trial_dir.name for entry in history.entries}
-            past_scenarios = {entry.trial_dir.parent.name for entry in history.entries}
-            past_hashes = {
-                hashlib.sha256((entry.trial_dir / "game.tw-pddl").read_bytes()).hexdigest()
-                for entry in history.entries if (entry.trial_dir / "game.tw-pddl").is_file()
-            }
-            for pool in (self.validation, self.test):
-                for entry in pool.entries:
-                    self.assertNotIn(entry.trial_dir.name, past_trials)
-                    self.assertNotIn(entry.trial_dir.parent.name, past_scenarios)
-                    if (entry.trial_dir / "game.tw-pddl").is_file():
-                        self.assertNotIn(
-                            hashlib.sha256((entry.trial_dir / "game.tw-pddl").read_bytes()).hexdigest(),
-                            past_hashes,
-                        )
+        # The base commit, 13 manifest checksums and smoke YAML hash are pinned together.
+        self.assertEqual(hashlib.sha256(HISTORY.read_bytes()).hexdigest(),
+                         "d93c39ac34f81d2f4a6ed98d9ebdad1d17d226ff775105054e9a2e8ff8057589")
+        past_trials, past_scenarios, past_hashes = _historical()
+        self.assertIn("pick_and_place_simple-AlarmClock-None-Desk-307", past_scenarios)
+        for pool in (self.validation, self.test):
+            for entry in pool.entries:
+                self.assertNotIn(entry.trial_dir.name, past_trials)
+                self.assertNotIn(entry.trial_dir.parent.name, past_scenarios)
+                game = entry.trial_dir / "game.tw-pddl"
+                if game.is_file():
+                    self.assertNotIn(hashlib.sha256(game.read_bytes()).hexdigest(), past_hashes)
+
+    def test_parallel_expansion_matches_disclosed_overlap(self):
+        with Path("docs/reviews/S7-TOPK-V1-OVERLAP.tsv").open(encoding="utf-8") as stream:
+            expected = list(csv.DictReader(stream, delimiter="\t"))
+        self.assertEqual(len(expected), 10)
+        self.assertEqual(sum(r["topk_trial"] == r["expansion_trial"] for r in expected), 4)
+        pools = Path("data/s7")
+        expansion = sorted(pools.glob("pool-*-gate-expansion-*.json"))
+        if not expansion:  # Before PR #7 lands, check the Top-k side of every registered pair.
+            for r in expected:
+                pool = TaskPool.model_validate_json((pools / r["topk_pool"]).read_bytes())
+                trial = pool.entries[int(r["topk_index"]) - 1].trial_dir
+                self.assertEqual((trial.parent.name, trial.name), (r["template"], r["topk_trial"]))
+            return
+        self.assertEqual({p.name for p in expansion}, {r["expansion_pool"] for r in expected})
+        actual = []
+        for path in sorted(pools.glob("pool-topk-v1-*.json")):
+            topk = TaskPool.model_validate_json(path.read_bytes())
+            for other in expansion:
+                pool = TaskPool.model_validate_json(other.read_bytes())
+                for i, left in enumerate(topk.entries, 1):
+                    for j, right in enumerate(pool.entries, 1):
+                        a, b = left.trial_dir, right.trial_dir
+                        if a.parent.name == b.parent.name or a.name == b.name:
+                            actual.append((path.name, str(i), other.name, str(j), a.parent.name, a.name, b.name))
+        self.assertCountEqual(actual, [tuple(r.values()) for r in expected])
 
 
 if __name__ == "__main__":

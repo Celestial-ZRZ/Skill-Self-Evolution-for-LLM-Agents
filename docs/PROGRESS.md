@@ -2,14 +2,15 @@
 
 > 阶段清单记录验收结论。环境版本、复现命令与样本来源见 [环境说明](ENVIRONMENT.md)。
 
-## 当前阶段
-
-### 2026-12-20 — S7 Top-k（无质量门控）对比完成，待项目审查
+## 2026-12-20 — S7 Top-k（无质量门控）对比完成，待项目审查
 
 - 按预注册计划 `s7-topk-v1` 在分支 `feat/s7-topk-no-gate@8931400` 执行验证与正式阶段。验证阶段：48 关学习（C1/naive，从 `seed-v1` 新开会话；UPDATED 21 全部 REVISE、UNCHANGED 16、REJECTED 4、UPDATE_ERROR 7），随后 12 关验证集门槛 **PASS**：12/12 关 K=5 实际注入条数多于 K=1（K=1 为 1 条，K=5 为 3–4 条），Skill 文本字符数比值中位数 4.94。
 - 正式阶段在 `pool-topk-v1-test-60` 60 关（官方 `train` 来源，非 `valid_unseen`，与学习/验证池房间互斥）上复用同一冻结快照 `s6-cc3bd492…`（5 条 active Skill）。首次评估：A 24/60，B 33/60，C-K1 32/60，C-K3 41/60，C-K5 38/60。K=3 最高；主比较 C-K1 vs C-K5 双侧精确 McNemar p=0.0312（6 个不一致对均由 K=5 获胜），C-K1 vs C-K3 p=0.0117，C-K3 vs C-K5 p=0.375。
 - 上下文成本：K=1 平均注入 1.00 条、首步输入 1,138 Token、每关累计 16,914 Token；K=3 为 3.00 条、2,539、30,462；K=5 为 3.67 条、2,606、30,936。Top-k 收益集中在 1→3 段，K≥3 后成功率与上下文成本均饱和；K=5 平均实际注入受 5 条 Skill 库上限限制。
 - 两阶段共 4,672 次请求（验证 1,040、正式 3,632），0 错误、0 技术故障；已知 11,365,170 输入 / 207,982 输出 Token，按谷时无缓存估算约 12.2 元（峰时约 USD 3.65）。预检测试 4 项与全量离线回归 458 项通过，72 关 reset 通过。TASK 005 保持 Draft，未作阶段验收。[Top-k 结果与费用](reviews/S7-TOPK-V1-RESULT-2026-12-20.md) · [验证门槛](../logs/s7-topk-v1-pilot/topk/validation_gate.md)
+- PR #6 复核按选关时的 [13 份历史清单和 S3 配置](../configs/s7-topk-v1-history.json)固定输入。与并行扩样池共 4 个相同 trial，另有 6 个相同模板。详见[逐关交叉记录](reviews/S7-TOPK-V1-OVERLAP.tsv)。禁网运行 `python -m unittest tests.test_s7_topk_plan -q`，5 项通过。未重新选关或调用真实 API。
+
+## 当前阶段
 
 ### 2026-12-15 — S7 课程实验四组首评已完成，待项目审查
 
