@@ -105,4 +105,4 @@ C2 R1/R2 的通过稿中，D2 非 PASS 为 3/9、4/21，D3 非 PASS 为 1/9、6/
 python scripts/analyze_s7_expansion.py > expansion-analysis.json
 ```
 
-[脚本契约](../modules/analyze_s7_expansion.md)
+[脚本契约](../modules/analyze_s7_expansion.md) · [完整归档索引、机器可读分析和运行控制台](data/README.md)

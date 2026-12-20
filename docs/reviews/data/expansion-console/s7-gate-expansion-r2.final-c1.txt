@@ -1,0 +1,928 @@
+ Container skill-self-evolution-for-llm-agents-app-run-2ab41acb38b1 Creating
+ Container skill-self-evolution-for-llm-agents-app-run-2ab41acb38b1 Created
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 114.16it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 119.57it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 102.48it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 136.63it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 138.95it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 113.09it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 134.51it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 123.90it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 143.72it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 123.67it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 137.78it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 116.47it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 123.81it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 102.44it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 115.82it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 128.85it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 122.27it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 114.98it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 126.40it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 139.54it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 123.10it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 133.64it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 139.26it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 117.53it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 124.46it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 138.92it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 102.44it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 128.51it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 118.70it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 136.55it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 130.99it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 141.20it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 133.12it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 113.22it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 128.92it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 120.10it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 113.68it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 116.62it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 112.10it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 105.28it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 91.98it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 106.84it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 117.43it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 104.77it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 113.41it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 100.07it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 92.14it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 130.33it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 111.37it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 106.42it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 125.59it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 94.72it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 115.98it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 81.45it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 94.94it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 124.83it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 109.71it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 98.74it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 123.35it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 114.09it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 105.53it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 135.72it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 121.08it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 117.06it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 107.13it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 121.13it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 118.17it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 101.66it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 123.08it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 132.02it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 102.86it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 101.27it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 125.56it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 113.57it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 114.49it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 90.88it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 104.38it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 106.04it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 118.33it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 106.61it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 88.07it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 99.68it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 123.17it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 121.78it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+{
+  "experiment_id": "s7-gate-expansion-r2",
+  "gate_mode": "quality_gated",
+  "code_revision": "155c87b32ff051f4a87fd27b4418ce74e973f21e",
+  "environment_version": "python=3.11.18;alfworld=0.4.2;textworld=1.7.0",
+  "identity_digest": "d992146bd2afbfe428a2d424b2eb3672ef43425fec77ff7d4dcc0dcc7e2d7d28",
+  "groups": {
+    "C1": {
+      "evaluation_digest": "8739952f0aaee9891e179f1b2069e613ffb7e81cbe077219c7e639fe0f53ca52",
+      "final_snapshot": {
+        "operations": [
+          "REVISE",
+          "REVISE",
+          "ADD",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE"
+        ],
+        "skill_count": 6,
+        "snapshot_id": "s6-e2116dc42824ca56055a1681367bf031c123b6c716b1a4a1250292dfa6b3f232",
+        "updates": [
+          "UNCHANGED",
+          "UPDATED",
+          "UPDATED",
+          "UNCHANGED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UNCHANGED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UNCHANGED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UNCHANGED",
+          "UPDATED",
+          "UNCHANGED",
+          "UPDATED"
+        ]
+      },
+      "run_digests": {
+        "00a27dcc-68e5-4f22-8771-d026cce5be78": "0eafb80f8ac57e7a57d8f90c92448233af545c615f65c6927341d2f0aaf4ed52",
+        "0d0e2d5f-483c-4978-ae60-5e9c05320880": "318f3d945a6c5d60a87dbf811eb3d356e49cc1fe2487aebc33ff6fef215e05f6",
+        "17b04a71-af66-43a2-a4fe-95ce039d2f3f": "1857d0f92e2d6123cb64b2dc18ef37924509cbe8cfca117db1d27dacc86b985a",
+        "19867c7f-7679-4043-bc73-d0ebdd5bdf9b": "195dab5f4b19cbd7735d850f08a963ec7f33b05ccf0db6e780241714dc81cdc6",
+        "1ad8d404-e702-41e7-90dc-5f7dd323112a": "caaa9d8dcd1079b9f45e8d240eba1e4940d3387a6c3cc1586b527b139b4f03b9",
+        "24f04936-d4a4-4022-aa7d-6872344a45a6": "a363a6364624d9ff3c0564bfb32d4819ffce49c45cdb59ef48191a82cbbd49b5",
+        "26865f8e-3b8f-4188-b26d-4cbf229c3f8b": "a8bd060ff86c326ffbee4bbccb6ba409f7fd030669c59c9a024a3ab5eb8f0d89",
+        "2b8afec7-428e-487c-8317-a1ec38c87042": "700fa3c0cf2610b77df37813cf6f3461f1fe0138e773c975773bef2808a4b958",
+        "3277a57c-d379-45ee-a972-a2a6a9ec1365": "997664221a8cc7e2e802b6b14cc5334a14338e45680dbd7e5fbc5c9a15563afa",
+        "32d237c9-de19-4c81-943e-3d69cbd92358": "193e755590691dabf4c0cf9a1405452f86f54ba7f57590abbc165b69a2b4a07c",
+        "3d8402ba-e422-4ff2-a3ed-015ad28ddae7": "9699964f2dee8cc157d2c53221a8a4023377452ee03cb2f68612e66bfc203c3a",
+        "4094ffa2-fee6-4444-abb7-dc3f097ea2fd": "3fcb6a662f1b2b7e371651e4954fb5e7c0c3f749ffbcb575ddf818c47882d79f",
+        "4548ab26-f624-455b-a2ec-dc9ef3533352": "91d275164a2a530151a0b8a9e57a8a8e82c5ffda1149a14105f5ead96b1b4937",
+        "53167e56-9342-419e-8281-d1e22ffcb75c": "f8aa4032faad8d7159ded147743069b0479fe64b4098808a182677c7e9807387",
+        "55a99b84-89db-435e-8b65-fca9744db1bf": "bcc025af11e2c28961c229232ee7b9c1173511d57a8bbc52619a6e3d16d09e6a",
+        "5f5e2441-bc30-430f-967d-f940a46fc73a": "41c7fd9b9a56e07ccb7f0e4a2a8782472d8df35367c7b9e94e32449173f8c72e",
+        "61689ac0-527e-4437-b370-985cb6765e1d": "bcf648591d70d4e41047821d391a7a161b0ab5ff8fffecbd460d9b204138e15b",
+        "6773ffe6-1868-45c8-8792-576253cb6747": "ac9df622daaabb70abfd049ffe3efc59ccf5b0982f7adb5187c42d35135e5a69",
+        "751df894-c0ca-4c71-85a5-06f07281662b": "222b54a6d075a6ca51fffc9583a0ca88df5f4d7aa3b0f99cb170995e0414dbb3",
+        "7913c11b-6351-43cc-b8ae-c795c429ada0": "dae830a0ebd83a8f67d0f9c19b8e06bdb18dad43c33347e365017b56bd4db170",
+        "84cd5fa6-5b7a-45b7-b33e-ee9171a4d515": "7208cc7e76567e0f5916eaa878f7df04e341684f8b290c469551fc6f31a4659d",
+        "856cc62d-624d-402c-91df-a3f8f1d4d8eb": "8277d74cfae399782d05a4e65c893c53bdee9f9078a4f4c564a0d2526aa59fdc",
+        "8cce6f70-2c67-4478-851b-99c547d0b61d": "f96e2197c4e835d50788ddb9d2ad20e3d8fad371bed1a10e0603e58b3c2f6a78",
+        "9adc1c5d-240d-4c92-84ed-2445cbaa9d85": "7afffaa938ccaf4c5e576315aa7a4ed92c8861bc67f696b3592696b94575a219",
+        "a49172dd-9c82-41aa-a246-892e9d638de6": "d4f20a57873a61c2a6a93b8667b47b34aa9558348443ffc7d9931a5c86398cb0",
+        "a7ec9bd7-c819-4be3-8e07-c2a1e5c93476": "bf662d376174cf627f9a4c7118b4ada318f830bbecb6640dfa431f56c331a901",
+        "a97b6392-db8d-441f-95cb-f0dd0fad8e61": "c60930c9529f3eaf9be96d892615b11075cd47f72564e7f462780ec9afedacef",
+        "b24968cc-77f4-4649-9d37-fd0bf074220b": "de64973cfe9603a8fb8306ba5a79cb715b6ed4fc513962201661541a41944dfd",
+        "b28a1515-a389-46ac-9afc-09ed6e86e171": "a1ac67cb0e8cbe3e618ae681cf571f971a5cff15c2e625e53b2aea7bcb0973a5",
+        "b51fa3e2-f8db-4b80-a1d2-eab84de4c207": "b3febed883176816e00e5588de858ad65a6ddb021eb2b593f95f47022d901d58",
+        "b6e2600a-8c2c-403c-bba0-c52d372df817": "a62e6bda2aeb45f4adf3466d4f289ad04c28da920e82c81a6c324002a86f30bc",
+        "bb2beea6-95a1-4528-8791-c669cb54387a": "3f6ce91e16d32b4f3d76213158a7912c525fadb14b9325d26d9d7aa254bb3c29",
+        "bf7772d8-c302-42ba-b70e-8e49eb8bcdda": "9084cfe7a0635a46b8ba4e1c460dc5b5850fcf1e57ad648762e16eba59e4bc00",
+        "c6abbc99-95db-4d9e-8c5b-48a2c2f58bdc": "dc3e6650f1e5c40c555bc13270cd80dd7781ec0a3761f45149abdc06f7e8cf9a",
+        "ca2e9862-a067-4a58-bb4b-35885e9a490f": "67223100e24683dad15dd65d643dcf1d69659e51d42c1fefac5d61c044e8bb7b",
+        "cc9af91f-641a-41c5-8c3a-6b1d683f99ca": "c96d1bf89f5dc90d02cde9159c5a6ce678e9b5ca76e5f4e8b8b76eea342e1e32",
+        "cdc2112e-2c09-4845-8800-45ba47926c21": "b8dc5e2be5b002da76b6d434153c5f554ba52854bde8880bf6e3bd54947447a5",
+        "d86626d7-f781-407b-9d96-1f8e80aecc49": "f517ea0df387de07045d5b26fc983b2f5f7e5d8e65ebd20a23573744bce9df03",
+        "de8bb31a-b184-462e-8192-a43ab539cb4f": "0fb7a8a341c79ebe93bc0d4ff11d7f1e08fea10ffb33789816e3133ad159d722",
+        "deb3ee12-d304-4bf4-b1af-152df5128649": "644890c7448c5c5503bfc4e5c55124121a6e41a14668875603721f6ca724b5b8",
+        "e46c5383-30b1-4d6f-a3fd-5b7b159f56ee": "f6941a14c027fb229de29bbba3bf27bff32f8707a8e0c3678048944cb3977bb7",
+        "eb3fdca9-f547-4857-bb4a-887615fde8c5": "1b282352c2d69713f8565f0c65b5484f3ee5ab6561c71ca7cb88a7783f095b80",
+        "eb918a3c-f07a-4dc7-8b7a-ef9735b0f492": "aa8ded89b6966321b15281bf5edcf9d748f92dce1afa7378fc65d6a877b678e7",
+        "f210a8c4-9858-4df3-bc0b-cacb70195866": "3784675c1e847ca735168f27def2bedf2bd46cb5c7b1090782e08a8341283e27",
+        "f41da39d-0b72-4c56-9a93-f75d8020074c": "183e1e5278cef118c5b4b17b483840a4d501db58fc7b9d8ed988ea57e95b2e8b",
+        "f997486f-dc4d-4940-bd4a-541a6a2eabc1": "06ad682750e0d771518beff0fe54c027ddc429dc793dc6d61f3102594593f7fd",
+        "fbf862a1-17ec-4b5b-a29c-5659506d8b5b": "87f2c170016c93fafc2bd6f5faff902ba59c26f30b5edd1794fcfc7559209716",
+        "fddf67da-b5ae-4f21-92e6-95fec4b0915e": "eefd8e047ed3f41936b141517a0bd4b2b902f54be59fd862029c21ae465429af"
+      },
+      "run_ids": [
+        "24f04936-d4a4-4022-aa7d-6872344a45a6",
+        "8cce6f70-2c67-4478-851b-99c547d0b61d",
+        "ca2e9862-a067-4a58-bb4b-35885e9a490f",
+        "cdc2112e-2c09-4845-8800-45ba47926c21",
+        "f997486f-dc4d-4940-bd4a-541a6a2eabc1",
+        "b28a1515-a389-46ac-9afc-09ed6e86e171",
+        "cc9af91f-641a-41c5-8c3a-6b1d683f99ca",
+        "17b04a71-af66-43a2-a4fe-95ce039d2f3f",
+        "26865f8e-3b8f-4188-b26d-4cbf229c3f8b",
+        "f210a8c4-9858-4df3-bc0b-cacb70195866",
+        "b24968cc-77f4-4649-9d37-fd0bf074220b",
+        "751df894-c0ca-4c71-85a5-06f07281662b",
+        "7913c11b-6351-43cc-b8ae-c795c429ada0",
+        "55a99b84-89db-435e-8b65-fca9744db1bf",
+        "d86626d7-f781-407b-9d96-1f8e80aecc49",
+        "3d8402ba-e422-4ff2-a3ed-015ad28ddae7",
+        "b51fa3e2-f8db-4b80-a1d2-eab84de4c207",
+        "00a27dcc-68e5-4f22-8771-d026cce5be78",
+        "de8bb31a-b184-462e-8192-a43ab539cb4f",
+        "deb3ee12-d304-4bf4-b1af-152df5128649",
+        "bf7772d8-c302-42ba-b70e-8e49eb8bcdda",
+        "6773ffe6-1868-45c8-8792-576253cb6747",
+        "5f5e2441-bc30-430f-967d-f940a46fc73a",
+        "c6abbc99-95db-4d9e-8c5b-48a2c2f58bdc",
+        "3277a57c-d379-45ee-a972-a2a6a9ec1365",
+        "fbf862a1-17ec-4b5b-a29c-5659506d8b5b",
+        "a7ec9bd7-c819-4be3-8e07-c2a1e5c93476",
+        "a97b6392-db8d-441f-95cb-f0dd0fad8e61",
+        "bb2beea6-95a1-4528-8791-c669cb54387a",
+        "2b8afec7-428e-487c-8317-a1ec38c87042",
+        "0d0e2d5f-483c-4978-ae60-5e9c05320880",
+        "32d237c9-de19-4c81-943e-3d69cbd92358",
+        "1ad8d404-e702-41e7-90dc-5f7dd323112a",
+        "f41da39d-0b72-4c56-9a93-f75d8020074c",
+        "eb3fdca9-f547-4857-bb4a-887615fde8c5",
+        "fddf67da-b5ae-4f21-92e6-95fec4b0915e",
+        "b6e2600a-8c2c-403c-bba0-c52d372df817",
+        "4548ab26-f624-455b-a2ec-dc9ef3533352",
+        "53167e56-9342-419e-8281-d1e22ffcb75c",
+        "a49172dd-9c82-41aa-a246-892e9d638de6",
+        "19867c7f-7679-4043-bc73-d0ebdd5bdf9b",
+        "9adc1c5d-240d-4c92-84ed-2445cbaa9d85",
+        "856cc62d-624d-402c-91df-a3f8f1d4d8eb",
+        "e46c5383-30b1-4d6f-a3fd-5b7b159f56ee",
+        "eb918a3c-f07a-4dc7-8b7a-ef9735b0f492",
+        "61689ac0-527e-4437-b370-985cb6765e1d",
+        "84cd5fa6-5b7a-45b7-b33e-ee9171a4d515",
+        "4094ffa2-fee6-4444-abb7-dc3f097ea2fd"
+      ],
+      "summary": {
+        "avg_steps": 11.0,
+        "by_task_type": {
+          "look_at_obj_in_light": {
+            "n": 8,
+            "rate": 0.25,
+            "success": 2
+          },
+          "pick_and_place_simple": {
+            "n": 8,
+            "rate": 0.875,
+            "success": 7
+          },
+          "pick_clean_then_place_in_recep": {
+            "n": 8,
+            "rate": 0.875,
+            "success": 7
+          },
+          "pick_cool_then_place_in_recep": {
+            "n": 8,
+            "rate": 0.5,
+            "success": 4
+          },
+          "pick_heat_then_place_in_recep": {
+            "n": 8,
+            "rate": 0.5,
+            "success": 4
+          },
+          "pick_two_obj_and_place": {
+            "n": 8,
+            "rate": 0.5,
+            "success": 4
+          }
+        },
+        "input_tokens": 1065089,
+        "n": 48,
+        "output_tokens": 5262,
+        "success": 28,
+        "success_rate": 0.5833333333333334
+      }
+    },
+    "C2": {
+      "evaluation_digest": "8d33da4b5647a8a53aeba9867898b8d1cb6c8182114a67828309928a36f08bcc",
+      "final_snapshot": {
+        "operations": [
+          "REVISE",
+          "REVISE",
+          "ADD",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE",
+          "REVISE"
+        ],
+        "skill_count": 6,
+        "snapshot_id": "s6-d613eb56994274290c113a7ffe704d4731b330d445841b48757cef47c78709ff",
+        "updates": [
+          "UNCHANGED",
+          "UPDATED",
+          "UPDATED",
+          "UNCHANGED",
+          "UPDATED",
+          "REJECTED",
+          "UPDATED",
+          "REJECTED",
+          "UPDATED",
+          "UPDATED",
+          "UNCHANGED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "REJECTED",
+          "UPDATED",
+          "UPDATED",
+          "REJECTED",
+          "UPDATED",
+          "UNCHANGED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UPDATED",
+          "UNCHANGED",
+          "UPDATED",
+          "UNCHANGED",
+          "UPDATED",
+          "REJECTED"
+        ]
+      },
+      "run_digests": {
+        "013fd950-aabb-4288-a42d-c918592b4915": "bfd5ea2cbb59fb7ae39a3764e11c6a365e72c2ffb82c6e8dc53d2255cf6c20d4",
+        "0b5a0d73-707d-4070-a2f4-b70d41006f45": "28a2da1f34711c63221517cd907804300f8f8e97b4f0fb3f2e256e1e3f34f3cd",
+        "14a8e8d1-557f-4be6-ad2f-464c47ae7cf1": "bc74d4e72db77115d53ae7c3c5aa79c37b9beb12754a6b84454a8f68a7a7a9cc",
+        "1b9373b7-6ef7-4255-a838-fb6a8b8a1d2e": "b79cb5f746400d2ca64c4345e773cf63d84eba8d43939f1dfbc8bae7169c0338",
+        "1e6c0c71-acd1-44d9-ba7f-85133347ceb2": "339a0e501104dedad460204cd4c33eb0e7aac723019867ba1d06179bc63f0793",
+        "25f6ca21-b06c-4311-a7c6-cf1deda5f718": "0367f8395cf2a78be4518efc3a702ae0cdabd5f00fe75bf7c0f083c2bfeb9a31",
+        "27b01e77-bb9d-4c8b-a610-06c2617c2fa4": "033925395d5edbcb9fc33cceb58bb636df9dd1d45692aa670ae269fd3f9dad49",
+        "2a0b694d-5372-4d18-beeb-1ba01491f3af": "dd851759b5cfc750909856201ae84b369ee07cf051a717b1f8dcac6acfed050f",
+        "2b7655bb-2a8b-4313-b403-11eaaf18df72": "169f554dfddd573c206693c5f1e3729b4b654b1b3ced5036513775848f44107f",
+        "2f87683c-bb09-4a21-a6c9-a971affcccca": "60120f544ff8649609789f3078319b3eda178cd8fb8d6ff593186023681e20ac",
+        "3430b913-f403-47bc-8f59-d8c27f5dc031": "ed73da2f870bb185db527e1e846467c4dba0d08aeb377de7948b1813cf80f6d2",
+        "36d3f56e-72f6-4b7e-9662-63dd0b9d2b53": "f6883f6fca477ed2a6a80d8385405aa335a402fc6e8dc09fc654fbdf3a9d3a9e",
+        "37ad7ea8-3ca3-4eaf-bb38-6dbe9ee6c86d": "924c70295c7fa4aa8e64d3a2545f7aeec9556cde4f92d9b42f4bcf8c370324eb",
+        "3e9e2276-f1c9-4259-8d08-2beb4f3f22ca": "f15558005db8bb4772bb43a420ff198fa0d92034d6719c1ac1486739fcd994c5",
+        "42912b86-1a18-4a58-816e-8f3191a5ab5c": "b8c4daaf4a14db1c24c7e42574411bcf34e211482217005f12693ade38c590c4",
+        "45b175ea-4de7-4def-b0e2-f7f2990b756b": "57380d2ca57b5c8d21f76a02e48fa2fbff2d0c80d604e6d7f12265dcfd292943",
+        "4e430136-2721-4be5-b796-91726609b200": "63629a02be6a5a5b82dda10ea5eaafb5710c38516f52b73d706b33cbc9ce4f61",
+        "576f2f2b-8acb-469c-9dff-080daad30bf6": "ab280adcb4676534796e31c4aadd25f3e4b7fa41245a59405533c1caf8ace976",
+        "591ad752-7762-4e07-aee8-71cee87be453": "beed891676ab29f8a4b75b1a8fe97074c91020259947bf0876b209d65e206a81",
+        "5eeb3264-18dd-469a-a5b4-e9c90f0459dd": "6fdf34aae0a26f828886006305440dba494f57432d00d3755ba16140bc165c9e",
+        "60f576c9-968e-41c8-a40d-d176272401c2": "2538e9338c24a5e22863e9c27e736ae7a4e02ed18426368608f7f9e50bbb525a",
+        "61df1541-f66f-4858-957c-46f2f2a20c69": "bfe28d2cf7abf5070e45cb212945c65b7af0b95698de82228635a438766dfdf7",
+        "63adeaa9-97e3-41be-8072-f35e2abc2179": "a626902655027dc2065047a4ebd0343c28bd25382b93edcef27608058fa6e2b5",
+        "6f07fe87-c086-490b-882e-83d2aa956492": "e2a8dac8cd7644ecbb8f56599182a30e00f2aceb59b90d3bb63e2c958f672603",
+        "723f9bf2-b4ab-4993-b3d1-06372421f8c2": "a9129359cb8f8250bef8c402cd574874865a97fc84af6be4b27b22fcf4fe78da",
+        "8536fbd6-22e4-4df2-a052-b47b7789d767": "32a2e4cf1eba1d88ca5ee5f34595621c723a4ff4ce6ea2b29addb146f22371ed",
+        "86e05a6b-795e-4884-a1d0-de9f398bb83e": "b8cae77ac6221601bd78bdc507faf53369bcd0c5e56ab605ebfc318dacd4888a",
+        "92d7bce7-444c-438c-8f5a-ee342a0fe667": "92c0933ddaa1ae246b20d72c71428e835da1b1ae37e3b88885b5a652e7802f80",
+        "95e65c61-317d-45b7-b064-ae1ae102a3b9": "dacb91953565bfb1f3a9c422bc0fd4e962c707a4944ad486699c8e2fd7b0b86b",
+        "a19a4b6f-8837-4f13-8afa-a241830338a8": "70bb6ad2e8fa415c03db7b6758632153d6e107c1a71a84790b6f32abfb9bd47d",
+        "b690b122-4c5a-401b-9bcf-0c34cf5b6557": "f991a6efd9aaaa3b51b0306e7af54a5df67413d5446a30d7f8d69a5947531cc1",
+        "b7627ce8-768b-4a52-9c94-8e90c166b160": "bc9ff95f58cb3f6b8b86fcf0a219c2bf07c1e1118c33a80cee1798e04e556cc4",
+        "bceb6ee9-2734-4ad7-9954-e67312c12273": "3a4c5654de2444219725cc4a1c9f4d5f68bca87e29db858b0f2833e413444caa",
+        "cd11a0b5-20a6-4732-a05b-7cbad1a12708": "33a3c3550b324c950db4885f851b261a112e6292dddc7844ec3a73cb3426b39c",
+        "d571b34d-777d-4541-909f-7ac641f49044": "abc860b660cddf396d92122a9ed41e123ad8551635c92f53827b94970de7639a",
+        "d7386a1d-3b52-41d1-adb5-c5c3f8756cef": "ed9306ed038f4eebf54bcfa4fe8ea94d0f2b3951835d6e3062a443fb96e7f440",
+        "dc609e16-ad56-4671-83c1-c14dab999440": "3a772c3cf3df897125d65256ee463bfcf14857147cf6838e9592420b7bc932b4",
+        "dd6c88fb-3021-431b-9fd1-dceba2e57b89": "d2b7326ab747d9f4a61ac9001bb1faa49a0fa71f397ed7abd366d887db075b24",
+        "e0e8d3f0-1ba3-4bf4-b4d0-0deeeef6eca7": "731fe3a71e142b2ef8c8b235474648051dbb27b75e1cb24f81221af89a07e5c6",
+        "e553c2da-5c6c-43bb-adc3-d6dd32d2edde": "6737e62c558cdbf51b451d828e10736a467e13ef14422355adadccbe20b9bcaa",
+        "e58dc10a-9e1b-4343-a303-f49876d50b4f": "b7cd876e404b24f87795a6b8b6dd5d631fbd105cc69354f4c2de8206e7f13640",
+        "e64e7d98-4a8a-4851-8dce-59a2899beb29": "aaf7c261749c087c90cdd15de4560b49e902a60f7c5de30cd927b809a93a3fea",
+        "e764be29-34e4-4d56-a393-7df5bb54f28c": "c2dfccd6ec56cea8735d3adbd0f092de458ae67df03f87f37090689380aa083f",
+        "ecc3502a-78e9-47f8-a34c-da30ba764c53": "9e630a66b3ac62f85d3ef26b63b095f5b3882cfedb30b756617807f9e07614db",
+        "f12a1b57-18b8-4b34-8a71-f80446ee4804": "2dfb573b66235d880d1a583d815622f0e8a74cfee0d570d09f20aca491b10f21",
+        "f4c17e38-1f54-4a91-afd0-72cb6b690053": "da0ce24a73e9d79f1a601fbfc5a245eae5f5aa8ae438a3cb9ccd32ca1080bf69",
+        "f817502f-a150-4bdb-90d3-a55e5774f0fd": "8ade598dea3b7ce72b365093a82e6c359438c026c3b846a25fb4104a4d609234",
+        "f8440e6e-6aee-47f1-b29c-7046377f458c": "a6d1d70841a653845762dc6b10b9cd6b37258b651bbecc7f7d06f78a5bc40471"
+      },
+      "run_ids": [
+        "f817502f-a150-4bdb-90d3-a55e5774f0fd",
+        "92d7bce7-444c-438c-8f5a-ee342a0fe667",
+        "bceb6ee9-2734-4ad7-9954-e67312c12273",
+        "27b01e77-bb9d-4c8b-a610-06c2617c2fa4",
+        "e64e7d98-4a8a-4851-8dce-59a2899beb29",
+        "6f07fe87-c086-490b-882e-83d2aa956492",
+        "45b175ea-4de7-4def-b0e2-f7f2990b756b",
+        "3430b913-f403-47bc-8f59-d8c27f5dc031",
+        "2a0b694d-5372-4d18-beeb-1ba01491f3af",
+        "f4c17e38-1f54-4a91-afd0-72cb6b690053",
+        "0b5a0d73-707d-4070-a2f4-b70d41006f45",
+        "e764be29-34e4-4d56-a393-7df5bb54f28c",
+        "3e9e2276-f1c9-4259-8d08-2beb4f3f22ca",
+        "5eeb3264-18dd-469a-a5b4-e9c90f0459dd",
+        "63adeaa9-97e3-41be-8072-f35e2abc2179",
+        "a19a4b6f-8837-4f13-8afa-a241830338a8",
+        "25f6ca21-b06c-4311-a7c6-cf1deda5f718",
+        "591ad752-7762-4e07-aee8-71cee87be453",
+        "b690b122-4c5a-401b-9bcf-0c34cf5b6557",
+        "cd11a0b5-20a6-4732-a05b-7cbad1a12708",
+        "013fd950-aabb-4288-a42d-c918592b4915",
+        "61df1541-f66f-4858-957c-46f2f2a20c69",
+        "e58dc10a-9e1b-4343-a303-f49876d50b4f",
+        "8536fbd6-22e4-4df2-a052-b47b7789d767",
+        "60f576c9-968e-41c8-a40d-d176272401c2",
+        "95e65c61-317d-45b7-b064-ae1ae102a3b9",
+        "b7627ce8-768b-4a52-9c94-8e90c166b160",
+        "2b7655bb-2a8b-4313-b403-11eaaf18df72",
+        "36d3f56e-72f6-4b7e-9662-63dd0b9d2b53",
+        "14a8e8d1-557f-4be6-ad2f-464c47ae7cf1",
+        "86e05a6b-795e-4884-a1d0-de9f398bb83e",
+        "e553c2da-5c6c-43bb-adc3-d6dd32d2edde",
+        "f8440e6e-6aee-47f1-b29c-7046377f458c",
+        "576f2f2b-8acb-469c-9dff-080daad30bf6",
+        "42912b86-1a18-4a58-816e-8f3191a5ab5c",
+        "723f9bf2-b4ab-4993-b3d1-06372421f8c2",
+        "37ad7ea8-3ca3-4eaf-bb38-6dbe9ee6c86d",
+        "e0e8d3f0-1ba3-4bf4-b4d0-0deeeef6eca7",
+        "1b9373b7-6ef7-4255-a838-fb6a8b8a1d2e",
+        "dc609e16-ad56-4671-83c1-c14dab999440",
+        "2f87683c-bb09-4a21-a6c9-a971affcccca",
+        "1e6c0c71-acd1-44d9-ba7f-85133347ceb2",
+        "ecc3502a-78e9-47f8-a34c-da30ba764c53",
+        "f12a1b57-18b8-4b34-8a71-f80446ee4804",
+        "dd6c88fb-3021-431b-9fd1-dceba2e57b89",
+        "d7386a1d-3b52-41d1-adb5-c5c3f8756cef",
+        "d571b34d-777d-4541-909f-7ac641f49044",
+        "4e430136-2721-4be5-b796-91726609b200"
+      ],
+      "summary": {
+        "avg_steps": 11.229166666666666,
+        "by_task_type": {
+          "look_at_obj_in_light": {
+            "n": 8,
+            "rate": 0.5,
+            "success": 4
+          },
+          "pick_and_place_simple": {
+            "n": 8,
+            "rate": 0.75,
+            "success": 6
+          },
+          "pick_clean_then_place_in_recep": {
+            "n": 8,
+            "rate": 0.875,
+            "success": 7
+          },
+          "pick_cool_then_place_in_recep": {
+            "n": 8,
+            "rate": 0.5,
+            "success": 4
+          },
+          "pick_heat_then_place_in_recep": {
+            "n": 8,
+            "rate": 0.5,
+            "success": 4
+          },
+          "pick_two_obj_and_place": {
+            "n": 8,
+            "rate": 0.5,
+            "success": 4
+          }
+        },
+        "input_tokens": 1002903,
+        "n": 48,
+        "output_tokens": 5439,
+        "success": 29,
+        "success_rate": 0.6041666666666666
+      }
+    }
+  }
+}

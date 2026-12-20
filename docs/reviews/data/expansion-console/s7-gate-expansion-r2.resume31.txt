@@ -1,0 +1,30 @@
+ Container skill-self-evolution-for-llm-agents-app-run-905516fe7118 Creating
+ Container skill-self-evolution-for-llm-agents-app-run-905516fe7118 Created
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 133.84it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 130.26it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 94.03it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "<frozen runpy>", line 291, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "artifacts/s7-gate-expansion/resume_r2_after31.py", line 158, in <module>
+    continue_group(*preflight())
+  File "artifacts/s7-gate-expansion/resume_r2_after31.py", line 121, in continue_group
+    raise RuntimeError(f'Learning paused again: {outcome.pause_reason}')
+RuntimeError: Learning paused again: format_repairs 已达上限 1

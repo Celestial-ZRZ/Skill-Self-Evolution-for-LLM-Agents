@@ -1,0 +1,302 @@
+ Container skill-self-evolution-for-llm-agents-app-run-cef5e28f87cb Creating
+ Container skill-self-evolution-for-llm-agents-app-run-cef5e28f87cb Created
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 110.58it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 131.48it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 115.26it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 108.54it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 97.84it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 77.03it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 117.95it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 128.83it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 109.70it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 110.82it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 109.29it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 123.93it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 107.81it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 124.69it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 123.39it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 111.55it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 124.28it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 109.49it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 115.70it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 83.19it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 79.89it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 114.86it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 103.11it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 107.06it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 118.68it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 112.99it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 104.21it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 115.73it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 119.37it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 109.01it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 101.64it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 121.80it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 118.50it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 112.17it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 115.46it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 130.27it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 110.97it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 110.65it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 120.65it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 107.96it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 126.54it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 104.93it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 116.63it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 101.77it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 105.36it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 97.68it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 99.06it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 101.17it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 119.64it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 127.23it/s]
+Overall we have 1 games in split=eval_out_of_distribution
+Evaluating with 1 games

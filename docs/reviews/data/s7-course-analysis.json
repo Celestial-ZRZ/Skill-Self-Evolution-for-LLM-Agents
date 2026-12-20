@@ -1,0 +1,6491 @@
+{
+  "groups": {
+    "A": {
+      "n": 60,
+      "success": 26,
+      "steps": 13.433333333333334,
+      "median_steps": 15.5,
+      "executed_steps": 13.266666666666667,
+      "success_by_step": {
+        "5": 12,
+        "10": 20,
+        "15": 23,
+        "20": 26
+      },
+      "ends": {
+        "step_limit": 24,
+        "success": 26,
+        "invalid_action": 10
+      },
+      "known_tokens_per_task": 11948.85,
+      "known_input_per_request": 879.62158808933,
+      "known_first_input": 634.7166666666667,
+      "input": 708975,
+      "output": 7956,
+      "requests": 806,
+      "unknown": 0
+    },
+    "B": {
+      "n": 60,
+      "success": 38,
+      "steps": 11.6,
+      "median_steps": 10.0,
+      "executed_steps": 11.45,
+      "success_by_step": {
+        "5": 11,
+        "10": 27,
+        "15": 32,
+        "20": 38
+      },
+      "ends": {
+        "success": 38,
+        "invalid_action": 9,
+        "step_limit": 13
+      },
+      "known_tokens_per_task": 13919.933333333332,
+      "known_input_per_request": 1189.9971264367816,
+      "known_first_input": 986.3833333333333,
+      "input": 828238,
+      "output": 6958,
+      "requests": 696,
+      "unknown": 0
+    },
+    "C1": {
+      "n": 60,
+      "success": 37,
+      "steps": 12.216666666666667,
+      "median_steps": 11.0,
+      "executed_steps": 12.116666666666667,
+      "success_by_step": {
+        "5": 10,
+        "10": 25,
+        "15": 32,
+        "20": 37
+      },
+      "ends": {
+        "step_limit": 17,
+        "success": 37,
+        "invalid_action": 6
+      },
+      "known_tokens_per_task": 30907.433333333334,
+      "known_input_per_request": 2519.7421555252386,
+      "known_first_input": 2266.2166666666667,
+      "input": 1846971,
+      "output": 7475,
+      "requests": 733,
+      "unknown": 0
+    },
+    "C2": {
+      "n": 60,
+      "success": 37,
+      "steps": 10.3,
+      "median_steps": 8.0,
+      "executed_steps": 10.116666666666667,
+      "success_by_step": {
+        "5": 11,
+        "10": 31,
+        "15": 34,
+        "20": 37
+      },
+      "ends": {
+        "model_error": 1,
+        "success": 37,
+        "invalid_action": 10,
+        "step_limit": 12
+      },
+      "known_tokens_per_task": 27498.0,
+      "known_input_per_request": 2663.6612641815236,
+      "known_first_input": 2451.64406779661,
+      "input": 1643479,
+      "output": 6401,
+      "requests": 618,
+      "unknown": 1
+    }
+  },
+  "by_type": {
+    "pick_cool_then_place_in_recep": {
+      "all": {
+        "n": 10,
+        "n_complete_usage": 9,
+        "steps_delta_sum": -53,
+        "steps_delta_median": -2.5,
+        "known_tokens_delta_sum": -138328,
+        "known_tokens_delta_median": -5147.5,
+        "steps_less_equal_more": [
+          7,
+          3,
+          0
+        ],
+        "known_tokens_less_equal_more": [
+          7,
+          0,
+          3
+        ],
+        "first_input_n": 9,
+        "first_input_delta_mean": 220,
+        "first_input_less_equal_more": [
+          0,
+          0,
+          9
+        ],
+        "first_action_changed_n": 5,
+        "group": {
+          "C1": {
+            "n": 10,
+            "success": 5,
+            "steps": 14.8,
+            "median_steps": 15.5,
+            "executed_steps": 14.8,
+            "success_by_step": {
+              "5": 0,
+              "10": 3,
+              "15": 5,
+              "20": 5
+            },
+            "ends": {
+              "step_limit": 5,
+              "success": 5
+            },
+            "known_tokens_per_task": 42963.7,
+            "known_input_per_request": 2893.141891891892,
+            "known_first_input": 2698.4,
+            "input": 428185,
+            "output": 1452,
+            "requests": 148,
+            "unknown": 0
+          },
+          "C2": {
+            "n": 10,
+            "success": 7,
+            "steps": 9.5,
+            "median_steps": 8.5,
+            "executed_steps": 9.3,
+            "success_by_step": {
+              "5": 1,
+              "10": 7,
+              "15": 7,
+              "20": 7
+            },
+            "ends": {
+              "model_error": 1,
+              "success": 7,
+              "invalid_action": 1,
+              "step_limit": 1
+            },
+            "known_tokens_per_task": 29130.9,
+            "known_input_per_request": 3089.021276595745,
+            "known_first_input": 2910.8888888888887,
+            "input": 290368,
+            "output": 941,
+            "requests": 95,
+            "unknown": 1
+          }
+        }
+      },
+      "both_won": {
+        "n": 5,
+        "n_complete_usage": 5,
+        "steps_delta_sum": -7,
+        "steps_delta_median": -1,
+        "known_tokens_delta_sum": -10172,
+        "known_tokens_delta_median": -510,
+        "steps_less_equal_more": [
+          3,
+          2,
+          0
+        ],
+        "known_tokens_less_equal_more": [
+          3,
+          0,
+          2
+        ],
+        "first_input_n": 5,
+        "first_input_delta_mean": 220,
+        "first_input_less_equal_more": [
+          0,
+          0,
+          5
+        ],
+        "first_action_changed_n": 3,
+        "group": {
+          "C1": {
+            "n": 5,
+            "success": 5,
+            "steps": 9.6,
+            "median_steps": 10,
+            "executed_steps": 9.6,
+            "success_by_step": {
+              "5": 0,
+              "10": 3,
+              "15": 5,
+              "20": 5
+            },
+            "ends": {
+              "success": 5
+            },
+            "known_tokens_per_task": 26782.8,
+            "known_input_per_request": 2779.0,
+            "known_first_input": 2756.6,
+            "input": 133392,
+            "output": 522,
+            "requests": 48,
+            "unknown": 0
+          },
+          "C2": {
+            "n": 5,
+            "success": 5,
+            "steps": 8.2,
+            "median_steps": 8,
+            "executed_steps": 8.2,
+            "success_by_step": {
+              "5": 1,
+              "10": 5,
+              "15": 5,
+              "20": 5
+            },
+            "ends": {
+              "success": 5
+            },
+            "known_tokens_per_task": 24748.4,
+            "known_input_per_request": 3007.5365853658536,
+            "known_first_input": 2976.6,
+            "input": 123309,
+            "output": 433,
+            "requests": 41,
+            "unknown": 0
+          }
+        }
+      },
+      "only_c1": {
+        "n": 0
+      },
+      "only_c2": {
+        "n": 2,
+        "n_complete_usage": 2,
+        "steps_delta_sum": -23,
+        "steps_delta_median": -11.5,
+        "known_tokens_delta_sum": -65484,
+        "known_tokens_delta_median": -32742.0,
+        "steps_less_equal_more": [
+          2,
+          0,
+          0
+        ],
+        "known_tokens_less_equal_more": [
+          2,
+          0,
+          0
+        ],
+        "first_input_n": 2,
+        "first_input_delta_mean": 220,
+        "first_input_less_equal_more": [
+          0,
+          0,
+          2
+        ],
+        "first_action_changed_n": 0,
+        "group": {
+          "C1": {
+            "n": 2,
+            "success": 0,
+            "steps": 20,
+            "median_steps": 20.0,
+            "executed_steps": 20,
+            "success_by_step": {
+              "5": 0,
+              "10": 0,
+              "15": 0,
+              "20": 0
+            },
+            "ends": {
+              "step_limit": 2
+            },
+            "known_tokens_per_task": 57617.0,
+            "known_input_per_request": 2871.925,
+            "known_first_input": 2611.5,
+            "input": 114877,
+            "output": 357,
+            "requests": 40,
+            "unknown": 0
+          },
+          "C2": {
+            "n": 2,
+            "success": 2,
+            "steps": 8.5,
+            "median_steps": 8.5,
+            "executed_steps": 8.5,
+            "success_by_step": {
+              "5": 0,
+              "10": 2,
+              "15": 2,
+              "20": 2
+            },
+            "ends": {
+              "success": 2
+            },
+            "known_tokens_per_task": 24875.0,
+            "known_input_per_request": 2916.1176470588234,
+            "known_first_input": 2831.5,
+            "input": 49574,
+            "output": 176,
+            "requests": 17,
+            "unknown": 0
+          }
+        }
+      },
+      "both_failed": {
+        "n": 3,
+        "n_complete_usage": 2,
+        "steps_delta_sum": -23,
+        "steps_delta_median": -4,
+        "known_tokens_delta_sum": -62672,
+        "known_tokens_delta_median": -9655,
+        "steps_less_equal_more": [
+          2,
+          1,
+          0
+        ],
+        "known_tokens_less_equal_more": [
+          2,
+          0,
+          1
+        ],
+        "first_input_n": 2,
+        "first_input_delta_mean": 220,
+        "first_input_less_equal_more": [
+          0,
+          0,
+          2
+        ],
+        "first_action_changed_n": 2,
+        "group": {
+          "C1": {
+            "n": 3,
+            "success": 0,
+            "steps": 20,
+            "median_steps": 20,
+            "executed_steps": 20,
+            "success_by_step": {
+              "5": 0,
+              "10": 0,
+              "15": 0,
+              "20": 0
+            },
+            "ends": {
+              "step_limit": 3
+            },
+            "known_tokens_per_task": 60163.0,
+            "known_input_per_request": 2998.6,
+            "known_first_input": 2659.3333333333335,
+            "input": 179916,
+            "output": 573,
+            "requests": 60,
+            "unknown": 0
+          },
+          "C2": {
+            "n": 3,
+            "success": 0,
+            "steps": 12.333333333333334,
+            "median_steps": 16,
+            "executed_steps": 11.666666666666666,
+            "success_by_step": {
+              "5": 0,
+              "10": 0,
+              "15": 0,
+              "20": 0
+            },
+            "ends": {
+              "model_error": 1,
+              "invalid_action": 1,
+              "step_limit": 1
+            },
+            "known_tokens_per_task": 39272.333333333336,
+            "known_input_per_request": 3263.472222222222,
+            "known_first_input": 2826,
+            "input": 117485,
+            "output": 332,
+            "requests": 37,
+            "unknown": 1
+          }
+        }
+      },
+      "mcnemar_exact_p": 0.5
+    },
+    "pick_clean_then_place_in_recep": {
+      "all": {
+        "n": 10,
+        "n_complete_usage": 10,
+        "steps_delta_sum": -4,
+        "steps_delta_median": 0.0,
+        "known_tokens_delta_sum": 10558,
+        "known_tokens_delta_median": 1100.0,
+        "steps_less_equal_more": [
+          4,
+          4,
+          2
+        ],
+        "known_tokens_less_equal_more": [
+          4,
+          0,
+          6
+        ],
+        "first_input_n": 10,
+        "first_input_delta_mean": 220,
+        "first_input_less_equal_more": [
+          0,
+          0,
+          10
+        ],
+        "first_action_changed_n": 6,
+        "group": {
+          "C1": {
+            "n": 10,
+            "success": 10,
+            "steps": 9,
+            "median_steps": 7.5,
+            "executed_steps": 9,
+            "success_by_step": {
+              "5": 1,
+              "10": 8,
+              "15": 9,
+              "20": 10
+            },
+            "ends": {
+              "success": 10
+            },
+            "known_tokens_per_task": 24385.4,
+            "known_input_per_request": 2698.1444444444446,
+            "known_first_input": 2583.2,
+            "input": 242833,
+            "output": 1021,
+            "requests": 90,
+            "unknown": 0
+          },
+          "C2": {
+            "n": 10,
+            "success": 9,
+            "steps": 8.6,
+            "median_steps": 7.0,
+            "executed_steps": 8.6,
+            "success_by_step": {
+              "5": 1,
+              "10": 8,
+              "15": 9,
+              "20": 9
+            },
+            "ends": {
+              "success": 9,
+              "step_limit": 1
+            },
+            "known_tokens_per_task": 25441.2,
+            "known_input_per_request": 2947.1279069767443,
+            "known_first_input": 2803.2,
+            "input": 253453,
+            "output": 959,
+            "requests": 86,
+            "unknown": 0
+          }
+        }
+      },
+      "both_won": {
+        "n": 9,
+        "n_complete_usage": 9,
+        "steps_delta_sum": -4,
+        "steps_delta_median": 0,
+        "known_tokens_delta_sum": 5558,
+        "known_tokens_delta_median": 880,
+        "steps_less_equal_more": [
+          4,
+          3,
+          2
+        ],
+        "known_tokens_less_equal_more": [
+          4,
+          0,
+          5
+        ],
+        "first_input_n": 9,
+        "first_input_delta_mean": 220,
+        "first_input_less_equal_more": [
+          0,
+          0,
+          9
+        ],
+        "first_action_changed_n": 5,
+        "group": {
+          "C1": {
+            "n": 9,
+            "success": 9,
+            "steps": 7.777777777777778,
+            "median_steps": 7,
+            "executed_steps": 7.777777777777778,
+            "success_by_step": {
+              "5": 1,
+              "10": 8,
+              "15": 9,
+              "20": 9
+            },
+            "ends": {
+              "success": 9
+            },
+            "known_tokens_per_task": 20480.11111111111,
+            "known_input_per_request": 2621.614285714286,
+            "known_first_input": 2563.4444444444443,
+            "input": 183513,
+            "output": 808,
+            "requests": 70,
+            "unknown": 0
+          },
+          "C2": {
+            "n": 9,
+            "success": 9,
+            "steps": 7.333333333333333,
+            "median_steps": 7,
+            "executed_steps": 7.333333333333333,
+            "success_by_step": {
+              "5": 1,
+              "10": 8,
+              "15": 9,
+              "20": 9
+            },
+            "ends": {
+              "success": 9
+            },
+            "known_tokens_per_task": 21097.666666666668,
+            "known_input_per_request": 2865.318181818182,
+            "known_first_input": 2783.4444444444443,
+            "input": 189111,
+            "output": 768,
+            "requests": 66,
+            "unknown": 0
+          }
+        }
+      },
+      "only_c1": {
+        "n": 1,
+        "n_complete_usage": 1,
+        "steps_delta_sum": 0,
+        "steps_delta_median": 0,
+        "known_tokens_delta_sum": 5000,
+        "known_tokens_delta_median": 5000,
+        "steps_less_equal_more": [
+          0,
+          1,
+          0
+        ],
+        "known_tokens_less_equal_more": [
+          0,
+          0,
+          1
+        ],
+        "first_input_n": 1,
+        "first_input_delta_mean": 220,
+        "first_input_less_equal_more": [
+          0,
+          0,
+          1
+        ],
+        "first_action_changed_n": 1,
+        "group": {
+          "C1": {
+            "n": 1,
+            "success": 1,
+            "steps": 20,
+            "median_steps": 20,
+            "executed_steps": 20,
+            "success_by_step": {
+              "5": 0,
+              "10": 0,
+              "15": 0,
+              "20": 1
+            },
+            "ends": {
+              "success": 1
+            },
+            "known_tokens_per_task": 59533.0,
+            "known_input_per_request": 2966.0,
+            "known_first_input": 2761,
+            "input": 59320,
+            "output": 213,
+            "requests": 20,
+            "unknown": 0
+          },
+          "C2": {
+            "n": 1,
+            "success": 0,
+            "steps": 20,
+            "median_steps": 20,
+            "executed_steps": 20,
+            "success_by_step": {
+              "5": 0,
+              "10": 0,
+              "15": 0,
+              "20": 0
+            },
+            "ends": {
+              "step_limit": 1
+            },
+            "known_tokens_per_task": 64533.0,
+            "known_input_per_request": 3217.1,
+            "known_first_input": 2981,
+            "input": 64342,
+            "output": 191,
+            "requests": 20,
+            "unknown": 0
+          }
+        }
+      },
+      "only_c2": {
+        "n": 0
+      },
+      "both_failed": {
+        "n": 0
+      },
+      "mcnemar_exact_p": 1.0
+    },
+    "look_at_obj_in_light": {
+      "all": {
+        "n": 10,
+        "n_complete_usage": 10,
+        "steps_delta_sum": -10,
+        "steps_delta_median": 0.0,
+        "known_tokens_delta_sum": -8191,
+        "known_tokens_delta_median": 548.0,
+        "steps_less_equal_more": [
+          1,
+          7,
+          2
+        ],
+        "known_tokens_less_equal_more": [
+          1,
+          0,
+          9
+        ],
+        "first_input_n": 10,
+        "first_input_delta_mean": 137,
+        "first_input_less_equal_more": [
+          0,
+          0,
+          10
+        ],
+        "first_action_changed_n": 0,
+        "group": {
+          "C1": {
+            "n": 10,
+            "success": 6,
+            "steps": 10.7,
+            "median_steps": 9.0,
+            "executed_steps": 10.6,
+            "success_by_step": {
+              "5": 5,
+              "10": 5,
+              "15": 5,
+              "20": 6
+            },
+            "ends": {
+              "invalid_action": 1,
+              "success": 6,
+              "step_limit": 3
+            },
+            "known_tokens_per_task": 20633.5,
+            "known_input_per_request": 1918.6915887850466,
+            "known_first_input": 1692.7,
+            "input": 205300,
+            "output": 1035,
+            "requests": 107,
+            "unknown": 0
+          },
+          "C2": {
+            "n": 10,
+            "success": 5,
+            "steps": 9.7,
+            "median_steps": 5.5,
+            "executed_steps": 9.5,
+            "success_by_step": {
+              "5": 5,
+              "10": 5,
+              "15": 5,
+              "20": 5
+            },
+            "ends": {
+              "invalid_action": 2,
+              "step_limit": 3,
+              "success": 5
+            },
+            "known_tokens_per_task": 19814.4,
+            "known_input_per_request": 2033.3298969072166,
+            "known_first_input": 1829.7,
+            "input": 197233,
+            "output": 911,
+            "requests": 97,
+            "unknown": 0
+          }
+        }
+      },
+      "both_won": {
+        "n": 5,
+        "n_complete_usage": 5,
+        "steps_delta_sum": 0,
+        "steps_delta_median": 0,
+        "known_tokens_delta_sum": 2329,
+        "known_tokens_delta_median": 411,
+        "steps_less_equal_more": [
+          0,
+          5,
+          0
+        ],
+        "known_tokens_less_equal_more": [
+          0,
+          0,
+          5
+        ],
+        "first_input_n": 5,
+        "first_input_delta_mean": 137,
+        "first_input_less_equal_more": [
+          0,
+          0,
+          5
+        ],
+        "first_action_changed_n": 0,
+        "group": {
+          "C1": {
+            "n": 5,
+            "success": 5,
+            "steps": 3.4,
+            "median_steps": 3,
+            "executed_steps": 3.4,
+            "success_by_step": {
+              "5": 5,
+              "10": 5,
+              "15": 5,
+              "20": 5
+            },
+            "ends": {
+              "success": 5
+            },
+            "known_tokens_per_task": 5973.4,
+            "known_input_per_request": 1746.5882352941176,
+            "known_first_input": 1682.6,
+            "input": 29692,
+            "output": 175,
+            "requests": 17,
+            "unknown": 0
+          },
+          "C2": {
+            "n": 5,
+            "success": 5,
+            "steps": 3.4,
+            "median_steps": 3,
+            "executed_steps": 3.4,
+            "success_by_step": {
+              "5": 5,
+              "10": 5,
+              "15": 5,
+              "20": 5
+            },
+            "ends": {
+              "success": 5
+            },
+            "known_tokens_per_task": 6439.2,
+            "known_input_per_request": 1883.5882352941176,
+            "known_first_input": 1819.6,
+            "input": 32021,
+            "output": 175,
+            "requests": 17,
+            "unknown": 0
+          }
+        }
+      },
+      "only_c1": {
+        "n": 1,
+        "n_complete_usage": 1,
+        "steps_delta_sum": 3,
+        "steps_delta_median": 3,
+        "known_tokens_delta_sum": 9308,
+        "known_tokens_delta_median": 9308,
+        "steps_less_equal_more": [
+          0,
+          0,
+          1
+        ],
+        "known_tokens_less_equal_more": [
+          0,
+          0,
+          1
+        ],
+        "first_input_n": 1,
+        "first_input_delta_mean": 137,
+        "first_input_less_equal_more": [
+          0,
+          0,
+          1
+        ],
+        "first_action_changed_n": 0,
+        "group": {
+          "C1": {
+            "n": 1,
+            "success": 1,
+            "steps": 17,
+            "median_steps": 17,
+            "executed_steps": 17,
+            "success_by_step": {
+              "5": 0,
+              "10": 0,
+              "15": 0,
+              "20": 1
+            },
+            "ends": {
+              "success": 1
+            },
+            "known_tokens_per_task": 32852.0,
+            "known_input_per_request": 1923.764705882353,
+            "known_first_input": 1709,
+            "input": 32704,
+            "output": 148,
+            "requests": 17,
+            "unknown": 0
+          },
+          "C2": {
+            "n": 1,
+            "success": 0,
+            "steps": 20,
+            "median_steps": 20,
+            "executed_steps": 20,
+            "success_by_step": {
+              "5": 0,
+              "10": 0,
+              "15": 0,
+              "20": 0
+            },
+            "ends": {
+              "step_limit": 1
+            },
+            "known_tokens_per_task": 42160.0,
+            "known_input_per_request": 2100.15,
+            "known_first_input": 1846,
+            "input": 42003,
+            "output": 157,
+            "requests": 20,
+            "unknown": 0
+          }
+        }
+      },
+      "only_c2": {
+        "n": 0
+      },
+      "both_failed": {
+        "n": 4,
+        "n_complete_usage": 4,
+        "steps_delta_sum": -13,
+        "steps_delta_median": 0.0,
+        "known_tokens_delta_sum": -19828,
+        "known_tokens_delta_median": 2941.0,
+        "steps_less_equal_more": [
+          1,
+          2,
+          1
+        ],
+        "known_tokens_less_equal_more": [
+          1,
+          0,
+          3
+        ],
+        "first_input_n": 4,
+        "first_input_delta_mean": 137,
+        "first_input_less_equal_more": [
+          0,
+          0,
+          4
+        ],
+        "first_action_changed_n": 0,
+        "group": {
+          "C1": {
+            "n": 4,
+            "success": 0,
+            "steps": 18.25,
+            "median_steps": 20.0,
+            "executed_steps": 18,
+            "success_by_step": {
+              "5": 0,
+              "10": 0,
+              "15": 0,
+              "20": 0
+            },
+            "ends": {
+              "invalid_action": 1,
+              "step_limit": 3
+            },
+            "known_tokens_per_task": 35904.0,
+            "known_input_per_request": 1957.5890410958905,
+            "known_first_input": 1701.25,
+            "input": 142904,
+            "output": 712,
+            "requests": 73,
+            "unknown": 0
+          },
+          "C2": {
+            "n": 4,
+            "success": 0,
+            "steps": 15,
+            "median_steps": 17.0,
+            "executed_steps": 14.5,
+            "success_by_step": {
+              "5": 0,
+              "10": 0,
+              "15": 0,
+              "20": 0
+            },
+            "ends": {
+              "invalid_action": 2,
+              "step_limit": 2
+            },
+            "known_tokens_per_task": 30947.0,
+            "known_input_per_request": 2053.483333333333,
+            "known_first_input": 1838.25,
+            "input": 123209,
+            "output": 579,
+            "requests": 60,
+            "unknown": 0
+          }
+        }
+      },
+      "mcnemar_exact_p": 1.0
+    },
+    "pick_two_obj_and_place": {
+      "all": {
+        "n": 10,
+        "n_complete_usage": 10,
+        "steps_delta_sum": -12,
+        "steps_delta_median": -1.0,
+        "known_tokens_delta_sum": -2032,
+        "known_tokens_delta_median": -208.5,
+        "steps_less_equal_more": [
+          7,
+          3,
+          0
+        ],
+        "known_tokens_less_equal_more": [
+          6,
+          0,
+          4
+        ],
+        "first_input_n": 10,
+        "first_input_delta_mean": 232,
+        "first_input_less_equal_more": [
+          0,
+          0,
+          10
+        ],
+        "first_action_changed_n": 7,
+        "group": {
+          "C1": {
+            "n": 10,
+            "success": 7,
+            "steps": 14.3,
+            "median_steps": 13.5,
+            "executed_steps": 14.3,
+            "success_by_step": {
+              "5": 1,
+              "10": 3,
+              "15": 6,
+              "20": 7
+            },
+            "ends": {
+              "step_limit": 3,
+              "success": 7
+            },
+            "known_tokens_per_task": 35512.3,
+            "known_input_per_request": 2473.2027972027972,
+            "known_first_input": 2238.1,
+            "input": 353668,
+            "output": 1455,
+            "requests": 143,
+            "unknown": 0
+          },
+          "C2": {
+            "n": 10,
+            "success": 7,
+            "steps": 13.1,
+            "median_steps": 12.0,
+            "executed_steps": 13,
+            "success_by_step": {
+              "5": 0,
+              "10": 4,
+              "15": 5,
+              "20": 7
+            },
+            "ends": {
+              "step_limit": 2,
+              "success": 7,
+              "invalid_action": 1
+            },
+            "known_tokens_per_task": 35309.1,
+            "known_input_per_request": 2685.06106870229,
+            "known_first_input": 2470.1,
+            "input": 351743,
+            "output": 1348,
+            "requests": 131,
+            "unknown": 0
+          }
+        }
+      },
+      "both_won": {
+        "n": 6,
+        "n_complete_usage": 6,
+        "steps_delta_sum": -8,
+        "steps_delta_median": -1.0,
+        "known_tokens_delta_sum": -5419,
+        "known_tokens_delta_median": -208.5,
+        "steps_less_equal_more": [
+          5,
+          1,
+          0
+        ],
+        "known_tokens_less_equal_more": [
+          4,
+          0,
+          2
+        ],
+        "first_input_n": 6,
+        "first_input_delta_mean": 232,
+        "first_input_less_equal_more": [
+          0,
+          0,
+          6
+        ],
+        "first_action_changed_n": 5,
+        "group": {
+          "C1": {
+            "n": 6,
+            "success": 6,
+            "steps": 13,
+            "median_steps": 11.5,
+            "executed_steps": 13,
+            "success_by_step": {
+              "5": 0,
+              "10": 2,
+              "15": 5,
+              "20": 6
+            },
+            "ends": {
+              "success": 6
+            },
+            "known_tokens_per_task": 32024.833333333332,
+            "known_input_per_request": 2452.653846153846,
+            "known_first_input": 2262.5,
+            "input": 191307,
+            "output": 842,
+            "requests": 78,
+            "unknown": 0
+          },
+          "C2": {
+            "n": 6,
+            "success": 6,
+            "steps": 11.666666666666666,
+            "median_steps": 9.5,
+            "executed_steps": 11.666666666666666,
+            "success_by_step": {
+              "5": 0,
+              "10": 4,
+              "15": 5,
+              "20": 6
+            },
+            "ends": {
+              "success": 6
+            },
+            "known_tokens_per_task": 31121.666666666668,
+            "known_input_per_request": 2656.657142857143,
+            "known_first_input": 2494.5,
+            "input": 185966,
+            "output": 764,
+            "requests": 70,
+            "unknown": 0
+          }
+        }
+      },
+      "only_c1": {
+        "n": 1,
+        "n_complete_usage": 1,
+        "steps_delta_sum": -1,
+        "steps_delta_median": -1,
+        "known_tokens_delta_sum": -1161,
+        "known_tokens_delta_median": -1161,
+        "steps_less_equal_more": [
+          1,
+          0,
+          0
+        ],
+        "known_tokens_less_equal_more": [
+          1,
+          0,
+          0
+        ],
+        "first_input_n": 1,
+        "first_input_delta_mean": 232,
+        "first_input_less_equal_more": [
+          0,
+          0,
+          1
+        ],
+        "first_action_changed_n": 1,
+        "group": {
+          "C1": {
+            "n": 1,
+            "success": 1,
+            "steps": 5,
+            "median_steps": 5,
+            "executed_steps": 5,
+            "success_by_step": {
+              "5": 1,
+              "10": 1,
+              "15": 1,
+              "20": 1
+            },
+            "ends": {
+              "success": 1
+            },
+            "known_tokens_per_task": 11133.0,
+            "known_input_per_request": 2215.2,
+            "known_first_input": 2119,
+            "input": 11076,
+            "output": 57,
+            "requests": 5,
+            "unknown": 0
+          },
+          "C2": {
+            "n": 1,
+            "success": 0,
+            "steps": 4,
+            "median_steps": 4,
+            "executed_steps": 3,
+            "success_by_step": {
+              "5": 0,
+              "10": 0,
+              "15": 0,
+              "20": 0
+            },
+            "ends": {
+              "invalid_action": 1
+            },
+            "known_tokens_per_task": 9972.0,
+            "known_input_per_request": 2482.5,
+            "known_first_input": 2351,
+            "input": 9930,
+            "output": 42,
+            "requests": 4,
+            "unknown": 0
+          }
+        }
+      },
+      "only_c2": {
+        "n": 1,
+        "n_complete_usage": 1,
+        "steps_delta_sum": -3,
+        "steps_delta_median": -3,
+        "known_tokens_delta_sum": -4426,
+        "known_tokens_delta_median": -4426,
+        "steps_less_equal_more": [
+          1,
+          0,
+          0
+        ],
+        "known_tokens_less_equal_more": [
+          1,
+          0,
+          0
+        ],
+        "first_input_n": 1,
+        "first_input_delta_mean": 232,
+        "first_input_less_equal_more": [
+          0,
+          0,
+          1
+        ],
+        "first_action_changed_n": 1,
+        "group": {
+          "C1": {
+            "n": 1,
+            "success": 0,
+            "steps": 20,
+            "median_steps": 20,
+            "executed_steps": 20,
+            "success_by_step": {
+              "5": 0,
+              "10": 0,
+              "15": 0,
+              "20": 0
+            },
+            "ends": {
+              "step_limit": 1
+            },
+            "known_tokens_per_task": 51192.0,
+            "known_input_per_request": 2550.15,
+            "known_first_input": 2295,
+            "input": 51003,
+            "output": 189,
+            "requests": 20,
+            "unknown": 0
+          },
+          "C2": {
+            "n": 1,
+            "success": 1,
+            "steps": 17,
+            "median_steps": 17,
+            "executed_steps": 17,
+            "success_by_step": {
+              "5": 0,
+              "10": 0,
+              "15": 0,
+              "20": 1
+            },
+            "ends": {
+              "success": 1
+            },
+            "known_tokens_per_task": 46766.0,
+            "known_input_per_request": 2741.0,
+            "known_first_input": 2527,
+            "input": 46597,
+            "output": 169,
+            "requests": 17,
+            "unknown": 0
+          }
+        }
+      },
+      "both_failed": {
+        "n": 2,
+        "n_complete_usage": 2,
+        "steps_delta_sum": 0,
+        "steps_delta_median": 0.0,
+        "known_tokens_delta_sum": 8974,
+        "known_tokens_delta_median": 4487.0,
+        "steps_less_equal_more": [
+          0,
+          2,
+          0
+        ],
+        "known_tokens_less_equal_more": [
+          0,
+          0,
+          2
+        ],
+        "first_input_n": 2,
+        "first_input_delta_mean": 232,
+        "first_input_less_equal_more": [
+          0,
+          0,
+          2
+        ],
+        "first_action_changed_n": 0,
+        "group": {
+          "C1": {
+            "n": 2,
+            "success": 0,
+            "steps": 20,
+            "median_steps": 20.0,
+            "executed_steps": 20,
+            "success_by_step": {
+              "5": 0,
+              "10": 0,
+              "15": 0,
+              "20": 0
+            },
+            "ends": {
+              "step_limit": 2
+            },
+            "known_tokens_per_task": 50324.5,
+            "known_input_per_request": 2507.05,
+            "known_first_input": 2196,
+            "input": 100282,
+            "output": 367,
+            "requests": 40,
+            "unknown": 0
+          },
+          "C2": {
+            "n": 2,
+            "success": 0,
+            "steps": 20,
+            "median_steps": 20.0,
+            "executed_steps": 20,
+            "success_by_step": {
+              "5": 0,
+              "10": 0,
+              "15": 0,
+              "20": 0
+            },
+            "ends": {
+              "step_limit": 2
+            },
+            "known_tokens_per_task": 54811.5,
+            "known_input_per_request": 2731.25,
+            "known_first_input": 2428,
+            "input": 109250,
+            "output": 373,
+            "requests": 40,
+            "unknown": 0
+          }
+        }
+      },
+      "mcnemar_exact_p": 1.0
+    },
+    "pick_heat_then_place_in_recep": {
+      "all": {
+        "n": 10,
+        "n_complete_usage": 10,
+        "steps_delta_sum": -42,
+        "steps_delta_median": -1.5,
+        "known_tokens_delta_sum": -92965,
+        "known_tokens_delta_median": -2766.0,
+        "steps_less_equal_more": [
+          5,
+          3,
+          2
+        ],
+        "known_tokens_less_equal_more": [
+          5,
+          0,
+          5
+        ],
+        "first_input_n": 10,
+        "first_input_delta_mean": 220,
+        "first_input_less_equal_more": [
+          0,
+          0,
+          10
+        ],
+        "first_action_changed_n": 8,
+        "group": {
+          "C1": {
+            "n": 10,
+            "success": 3,
+            "steps": 16.2,
+            "median_steps": 19.5,
+            "executed_steps": 15.9,
+            "success_by_step": {
+              "5": 0,
+              "10": 0,
+              "15": 1,
+              "20": 3
+            },
+            "ends": {
+              "success": 3,
+              "step_limit": 4,
+              "invalid_action": 3
+            },
+            "known_tokens_per_task": 45461.4,
+            "known_input_per_request": 2795.882716049383,
+            "known_first_input": 2620.8,
+            "input": 452933,
+            "output": 1681,
+            "requests": 162,
+            "unknown": 0
+          },
+          "C2": {
+            "n": 10,
+            "success": 3,
+            "steps": 12,
+            "median_steps": 9.5,
+            "executed_steps": 11.6,
+            "success_by_step": {
+              "5": 0,
+              "10": 2,
+              "15": 3,
+              "20": 3
+            },
+            "ends": {
+              "step_limit": 3,
+              "success": 3,
+              "invalid_action": 4
+            },
+            "known_tokens_per_task": 36164.9,
+            "known_input_per_request": 3002.325,
+            "known_first_input": 2840.8,
+            "input": 360279,
+            "output": 1370,
+            "requests": 120,
+            "unknown": 0
+          }
+        }
+      },
+      "both_won": {
+        "n": 2,
+        "n_complete_usage": 2,
+        "steps_delta_sum": -15,
+        "steps_delta_median": -7.5,
+        "known_tokens_delta_sum": -39279,
+        "known_tokens_delta_median": -19639.5,
+        "steps_less_equal_more": [
+          2,
+          0,
+          0
+        ],
+        "known_tokens_less_equal_more": [
+          2,
+          0,
+          0
+        ],
+        "first_input_n": 2,
+        "first_input_delta_mean": 220,
+        "first_input_less_equal_more": [
+          0,
+          0,
+          2
+        ],
+        "first_action_changed_n": 1,
+        "group": {
+          "C1": {
+            "n": 2,
+            "success": 2,
+            "steps": 16.5,
+            "median_steps": 16.5,
+            "executed_steps": 16.5,
+            "success_by_step": {
+              "5": 0,
+              "10": 0,
+              "15": 1,
+              "20": 2
+            },
+            "ends": {
+              "success": 2
+            },
+            "known_tokens_per_task": 46314.0,
+            "known_input_per_request": 2796.757575757576,
+            "known_first_input": 2632,
+            "input": 92293,
+            "output": 335,
+            "requests": 33,
+            "unknown": 0
+          },
+          "C2": {
+            "n": 2,
+            "success": 2,
+            "steps": 9,
+            "median_steps": 9.0,
+            "executed_steps": 9,
+            "success_by_step": {
+              "5": 0,
+              "10": 1,
+              "15": 2,
+              "20": 2
+            },
+            "ends": {
+              "success": 2
+            },
+            "known_tokens_per_task": 26674.5,
+            "known_input_per_request": 2953.6111111111113,
+            "known_first_input": 2852,
+            "input": 53165,
+            "output": 184,
+            "requests": 18,
+            "unknown": 0
+          }
+        }
+      },
+      "only_c1": {
+        "n": 1,
+        "n_complete_usage": 1,
+        "steps_delta_sum": 4,
+        "steps_delta_median": 4,
+        "known_tokens_delta_sum": 18593,
+        "known_tokens_delta_median": 18593,
+        "steps_less_equal_more": [
+          0,
+          0,
+          1
+        ],
+        "known_tokens_less_equal_more": [
+          0,
+          0,
+          1
+        ],
+        "first_input_n": 1,
+        "first_input_delta_mean": 220,
+        "first_input_less_equal_more": [
+          0,
+          0,
+          1
+        ],
+        "first_action_changed_n": 1,
+        "group": {
+          "C1": {
+            "n": 1,
+            "success": 1,
+            "steps": 16,
+            "median_steps": 16,
+            "executed_steps": 16,
+            "success_by_step": {
+              "5": 0,
+              "10": 0,
+              "15": 0,
+              "20": 1
+            },
+            "ends": {
+              "success": 1
+            },
+            "known_tokens_per_task": 44390.0,
+            "known_input_per_request": 2760.9375,
+            "known_first_input": 2670,
+            "input": 44175,
+            "output": 215,
+            "requests": 16,
+            "unknown": 0
+          },
+          "C2": {
+            "n": 1,
+            "success": 0,
+            "steps": 20,
+            "median_steps": 20,
+            "executed_steps": 20,
+            "success_by_step": {
+              "5": 0,
+              "10": 0,
+              "15": 0,
+              "20": 0
+            },
+            "ends": {
+              "step_limit": 1
+            },
+            "known_tokens_per_task": 62983.0,
+            "known_input_per_request": 3135.05,
+            "known_first_input": 2890,
+            "input": 62701,
+            "output": 282,
+            "requests": 20,
+            "unknown": 0
+          }
+        }
+      },
+      "only_c2": {
+        "n": 1,
+        "n_complete_usage": 1,
+        "steps_delta_sum": -12,
+        "steps_delta_median": -12,
+        "known_tokens_delta_sum": -32776,
+        "known_tokens_delta_median": -32776,
+        "steps_less_equal_more": [
+          1,
+          0,
+          0
+        ],
+        "known_tokens_less_equal_more": [
+          1,
+          0,
+          0
+        ],
+        "first_input_n": 1,
+        "first_input_delta_mean": 220,
+        "first_input_less_equal_more": [
+          0,
+          0,
+          1
+        ],
+        "first_action_changed_n": 1,
+        "group": {
+          "C1": {
+            "n": 1,
+            "success": 0,
+            "steps": 20,
+            "median_steps": 20,
+            "executed_steps": 20,
+            "success_by_step": {
+              "5": 0,
+              "10": 0,
+              "15": 0,
+              "20": 0
+            },
+            "ends": {
+              "step_limit": 1
+            },
+            "known_tokens_per_task": 54402.0,
+            "known_input_per_request": 2709.2,
+            "known_first_input": 2432,
+            "input": 54184,
+            "output": 218,
+            "requests": 20,
+            "unknown": 0
+          },
+          "C2": {
+            "n": 1,
+            "success": 1,
+            "steps": 8,
+            "median_steps": 8,
+            "executed_steps": 8,
+            "success_by_step": {
+              "5": 0,
+              "10": 1,
+              "15": 1,
+              "20": 1
+            },
+            "ends": {
+              "success": 1
+            },
+            "known_tokens_per_task": 21626.0,
+            "known_input_per_request": 2692.125,
+            "known_first_input": 2652,
+            "input": 21537,
+            "output": 89,
+            "requests": 8,
+            "unknown": 0
+          }
+        }
+      },
+      "both_failed": {
+        "n": 6,
+        "n_complete_usage": 6,
+        "steps_delta_sum": -19,
+        "steps_delta_median": 0.0,
+        "known_tokens_delta_sum": -39503,
+        "known_tokens_delta_median": 3102.0,
+        "steps_less_equal_more": [
+          2,
+          3,
+          1
+        ],
+        "known_tokens_less_equal_more": [
+          2,
+          0,
+          4
+        ],
+        "first_input_n": 6,
+        "first_input_delta_mean": 220,
+        "first_input_less_equal_more": [
+          0,
+          0,
+          6
+        ],
+        "first_action_changed_n": 5,
+        "group": {
+          "C1": {
+            "n": 6,
+            "success": 0,
+            "steps": 15.5,
+            "median_steps": 20.0,
+            "executed_steps": 15,
+            "success_by_step": {
+              "5": 0,
+              "10": 0,
+              "15": 0,
+              "20": 0
+            },
+            "ends": {
+              "invalid_action": 3,
+              "step_limit": 3
+            },
+            "known_tokens_per_task": 43865.666666666664,
+            "known_input_per_request": 2820.2258064516127,
+            "known_first_input": 2640.3333333333335,
+            "input": 262281,
+            "output": 913,
+            "requests": 93,
+            "unknown": 0
+          },
+          "C2": {
+            "n": 6,
+            "success": 0,
+            "steps": 12.333333333333334,
+            "median_steps": 10.0,
+            "executed_steps": 11.666666666666666,
+            "success_by_step": {
+              "5": 0,
+              "10": 0,
+              "15": 0,
+              "20": 0
+            },
+            "ends": {
+              "invalid_action": 4,
+              "step_limit": 2
+            },
+            "known_tokens_per_task": 37281.833333333336,
+            "known_input_per_request": 3011.837837837838,
+            "known_first_input": 2860.3333333333335,
+            "input": 222876,
+            "output": 815,
+            "requests": 74,
+            "unknown": 0
+          }
+        }
+      },
+      "mcnemar_exact_p": 1.0
+    },
+    "pick_and_place_simple": {
+      "all": {
+        "n": 10,
+        "n_complete_usage": 10,
+        "steps_delta_sum": 6,
+        "steps_delta_median": -0.5,
+        "known_tokens_delta_sum": 26392,
+        "known_tokens_delta_median": -194.5,
+        "steps_less_equal_more": [
+          5,
+          3,
+          2
+        ],
+        "known_tokens_less_equal_more": [
+          5,
+          0,
+          5
+        ],
+        "first_input_n": 10,
+        "first_input_delta_mean": 137,
+        "first_input_less_equal_more": [
+          0,
+          0,
+          10
+        ],
+        "first_action_changed_n": 7,
+        "group": {
+          "C1": {
+            "n": 10,
+            "success": 6,
+            "steps": 8.3,
+            "median_steps": 5.5,
+            "executed_steps": 8.1,
+            "success_by_step": {
+              "5": 3,
+              "10": 6,
+              "15": 6,
+              "20": 6
+            },
+            "ends": {
+              "step_limit": 2,
+              "success": 6,
+              "invalid_action": 2
+            },
+            "known_tokens_per_task": 16488.3,
+            "known_input_per_request": 1976.5301204819277,
+            "known_first_input": 1764.1,
+            "input": 164052,
+            "output": 831,
+            "requests": 83,
+            "unknown": 0
+          },
+          "C2": {
+            "n": 10,
+            "success": 6,
+            "steps": 8.9,
+            "median_steps": 5.0,
+            "executed_steps": 8.7,
+            "success_by_step": {
+              "5": 4,
+              "10": 5,
+              "15": 5,
+              "20": 6
+            },
+            "ends": {
+              "step_limit": 2,
+              "success": 6,
+              "invalid_action": 2
+            },
+            "known_tokens_per_task": 19127.5,
+            "known_input_per_request": 2139.3595505617977,
+            "known_first_input": 1901.1,
+            "input": 190403,
+            "output": 872,
+            "requests": 89,
+            "unknown": 0
+          }
+        }
+      },
+      "both_won": {
+        "n": 5,
+        "n_complete_usage": 5,
+        "steps_delta_sum": 6,
+        "steps_delta_median": -1,
+        "known_tokens_delta_sum": 18881,
+        "known_tokens_delta_median": -1317,
+        "steps_less_equal_more": [
+          4,
+          0,
+          1
+        ],
+        "known_tokens_less_equal_more": [
+          4,
+          0,
+          1
+        ],
+        "first_input_n": 5,
+        "first_input_delta_mean": 137,
+        "first_input_less_equal_more": [
+          0,
+          0,
+          5
+        ],
+        "first_action_changed_n": 3,
+        "group": {
+          "C1": {
+            "n": 5,
+            "success": 5,
+            "steps": 6,
+            "median_steps": 6,
+            "executed_steps": 6,
+            "success_by_step": {
+              "5": 2,
+              "10": 5,
+              "15": 5,
+              "20": 5
+            },
+            "ends": {
+              "success": 5
+            },
+            "known_tokens_per_task": 11026.2,
+            "known_input_per_request": 1826.5333333333333,
+            "known_first_input": 1744.6,
+            "input": 54796,
+            "output": 335,
+            "requests": 30,
+            "unknown": 0
+          },
+          "C2": {
+            "n": 5,
+            "success": 5,
+            "steps": 7.2,
+            "median_steps": 4,
+            "executed_steps": 7.2,
+            "success_by_step": {
+              "5": 3,
+              "10": 4,
+              "15": 4,
+              "20": 5
+            },
+            "ends": {
+              "success": 5
+            },
+            "known_tokens_per_task": 14802.4,
+            "known_input_per_request": 2045.4444444444443,
+            "known_first_input": 1881.6,
+            "input": 73636,
+            "output": 376,
+            "requests": 36,
+            "unknown": 0
+          }
+        }
+      },
+      "only_c1": {
+        "n": 1,
+        "n_complete_usage": 1,
+        "steps_delta_sum": -2,
+        "steps_delta_median": -2,
+        "known_tokens_delta_sum": -3269,
+        "known_tokens_delta_median": -3269,
+        "steps_less_equal_more": [
+          1,
+          0,
+          0
+        ],
+        "known_tokens_less_equal_more": [
+          1,
+          0,
+          0
+        ],
+        "first_input_n": 1,
+        "first_input_delta_mean": 137,
+        "first_input_less_equal_more": [
+          0,
+          0,
+          1
+        ],
+        "first_action_changed_n": 1,
+        "group": {
+          "C1": {
+            "n": 1,
+            "success": 1,
+            "steps": 5,
+            "median_steps": 5,
+            "executed_steps": 5,
+            "success_by_step": {
+              "5": 1,
+              "10": 1,
+              "15": 1,
+              "20": 1
+            },
+            "ends": {
+              "success": 1
+            },
+            "known_tokens_per_task": 8687.0,
+            "known_input_per_request": 1726.0,
+            "known_first_input": 1670,
+            "input": 8630,
+            "output": 57,
+            "requests": 5,
+            "unknown": 0
+          },
+          "C2": {
+            "n": 1,
+            "success": 0,
+            "steps": 3,
+            "median_steps": 3,
+            "executed_steps": 2,
+            "success_by_step": {
+              "5": 0,
+              "10": 0,
+              "15": 0,
+              "20": 0
+            },
+            "ends": {
+              "invalid_action": 1
+            },
+            "known_tokens_per_task": 5418.0,
+            "known_input_per_request": 1797.3333333333333,
+            "known_first_input": 1807,
+            "input": 5392,
+            "output": 26,
+            "requests": 3,
+            "unknown": 0
+          }
+        }
+      },
+      "only_c2": {
+        "n": 1,
+        "n_complete_usage": 1,
+        "steps_delta_sum": 2,
+        "steps_delta_median": 2,
+        "known_tokens_delta_sum": 4453,
+        "known_tokens_delta_median": 4453,
+        "steps_less_equal_more": [
+          0,
+          0,
+          1
+        ],
+        "known_tokens_less_equal_more": [
+          0,
+          0,
+          1
+        ],
+        "first_input_n": 1,
+        "first_input_delta_mean": 137,
+        "first_input_less_equal_more": [
+          0,
+          0,
+          1
+        ],
+        "first_action_changed_n": 1,
+        "group": {
+          "C1": {
+            "n": 1,
+            "success": 0,
+            "steps": 3,
+            "median_steps": 3,
+            "executed_steps": 2,
+            "success_by_step": {
+              "5": 0,
+              "10": 0,
+              "15": 0,
+              "20": 0
+            },
+            "ends": {
+              "invalid_action": 1
+            },
+            "known_tokens_per_task": 5317.0,
+            "known_input_per_request": 1763.6666666666667,
+            "known_first_input": 1809,
+            "input": 5291,
+            "output": 26,
+            "requests": 3,
+            "unknown": 0
+          },
+          "C2": {
+            "n": 1,
+            "success": 1,
+            "steps": 5,
+            "median_steps": 5,
+            "executed_steps": 5,
+            "success_by_step": {
+              "5": 1,
+              "10": 1,
+              "15": 1,
+              "20": 1
+            },
+            "ends": {
+              "success": 1
+            },
+            "known_tokens_per_task": 9770.0,
+            "known_input_per_request": 1942.8,
+            "known_first_input": 1946,
+            "input": 9714,
+            "output": 56,
+            "requests": 5,
+            "unknown": 0
+          }
+        }
+      },
+      "both_failed": {
+        "n": 3,
+        "n_complete_usage": 3,
+        "steps_delta_sum": 0,
+        "steps_delta_median": 0,
+        "known_tokens_delta_sum": 6327,
+        "known_tokens_delta_median": 2347,
+        "steps_less_equal_more": [
+          0,
+          3,
+          0
+        ],
+        "known_tokens_less_equal_more": [
+          0,
+          0,
+          3
+        ],
+        "first_input_n": 3,
+        "first_input_delta_mean": 137,
+        "first_input_less_equal_more": [
+          0,
+          0,
+          3
+        ],
+        "first_action_changed_n": 2,
+        "group": {
+          "C1": {
+            "n": 3,
+            "success": 0,
+            "steps": 15,
+            "median_steps": 20,
+            "executed_steps": 14.666666666666666,
+            "success_by_step": {
+              "5": 0,
+              "10": 0,
+              "15": 0,
+              "20": 0
+            },
+            "ends": {
+              "step_limit": 2,
+              "invalid_action": 1
+            },
+            "known_tokens_per_task": 31916.0,
+            "known_input_per_request": 2118.5555555555557,
+            "known_first_input": 1813,
+            "input": 95335,
+            "output": 413,
+            "requests": 45,
+            "unknown": 0
+          },
+          "C2": {
+            "n": 3,
+            "success": 0,
+            "steps": 15,
+            "median_steps": 20,
+            "executed_steps": 14.666666666666666,
+            "success_by_step": {
+              "5": 0,
+              "10": 0,
+              "15": 0,
+              "20": 0
+            },
+            "ends": {
+              "step_limit": 2,
+              "invalid_action": 1
+            },
+            "known_tokens_per_task": 34025.0,
+            "known_input_per_request": 2259.133333333333,
+            "known_first_input": 1950,
+            "input": 101661,
+            "output": 414,
+            "requests": 45,
+            "unknown": 0
+          }
+        }
+      },
+      "mcnemar_exact_p": 1.0
+    }
+  },
+  "pairs": {
+    "all": {
+      "n": 60,
+      "n_complete_usage": 59,
+      "steps_delta_sum": -115,
+      "steps_delta_median": 0.0,
+      "known_tokens_delta_sum": -204566,
+      "known_tokens_delta_median": 411.0,
+      "steps_less_equal_more": [
+        29,
+        23,
+        8
+      ],
+      "known_tokens_less_equal_more": [
+        28,
+        0,
+        32
+      ],
+      "first_input_n": 59,
+      "first_input_delta_mean": 193.89830508474577,
+      "first_input_less_equal_more": [
+        0,
+        0,
+        59
+      ],
+      "first_action_changed_n": 33,
+      "group": {
+        "C1": {
+          "n": 60,
+          "success": 37,
+          "steps": 12.216666666666667,
+          "median_steps": 11.0,
+          "executed_steps": 12.116666666666667,
+          "success_by_step": {
+            "5": 10,
+            "10": 25,
+            "15": 32,
+            "20": 37
+          },
+          "ends": {
+            "step_limit": 17,
+            "success": 37,
+            "invalid_action": 6
+          },
+          "known_tokens_per_task": 30907.433333333334,
+          "known_input_per_request": 2519.7421555252386,
+          "known_first_input": 2266.2166666666667,
+          "input": 1846971,
+          "output": 7475,
+          "requests": 733,
+          "unknown": 0
+        },
+        "C2": {
+          "n": 60,
+          "success": 37,
+          "steps": 10.3,
+          "median_steps": 8.0,
+          "executed_steps": 10.116666666666667,
+          "success_by_step": {
+            "5": 11,
+            "10": 31,
+            "15": 34,
+            "20": 37
+          },
+          "ends": {
+            "model_error": 1,
+            "success": 37,
+            "invalid_action": 10,
+            "step_limit": 12
+          },
+          "known_tokens_per_task": 27498.0,
+          "known_input_per_request": 2663.6612641815236,
+          "known_first_input": 2451.64406779661,
+          "input": 1643479,
+          "output": 6401,
+          "requests": 618,
+          "unknown": 1
+        }
+      }
+    },
+    "both_won": {
+      "n": 32,
+      "n_complete_usage": 32,
+      "steps_delta_sum": -28,
+      "steps_delta_median": -1.0,
+      "known_tokens_delta_sum": -28102,
+      "known_tokens_delta_median": -208.5,
+      "steps_less_equal_more": [
+        18,
+        11,
+        3
+      ],
+      "known_tokens_less_equal_more": [
+        17,
+        0,
+        15
+      ],
+      "first_input_n": 32,
+      "first_input_delta_mean": 196.3125,
+      "first_input_less_equal_more": [
+        0,
+        0,
+        32
+      ],
+      "first_action_changed_n": 17,
+      "group": {
+        "C1": {
+          "n": 32,
+          "success": 32,
+          "steps": 8.625,
+          "median_steps": 8.0,
+          "executed_steps": 8.625,
+          "success_by_step": {
+            "5": 8,
+            "10": 23,
+            "15": 30,
+            "20": 32
+          },
+          "ends": {
+            "success": 32
+          },
+          "known_tokens_per_task": 21500.3125,
+          "known_input_per_request": 2481.858695652174,
+          "known_first_input": 2275.90625,
+          "input": 684993,
+          "output": 3017,
+          "requests": 276,
+          "unknown": 0
+        },
+        "C2": {
+          "n": 32,
+          "success": 32,
+          "steps": 7.75,
+          "median_steps": 7.0,
+          "executed_steps": 7.75,
+          "success_by_step": {
+            "5": 10,
+            "10": 27,
+            "15": 30,
+            "20": 32
+          },
+          "ends": {
+            "success": 32
+          },
+          "known_tokens_per_task": 20622.125,
+          "known_input_per_request": 2650.032258064516,
+          "known_first_input": 2472.21875,
+          "input": 657208,
+          "output": 2700,
+          "requests": 248,
+          "unknown": 0
+        }
+      }
+    },
+    "only_c1": {
+      "n": 5,
+      "n_complete_usage": 5,
+      "steps_delta_sum": 4,
+      "steps_delta_median": 0,
+      "known_tokens_delta_sum": 28471,
+      "known_tokens_delta_median": 5000,
+      "steps_less_equal_more": [
+        2,
+        1,
+        2
+      ],
+      "known_tokens_less_equal_more": [
+        2,
+        0,
+        3
+      ],
+      "first_input_n": 5,
+      "first_input_delta_mean": 189.2,
+      "first_input_less_equal_more": [
+        0,
+        0,
+        5
+      ],
+      "first_action_changed_n": 4,
+      "group": {
+        "C1": {
+          "n": 5,
+          "success": 5,
+          "steps": 12.6,
+          "median_steps": 16,
+          "executed_steps": 12.6,
+          "success_by_step": {
+            "5": 2,
+            "10": 2,
+            "15": 2,
+            "20": 5
+          },
+          "ends": {
+            "success": 5
+          },
+          "known_tokens_per_task": 31319.0,
+          "known_input_per_request": 2474.6825396825398,
+          "known_first_input": 2185.8,
+          "input": 155905,
+          "output": 690,
+          "requests": 63,
+          "unknown": 0
+        },
+        "C2": {
+          "n": 5,
+          "success": 0,
+          "steps": 13.4,
+          "median_steps": 20,
+          "executed_steps": 13,
+          "success_by_step": {
+            "5": 0,
+            "10": 0,
+            "15": 0,
+            "20": 0
+          },
+          "ends": {
+            "step_limit": 3,
+            "invalid_action": 2
+          },
+          "known_tokens_per_task": 37013.2,
+          "known_input_per_request": 2751.7611940298507,
+          "known_first_input": 2375,
+          "input": 184368,
+          "output": 698,
+          "requests": 67,
+          "unknown": 0
+        }
+      }
+    },
+    "only_c2": {
+      "n": 5,
+      "n_complete_usage": 5,
+      "steps_delta_sum": -36,
+      "steps_delta_median": -11,
+      "known_tokens_delta_sum": -98233,
+      "known_tokens_delta_median": -31563,
+      "steps_less_equal_more": [
+        4,
+        0,
+        1
+      ],
+      "known_tokens_less_equal_more": [
+        4,
+        0,
+        1
+      ],
+      "first_input_n": 5,
+      "first_input_delta_mean": 205.8,
+      "first_input_less_equal_more": [
+        0,
+        0,
+        5
+      ],
+      "first_action_changed_n": 3,
+      "group": {
+        "C1": {
+          "n": 5,
+          "success": 0,
+          "steps": 16.6,
+          "median_steps": 20,
+          "executed_steps": 16.4,
+          "success_by_step": {
+            "5": 0,
+            "10": 0,
+            "15": 0,
+            "20": 0
+          },
+          "ends": {
+            "step_limit": 4,
+            "invalid_action": 1
+          },
+          "known_tokens_per_task": 45229.0,
+          "known_input_per_request": 2715.120481927711,
+          "known_first_input": 2351.8,
+          "input": 225355,
+          "output": 790,
+          "requests": 83,
+          "unknown": 0
+        },
+        "C2": {
+          "n": 5,
+          "success": 5,
+          "steps": 9.4,
+          "median_steps": 8,
+          "executed_steps": 9.4,
+          "success_by_step": {
+            "5": 1,
+            "10": 4,
+            "15": 4,
+            "20": 5
+          },
+          "ends": {
+            "success": 5
+          },
+          "known_tokens_per_task": 25582.4,
+          "known_input_per_request": 2711.1063829787236,
+          "known_first_input": 2557.6,
+          "input": 127422,
+          "output": 490,
+          "requests": 47,
+          "unknown": 0
+        }
+      }
+    },
+    "both_failed": {
+      "n": 18,
+      "n_complete_usage": 17,
+      "steps_delta_sum": -55,
+      "steps_delta_median": 0.0,
+      "known_tokens_delta_sum": -106702,
+      "known_tokens_delta_median": 2941.0,
+      "steps_less_equal_more": [
+        5,
+        11,
+        2
+      ],
+      "known_tokens_less_equal_more": [
+        5,
+        0,
+        13
+      ],
+      "first_input_n": 17,
+      "first_input_delta_mean": 187.23529411764707,
+      "first_input_less_equal_more": [
+        0,
+        0,
+        17
+      ],
+      "first_action_changed_n": 9,
+      "group": {
+        "C1": {
+          "n": 18,
+          "success": 0,
+          "steps": 17.27777777777778,
+          "median_steps": 20.0,
+          "executed_steps": 17,
+          "success_by_step": {
+            "5": 0,
+            "10": 0,
+            "15": 0,
+            "20": 0
+          },
+          "ends": {
+            "step_limit": 13,
+            "invalid_action": 5
+          },
+          "known_tokens_per_task": 43538.666666666664,
+          "known_input_per_request": 2510.347266881029,
+          "known_first_input": 2247.5555555555557,
+          "input": 780718,
+          "output": 2978,
+          "requests": 311,
+          "unknown": 0
+        },
+        "C2": {
+          "n": 18,
+          "success": 0,
+          "steps": 14.222222222222221,
+          "median_steps": 18.0,
+          "executed_steps": 13.722222222222221,
+          "success_by_step": {
+            "5": 0,
+            "10": 0,
+            "15": 0,
+            "20": 0
+          },
+          "ends": {
+            "model_error": 1,
+            "invalid_action": 8,
+            "step_limit": 9
+          },
+          "known_tokens_per_task": 37610.77777777778,
+          "known_input_per_request": 2645.0235294117647,
+          "known_first_input": 2404.294117647059,
+          "input": 674481,
+          "output": 2513,
+          "requests": 256,
+          "unknown": 1
+        }
+      }
+    },
+    "mcnemar_exact_p": 1.0
+  },
+  "bootstrap": {
+    "room_count": 46,
+    "replicates": 10000,
+    "success_delta_pp_pct95": [
+      -10.344827586206897,
+      10.344827586206897
+    ],
+    "steps_delta_pct95": [
+      -3.2333333333333334,
+      -0.7758620689655172
+    ]
+  },
+  "nontechnical": {
+    "n": 59,
+    "n_complete_usage": 59,
+    "steps_delta_sum": -96,
+    "steps_delta_median": 0,
+    "known_tokens_delta_sum": -147576,
+    "known_tokens_delta_median": 411,
+    "steps_less_equal_more": [
+      28,
+      23,
+      8
+    ],
+    "known_tokens_less_equal_more": [
+      27,
+      0,
+      32
+    ],
+    "first_input_n": 59,
+    "first_input_delta_mean": 193.89830508474577,
+    "first_input_less_equal_more": [
+      0,
+      0,
+      59
+    ],
+    "first_action_changed_n": 33,
+    "group": {
+      "C1": {
+        "n": 59,
+        "success": 37,
+        "steps": 12.084745762711865,
+        "median_steps": 11,
+        "executed_steps": 11.983050847457626,
+        "success_by_step": {
+          "5": 10,
+          "10": 25,
+          "15": 32,
+          "20": 37
+        },
+        "ends": {
+          "success": 37,
+          "invalid_action": 6,
+          "step_limit": 16
+        },
+        "known_tokens_per_task": 30465.35593220339,
+        "known_input_per_request": 2510.779803646564,
+        "known_first_input": 2257.7457627118642,
+        "input": 1790186,
+        "output": 7270,
+        "requests": 713,
+        "unknown": 0
+      },
+      "C2": {
+        "n": 59,
+        "success": 37,
+        "steps": 10.457627118644067,
+        "median_steps": 8,
+        "executed_steps": 10.288135593220339,
+        "success_by_step": {
+          "5": 11,
+          "10": 31,
+          "15": 34,
+          "20": 37
+        },
+        "ends": {
+          "success": 37,
+          "invalid_action": 10,
+          "step_limit": 12
+        },
+        "known_tokens_per_task": 27964.06779661017,
+        "known_input_per_request": 2663.6612641815236,
+        "known_first_input": 2451.64406779661,
+        "input": 1643479,
+        "output": 6401,
+        "requests": 617,
+        "unknown": 0
+      }
+    }
+  },
+  "with_retry": {
+    "n": 60,
+    "n_complete_usage": 60,
+    "steps_delta_sum": -96,
+    "steps_delta_median": 0.0,
+    "known_tokens_delta_sum": -141979,
+    "known_tokens_delta_median": 411.0,
+    "steps_less_equal_more": [
+      28,
+      24,
+      8
+    ],
+    "known_tokens_less_equal_more": [
+      27,
+      0,
+      33
+    ],
+    "first_input_n": 60,
+    "first_input_delta_mean": 194.33333333333334,
+    "first_input_less_equal_more": [
+      0,
+      0,
+      60
+    ],
+    "first_action_changed_n": 34,
+    "group": {
+      "C1": {
+        "n": 60,
+        "success": 37,
+        "steps": 12.216666666666667,
+        "median_steps": 11.0,
+        "executed_steps": 12.116666666666667,
+        "success_by_step": {
+          "5": 10,
+          "10": 25,
+          "15": 32,
+          "20": 37
+        },
+        "ends": {
+          "step_limit": 17,
+          "success": 37,
+          "invalid_action": 6
+        },
+        "known_tokens_per_task": 30907.433333333334,
+        "known_input_per_request": 2519.7421555252386,
+        "known_first_input": 2266.2166666666667,
+        "input": 1846971,
+        "output": 7475,
+        "requests": 733,
+        "unknown": 0
+      },
+      "C2": {
+        "n": 60,
+        "success": 37,
+        "steps": 10.616666666666667,
+        "median_steps": 8.5,
+        "executed_steps": 10.45,
+        "success_by_step": {
+          "5": 11,
+          "10": 31,
+          "15": 34,
+          "20": 37
+        },
+        "ends": {
+          "step_limit": 13,
+          "success": 37,
+          "invalid_action": 10
+        },
+        "known_tokens_per_task": 28541.116666666665,
+        "known_input_per_request": 2677.9654631083204,
+        "known_first_input": 2460.55,
+        "input": 1705864,
+        "output": 6603,
+        "requests": 637,
+        "unknown": 0
+      }
+    }
+  },
+  "phase_roles": {
+    "A": {
+      "action": {
+        "requests": 806,
+        "unknown": 0,
+        "input": 708975,
+        "output": 7956
+      }
+    },
+    "B": {
+      "action": {
+        "requests": 696,
+        "unknown": 0,
+        "input": 828238,
+        "output": 6958
+      }
+    },
+    "C1": {
+      "action": {
+        "requests": 733,
+        "unknown": 0,
+        "input": 1846971,
+        "output": 7475
+      }
+    },
+    "C2": {
+      "action": {
+        "requests": 618,
+        "unknown": 1,
+        "input": 1643479,
+        "output": 6401
+      }
+    },
+    "C1-learn": {
+      "action": {
+        "requests": 572,
+        "unknown": 0,
+        "input": 1084279,
+        "output": 5866
+      },
+      "generator": {
+        "requests": 61,
+        "unknown": 0,
+        "input": 2918815,
+        "output": 127439
+      }
+    },
+    "C2-learn": {
+      "action": {
+        "requests": 548,
+        "unknown": 1,
+        "input": 1094157,
+        "output": 5683
+      },
+      "generator": {
+        "requests": 71,
+        "unknown": 0,
+        "input": 3329046,
+        "output": 171788
+      },
+      "reviewer": {
+        "requests": 32,
+        "unknown": 0,
+        "input": 920290,
+        "output": 8790
+      }
+    },
+    "C2-retry": {
+      "action": {
+        "requests": 20,
+        "unknown": 0,
+        "input": 62385,
+        "output": 202
+      }
+    }
+  },
+  "evolution": {
+    "C1": {
+      "outcomes": {
+        "UPDATED": 27,
+        "UNCHANGED": 15,
+        "REJECTED": 3,
+        "UPDATE_ERROR": 3
+      },
+      "initial_decisions": {
+        "ACCEPT": 27,
+        "UNCHANGED": 15,
+        "REJECT": 3
+      },
+      "accepted_with_l2": 0,
+      "accepted_nonpass_by_dimension": {
+        "d1": 0,
+        "d2": 0,
+        "d3": 0,
+        "d4": 0,
+        "d5": 0
+      },
+      "accepted_nonpass_count": {}
+    },
+    "C2": {
+      "outcomes": {
+        "UPDATED": 26,
+        "UNCHANGED": 12,
+        "RUN_ERROR": 1,
+        "REJECTED": 3,
+        "UPDATE_ERROR": 5,
+        "PAUSED": 1
+      },
+      "initial_decisions": {
+        "ACCEPT": 24,
+        "UNCHANGED": 12,
+        "REJECT": 2,
+        "REQUEST_REVISION": 3
+      },
+      "accepted_with_l2": 26,
+      "accepted_nonpass_by_dimension": {
+        "d1": 0,
+        "d2": 12,
+        "d3": 3,
+        "d4": 0,
+        "d5": 0
+      },
+      "accepted_nonpass_count": {
+        "1": 11,
+        "2": 2,
+        "0": 13
+      }
+    }
+  },
+  "tasks": [
+    {
+      "index": 1,
+      "type": "pick_cool_then_place_in_recep",
+      "task_text": "put a cool cup in microwave.",
+      "room": "17",
+      "A": {
+        "run_id": "3d81907b-b38c-49c3-ad89-977806099a7f",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 926,
+        "first_action": "go to countertop 1",
+        "known_tokens": 21398,
+        "requests": 20,
+        "unknown": 0,
+        "input": 21218,
+        "output": 180
+      },
+      "B": {
+        "run_id": "2248c197-0fa8-4126-87a0-83e1c8e32b13",
+        "success": true,
+        "end": "success",
+        "steps": 17,
+        "executed_steps": 17,
+        "first_input": 1284,
+        "first_action": "go to countertop 1",
+        "known_tokens": 24201,
+        "requests": 17,
+        "unknown": 0,
+        "input": 24034,
+        "output": 167
+      },
+      "C1": {
+        "run_id": "5194bda4-3bb3-40b2-ad0c-14c86956225f",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 2766,
+        "first_action": "go to microwave 1",
+        "known_tokens": 56990,
+        "requests": 20,
+        "unknown": 0,
+        "input": 56785,
+        "output": 205
+      },
+      "C2": {
+        "run_id": "57de6eb9-7e6e-46a4-863f-8548f6739b16",
+        "success": false,
+        "end": "model_error",
+        "steps": 1,
+        "executed_steps": 0,
+        "first_input": null,
+        "first_action": null,
+        "known_tokens": 0,
+        "requests": 1,
+        "unknown": 1,
+        "input": 0,
+        "output": 0
+      }
+    },
+    {
+      "index": 2,
+      "type": "pick_clean_then_place_in_recep",
+      "task_text": "clean some ladle and put it in countertop.",
+      "room": "14",
+      "A": {
+        "run_id": "ddfa1973-27a1-4cd8-ba31-bb77548a6a7a",
+        "success": true,
+        "end": "success",
+        "steps": 6,
+        "executed_steps": 6,
+        "first_input": 592,
+        "first_action": "go to countertop 1",
+        "known_tokens": 4405,
+        "requests": 6,
+        "unknown": 0,
+        "input": 4331,
+        "output": 74
+      },
+      "B": {
+        "run_id": "8fc4d89c-90fa-44a1-938f-bd5c3213542f",
+        "success": true,
+        "end": "success",
+        "steps": 6,
+        "executed_steps": 6,
+        "first_input": 950,
+        "first_action": "go to countertop 1",
+        "known_tokens": 6558,
+        "requests": 6,
+        "unknown": 0,
+        "input": 6484,
+        "output": 74
+      },
+      "C1": {
+        "run_id": "196b046e-78f8-4b0a-b672-d4797beb5059",
+        "success": true,
+        "end": "success",
+        "steps": 6,
+        "executed_steps": 6,
+        "first_input": 2432,
+        "first_action": "go to countertop 1",
+        "known_tokens": 15450,
+        "requests": 6,
+        "unknown": 0,
+        "input": 15376,
+        "output": 74
+      },
+      "C2": {
+        "run_id": "250158bd-03c2-4bdd-b349-30a55aa8ad26",
+        "success": true,
+        "end": "success",
+        "steps": 6,
+        "executed_steps": 6,
+        "first_input": 2652,
+        "first_action": "go to countertop 1",
+        "known_tokens": 16770,
+        "requests": 6,
+        "unknown": 0,
+        "input": 16696,
+        "output": 74
+      }
+    },
+    {
+      "index": 3,
+      "type": "look_at_obj_in_light",
+      "task_text": "examine the cd with the desklamp.",
+      "room": "302",
+      "A": {
+        "run_id": "507264cf-652f-42e1-9958-658a76792864",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 443,
+        "first_action": "go to desk 1",
+        "known_tokens": 16138,
+        "requests": 20,
+        "unknown": 0,
+        "input": 15953,
+        "output": 185
+      },
+      "B": {
+        "run_id": "0dce5d48-4da4-4d9d-989f-d729c60fe36e",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 16,
+        "executed_steps": 15,
+        "first_input": 787,
+        "first_action": "go to desk 1",
+        "known_tokens": 17851,
+        "requests": 16,
+        "unknown": 0,
+        "input": 17702,
+        "output": 149
+      },
+      "C1": {
+        "run_id": "e6f7fc1d-f514-41b1-b7d5-a4d547fbbb8a",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 13,
+        "executed_steps": 12,
+        "first_input": 1692,
+        "first_action": "go to desk 1",
+        "known_tokens": 25446,
+        "requests": 13,
+        "unknown": 0,
+        "input": 25324,
+        "output": 122
+      },
+      "C2": {
+        "run_id": "97981ff5-b75e-4e7a-85ac-e43c31221d0b",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 14,
+        "executed_steps": 13,
+        "first_input": 1829,
+        "first_action": "go to desk 1",
+        "known_tokens": 29528,
+        "requests": 14,
+        "unknown": 0,
+        "input": 29397,
+        "output": 131
+      }
+    },
+    {
+      "index": 4,
+      "type": "pick_two_obj_and_place",
+      "task_text": "put two book in desk.",
+      "room": "313",
+      "A": {
+        "run_id": "2fabcac1-fb5e-437d-b2ba-0ec4ed05755b",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 396,
+        "first_action": "go to desk 1",
+        "known_tokens": 14621,
+        "requests": 20,
+        "unknown": 0,
+        "input": 14441,
+        "output": 180
+      },
+      "B": {
+        "run_id": "ccbd02cc-20b7-4727-b60f-38d77966a9cf",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 744,
+        "first_action": "go to desk 1",
+        "known_tokens": 21812,
+        "requests": 20,
+        "unknown": 0,
+        "input": 21632,
+        "output": 180
+      },
+      "C1": {
+        "run_id": "a10013ad-4e05-40d3-9b19-1dc38938c4c8",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 2167,
+        "first_action": "go to desk 1",
+        "known_tokens": 50980,
+        "requests": 20,
+        "unknown": 0,
+        "input": 50803,
+        "output": 177
+      },
+      "C2": {
+        "run_id": "a8bcdbe8-279b-4766-8139-a34cea50a07e",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 2399,
+        "first_action": "go to desk 1",
+        "known_tokens": 54912,
+        "requests": 20,
+        "unknown": 0,
+        "input": 54732,
+        "output": 180
+      }
+    },
+    {
+      "index": 5,
+      "type": "pick_heat_then_place_in_recep",
+      "task_text": "put a hot mug in coffeemachine.",
+      "room": "1",
+      "A": {
+        "run_id": "b8227175-ece8-496f-89fe-e235234ede72",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 830,
+        "first_action": "go to countertop 1",
+        "known_tokens": 21347,
+        "requests": 20,
+        "unknown": 0,
+        "input": 21104,
+        "output": 243
+      },
+      "B": {
+        "run_id": "c1017909-6321-49a3-99e3-9b138dc9d1f6",
+        "success": true,
+        "end": "success",
+        "steps": 8,
+        "executed_steps": 8,
+        "first_input": 1188,
+        "first_action": "go to countertop 1",
+        "known_tokens": 9518,
+        "requests": 8,
+        "unknown": 0,
+        "input": 9425,
+        "output": 93
+      },
+      "C1": {
+        "run_id": "f7c15c9f-fde4-4d29-ac3b-236adaa38840",
+        "success": true,
+        "end": "success",
+        "steps": 16,
+        "executed_steps": 16,
+        "first_input": 2670,
+        "first_action": "go to coffeemachine 1",
+        "known_tokens": 44390,
+        "requests": 16,
+        "unknown": 0,
+        "input": 44175,
+        "output": 215
+      },
+      "C2": {
+        "run_id": "26ad7e1c-6478-4207-a02b-47179573879b",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 2890,
+        "first_action": "go to countertop 1",
+        "known_tokens": 62983,
+        "requests": 20,
+        "unknown": 0,
+        "input": 62701,
+        "output": 282
+      }
+    },
+    {
+      "index": 6,
+      "type": "pick_and_place_simple",
+      "task_text": "put a book in sofa.",
+      "room": "229",
+      "A": {
+        "run_id": "ed594225-1a29-4847-8cbd-8efa6e22b757",
+        "success": true,
+        "end": "success",
+        "steps": 8,
+        "executed_steps": 8,
+        "first_input": 414,
+        "first_action": "go to coffeetable 1",
+        "known_tokens": 4629,
+        "requests": 8,
+        "unknown": 0,
+        "input": 4545,
+        "output": 84
+      },
+      "B": {
+        "run_id": "d94cee04-2fe1-4d60-aa55-f9fb9a3ea338",
+        "success": true,
+        "end": "success",
+        "steps": 19,
+        "executed_steps": 19,
+        "first_input": 758,
+        "first_action": "go to coffeetable 1",
+        "known_tokens": 21161,
+        "requests": 19,
+        "unknown": 0,
+        "input": 20978,
+        "output": 183
+      },
+      "C1": {
+        "run_id": "f570da8d-c501-48dd-907e-e0cb29456c8c",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 1663,
+        "first_action": "go to sofa 1",
+        "known_tokens": 41472,
+        "requests": 20,
+        "unknown": 0,
+        "input": 41284,
+        "output": 188
+      },
+      "C2": {
+        "run_id": "3a8f01c9-8f1a-47ab-977a-57327d82b60d",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 1800,
+        "first_action": "go to coffeetable 1",
+        "known_tokens": 43819,
+        "requests": 20,
+        "unknown": 0,
+        "input": 43631,
+        "output": 188
+      }
+    },
+    {
+      "index": 7,
+      "type": "pick_two_obj_and_place",
+      "task_text": "put two creditcard in safe.",
+      "room": "323",
+      "A": {
+        "run_id": "ff7ca64b-3b43-4557-982e-87f5d0e0ed0e",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 13,
+        "executed_steps": 12,
+        "first_input": 524,
+        "first_action": "go to drawer 1",
+        "known_tokens": 8086,
+        "requests": 13,
+        "unknown": 0,
+        "input": 7975,
+        "output": 111
+      },
+      "B": {
+        "run_id": "61c4262a-e963-4257-96c8-203c575116da",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 13,
+        "executed_steps": 12,
+        "first_input": 872,
+        "first_action": "go to drawer 1",
+        "known_tokens": 12622,
+        "requests": 13,
+        "unknown": 0,
+        "input": 12511,
+        "output": 111
+      },
+      "C1": {
+        "run_id": "21eacfc9-ac9b-4f80-9ab5-c1ca743e2b8b",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 2295,
+        "first_action": "go to safe 1",
+        "known_tokens": 51192,
+        "requests": 20,
+        "unknown": 0,
+        "input": 51003,
+        "output": 189
+      },
+      "C2": {
+        "run_id": "f830ca2b-09e3-42cb-893f-be596e217fda",
+        "success": true,
+        "end": "success",
+        "steps": 17,
+        "executed_steps": 17,
+        "first_input": 2527,
+        "first_action": "go to dresser 1",
+        "known_tokens": 46766,
+        "requests": 17,
+        "unknown": 0,
+        "input": 46597,
+        "output": 169
+      }
+    },
+    {
+      "index": 8,
+      "type": "pick_cool_then_place_in_recep",
+      "task_text": "cool some plate and put it in cabinet.",
+      "room": "7",
+      "A": {
+        "run_id": "5e799e7d-b7e2-4256-90a0-9a4481273240",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 810,
+        "first_action": "go to countertop 1",
+        "known_tokens": 24112,
+        "requests": 20,
+        "unknown": 0,
+        "input": 23921,
+        "output": 191
+      },
+      "B": {
+        "run_id": "29bb0d7b-805e-499c-aeee-e93a5a6af518",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 10,
+        "executed_steps": 9,
+        "first_input": 1168,
+        "first_action": "go to countertop 1",
+        "known_tokens": 12492,
+        "requests": 10,
+        "unknown": 0,
+        "input": 12397,
+        "output": 95
+      },
+      "C1": {
+        "run_id": "dd4fa7ec-3042-4980-a08b-91754a71afe9",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 2650,
+        "first_action": "go to countertop 1",
+        "known_tokens": 58134,
+        "requests": 20,
+        "unknown": 0,
+        "input": 57952,
+        "output": 182
+      },
+      "C2": {
+        "run_id": "a0e274ca-0aa3-40cf-8877-694332753614",
+        "success": true,
+        "end": "success",
+        "steps": 9,
+        "executed_steps": 9,
+        "first_input": 2870,
+        "first_action": "go to countertop 1",
+        "known_tokens": 26571,
+        "requests": 9,
+        "unknown": 0,
+        "input": 26478,
+        "output": 93
+      }
+    },
+    {
+      "index": 9,
+      "type": "pick_heat_then_place_in_recep",
+      "task_text": "put a hot mug in sidetable.",
+      "room": "21",
+      "A": {
+        "run_id": "87beea9d-900f-43c0-aa6e-5e0abeba9410",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 10,
+        "executed_steps": 9,
+        "first_input": 592,
+        "first_action": "go to countertop 1",
+        "known_tokens": 6500,
+        "requests": 10,
+        "unknown": 0,
+        "input": 6400,
+        "output": 100
+      },
+      "B": {
+        "run_id": "c47155d5-f33d-413b-8de3-356783e909e0",
+        "success": true,
+        "end": "success",
+        "steps": 8,
+        "executed_steps": 8,
+        "first_input": 950,
+        "first_action": "go to countertop 1",
+        "known_tokens": 8010,
+        "requests": 8,
+        "unknown": 0,
+        "input": 7921,
+        "output": 89
+      },
+      "C1": {
+        "run_id": "b7850ed0-567b-47d2-a384-d5ec921a0e80",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 2432,
+        "first_action": "go to sidetable 1",
+        "known_tokens": 54402,
+        "requests": 20,
+        "unknown": 0,
+        "input": 54184,
+        "output": 218
+      },
+      "C2": {
+        "run_id": "c835fbca-3bad-40b3-bf85-18c2447c565b",
+        "success": true,
+        "end": "success",
+        "steps": 8,
+        "executed_steps": 8,
+        "first_input": 2652,
+        "first_action": "go to countertop 1",
+        "known_tokens": 21626,
+        "requests": 8,
+        "unknown": 0,
+        "input": 21537,
+        "output": 89
+      }
+    },
+    {
+      "index": 10,
+      "type": "pick_and_place_simple",
+      "task_text": "put some remotecontrol on armchair.",
+      "room": "230",
+      "A": {
+        "run_id": "432f146d-7161-45da-a372-9a48c70dff71",
+        "success": true,
+        "end": "success",
+        "steps": 4,
+        "executed_steps": 4,
+        "first_input": 375,
+        "first_action": "go to coffeetable 1",
+        "known_tokens": 1733,
+        "requests": 4,
+        "unknown": 0,
+        "input": 1683,
+        "output": 50
+      },
+      "B": {
+        "run_id": "e8145094-89de-4a31-94b6-cbbbb96de6d7",
+        "success": true,
+        "end": "success",
+        "steps": 4,
+        "executed_steps": 4,
+        "first_input": 719,
+        "first_action": "go to coffeetable 1",
+        "known_tokens": 3112,
+        "requests": 4,
+        "unknown": 0,
+        "input": 3062,
+        "output": 50
+      },
+      "C1": {
+        "run_id": "3019fa0c-3894-47e5-8a2f-82d3ca66f651",
+        "success": true,
+        "end": "success",
+        "steps": 6,
+        "executed_steps": 6,
+        "first_input": 1624,
+        "first_action": "go to armchair 1",
+        "known_tokens": 10189,
+        "requests": 6,
+        "unknown": 0,
+        "input": 10119,
+        "output": 70
+      },
+      "C2": {
+        "run_id": "fba8bc31-cd1c-400b-82a9-6d11691a064f",
+        "success": true,
+        "end": "success",
+        "steps": 4,
+        "executed_steps": 4,
+        "first_input": 1761,
+        "first_action": "go to coffeetable 1",
+        "known_tokens": 7280,
+        "requests": 4,
+        "unknown": 0,
+        "input": 7230,
+        "output": 50
+      }
+    },
+    {
+      "index": 11,
+      "type": "look_at_obj_in_light",
+      "task_text": "look at box under the desklamp.",
+      "room": "205",
+      "A": {
+        "run_id": "0bb8fc9c-4274-4e9b-934f-5597de641115",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 460,
+        "first_action": "go to sidetable 1",
+        "known_tokens": 14586,
+        "requests": 20,
+        "unknown": 0,
+        "input": 14426,
+        "output": 160
+      },
+      "B": {
+        "run_id": "a57bb02f-681a-48f8-a79f-e7620f5a1804",
+        "success": true,
+        "end": "success",
+        "steps": 18,
+        "executed_steps": 18,
+        "first_input": 804,
+        "first_action": "go to sidetable 1",
+        "known_tokens": 19036,
+        "requests": 18,
+        "unknown": 0,
+        "input": 18883,
+        "output": 153
+      },
+      "C1": {
+        "run_id": "23aab0da-101a-4090-98cc-2c62a15e2015",
+        "success": true,
+        "end": "success",
+        "steps": 17,
+        "executed_steps": 17,
+        "first_input": 1709,
+        "first_action": "look",
+        "known_tokens": 32852,
+        "requests": 17,
+        "unknown": 0,
+        "input": 32704,
+        "output": 148
+      },
+      "C2": {
+        "run_id": "8d36d86f-da47-438c-ac00-4bbf95685348",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 1846,
+        "first_action": "look",
+        "known_tokens": 42160,
+        "requests": 20,
+        "unknown": 0,
+        "input": 42003,
+        "output": 157
+      }
+    },
+    {
+      "index": 12,
+      "type": "pick_clean_then_place_in_recep",
+      "task_text": "put a clean ladle in diningtable.",
+      "room": "16",
+      "A": {
+        "run_id": "50f4ce73-8538-49ad-b5c9-cb9f04e33bf7",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 1133,
+        "first_action": "go to countertop 1",
+        "known_tokens": 24454,
+        "requests": 20,
+        "unknown": 0,
+        "input": 24282,
+        "output": 172
+      },
+      "B": {
+        "run_id": "e1e614f6-d9d0-4ee3-a457-597bc51bf9e0",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 1491,
+        "first_action": "go to countertop 1",
+        "known_tokens": 32710,
+        "requests": 20,
+        "unknown": 0,
+        "input": 32534,
+        "output": 176
+      },
+      "C1": {
+        "run_id": "d635d253-0cba-45e9-bcc2-2bb28f905002",
+        "success": true,
+        "end": "success",
+        "steps": 6,
+        "executed_steps": 6,
+        "first_input": 2973,
+        "first_action": "go to diningtable 1",
+        "known_tokens": 18046,
+        "requests": 6,
+        "unknown": 0,
+        "input": 17972,
+        "output": 74
+      },
+      "C2": {
+        "run_id": "63ddf0f6-da24-4548-812d-5d33147eb606",
+        "success": true,
+        "end": "success",
+        "steps": 9,
+        "executed_steps": 9,
+        "first_input": 3193,
+        "first_action": "go to countertop 1",
+        "known_tokens": 30205,
+        "requests": 9,
+        "unknown": 0,
+        "input": 30101,
+        "output": 104
+      }
+    },
+    {
+      "index": 13,
+      "type": "pick_heat_then_place_in_recep",
+      "task_text": "heat some egg and put it in countertop.",
+      "room": "2",
+      "A": {
+        "run_id": "998d8f2e-8301-4561-acfc-29f37a1ce3de",
+        "success": true,
+        "end": "success",
+        "steps": 16,
+        "executed_steps": 16,
+        "first_input": 873,
+        "first_action": "go to fridge 1",
+        "known_tokens": 17650,
+        "requests": 16,
+        "unknown": 0,
+        "input": 17490,
+        "output": 160
+      },
+      "B": {
+        "run_id": "5bfb6b91-0955-405c-a041-81848c937e26",
+        "success": true,
+        "end": "success",
+        "steps": 16,
+        "executed_steps": 16,
+        "first_input": 1231,
+        "first_action": "go to fridge 1",
+        "known_tokens": 23403,
+        "requests": 16,
+        "unknown": 0,
+        "input": 23243,
+        "output": 160
+      },
+      "C1": {
+        "run_id": "000df00f-902b-4379-b508-9aba2eb923a6",
+        "success": true,
+        "end": "success",
+        "steps": 14,
+        "executed_steps": 14,
+        "first_input": 2713,
+        "first_action": "go to countertop 1",
+        "known_tokens": 40899,
+        "requests": 14,
+        "unknown": 0,
+        "input": 40757,
+        "output": 142
+      },
+      "C2": {
+        "run_id": "bc972813-4a4f-4f51-a9a9-77277ca59774",
+        "success": true,
+        "end": "success",
+        "steps": 11,
+        "executed_steps": 11,
+        "first_input": 2933,
+        "first_action": "go to fridge 1",
+        "known_tokens": 33839,
+        "requests": 11,
+        "unknown": 0,
+        "input": 33728,
+        "output": 111
+      }
+    },
+    {
+      "index": 14,
+      "type": "pick_cool_then_place_in_recep",
+      "task_text": "put a cool apple in microwave.",
+      "room": "5",
+      "A": {
+        "run_id": "2baa245c-1cc2-4990-90e3-abd80a013bea",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 906,
+        "first_action": "go to fridge 1",
+        "known_tokens": 21815,
+        "requests": 20,
+        "unknown": 0,
+        "input": 21628,
+        "output": 187
+      },
+      "B": {
+        "run_id": "933029cc-5b59-4bed-8602-c5ce108b0b53",
+        "success": true,
+        "end": "success",
+        "steps": 10,
+        "executed_steps": 10,
+        "first_input": 1264,
+        "first_action": "go to fridge 1",
+        "known_tokens": 13238,
+        "requests": 10,
+        "unknown": 0,
+        "input": 13138,
+        "output": 100
+      },
+      "C1": {
+        "run_id": "0f239cfa-09f5-4888-8ccd-c4c0002f5744",
+        "success": true,
+        "end": "success",
+        "steps": 11,
+        "executed_steps": 11,
+        "first_input": 2746,
+        "first_action": "go to microwave 1",
+        "known_tokens": 30768,
+        "requests": 11,
+        "unknown": 0,
+        "input": 30659,
+        "output": 109
+      },
+      "C2": {
+        "run_id": "6f1c19e0-6b30-4abc-bdae-4f0511351a0d",
+        "success": true,
+        "end": "success",
+        "steps": 10,
+        "executed_steps": 10,
+        "first_input": 2966,
+        "first_action": "go to fridge 1",
+        "known_tokens": 30258,
+        "requests": 10,
+        "unknown": 0,
+        "input": 30158,
+        "output": 100
+      }
+    },
+    {
+      "index": 15,
+      "type": "pick_clean_then_place_in_recep",
+      "task_text": "clean some ladle and put it in diningtable.",
+      "room": "4",
+      "A": {
+        "run_id": "5e5a0e4d-add9-407c-97bf-0eb501733803",
+        "success": true,
+        "end": "success",
+        "steps": 7,
+        "executed_steps": 7,
+        "first_input": 632,
+        "first_action": "go to countertop 1",
+        "known_tokens": 5061,
+        "requests": 7,
+        "unknown": 0,
+        "input": 4977,
+        "output": 84
+      },
+      "B": {
+        "run_id": "5232670b-f71e-4c0d-ae23-05f8ad94b97e",
+        "success": true,
+        "end": "success",
+        "steps": 7,
+        "executed_steps": 7,
+        "first_input": 990,
+        "first_action": "go to countertop 1",
+        "known_tokens": 7573,
+        "requests": 7,
+        "unknown": 0,
+        "input": 7489,
+        "output": 84
+      },
+      "C1": {
+        "run_id": "2a7f3f9a-15c1-4df9-942d-6948180dd159",
+        "success": true,
+        "end": "success",
+        "steps": 6,
+        "executed_steps": 6,
+        "first_input": 2472,
+        "first_action": "go to diningtable 1",
+        "known_tokens": 15554,
+        "requests": 6,
+        "unknown": 0,
+        "input": 15480,
+        "output": 74
+      },
+      "C2": {
+        "run_id": "5af681c4-586f-4f6e-911b-de94fb372404",
+        "success": true,
+        "end": "success",
+        "steps": 7,
+        "executed_steps": 7,
+        "first_input": 2692,
+        "first_action": "go to countertop 1",
+        "known_tokens": 19487,
+        "requests": 7,
+        "unknown": 0,
+        "input": 19403,
+        "output": 84
+      }
+    },
+    {
+      "index": 16,
+      "type": "pick_two_obj_and_place",
+      "task_text": "find two remotecontrol and put them in ottoman.",
+      "room": "203",
+      "A": {
+        "run_id": "8bda663b-e9da-4826-8f3f-dd0bd75e034d",
+        "success": true,
+        "end": "success",
+        "steps": 8,
+        "executed_steps": 8,
+        "first_input": 460,
+        "first_action": "go to coffeetable 1",
+        "known_tokens": 4612,
+        "requests": 8,
+        "unknown": 0,
+        "input": 4516,
+        "output": 96
+      },
+      "B": {
+        "run_id": "1d69a076-4c67-47ee-bee8-fc8be6e45a1b",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 808,
+        "first_action": "go to coffeetable 1",
+        "known_tokens": 22550,
+        "requests": 20,
+        "unknown": 0,
+        "input": 22358,
+        "output": 192
+      },
+      "C1": {
+        "run_id": "3930c83c-3dcb-4af4-9802-e901fd57969c",
+        "success": true,
+        "end": "success",
+        "steps": 12,
+        "executed_steps": 12,
+        "first_input": 2231,
+        "first_action": "go to ottoman 1",
+        "known_tokens": 29287,
+        "requests": 12,
+        "unknown": 0,
+        "input": 29150,
+        "output": 137
+      },
+      "C2": {
+        "run_id": "dc759f0a-2146-432a-bb5d-c374bc056547",
+        "success": true,
+        "end": "success",
+        "steps": 9,
+        "executed_steps": 9,
+        "first_input": 2463,
+        "first_action": "go to coffeetable 1",
+        "known_tokens": 23420,
+        "requests": 9,
+        "unknown": 0,
+        "input": 23314,
+        "output": 106
+      }
+    },
+    {
+      "index": 17,
+      "type": "pick_and_place_simple",
+      "task_text": "put a knife in sidetable.",
+      "room": "3",
+      "A": {
+        "run_id": "d8635765-08cf-4044-b186-8f990c66784c",
+        "success": true,
+        "end": "success",
+        "steps": 4,
+        "executed_steps": 4,
+        "first_input": 648,
+        "first_action": "go to countertop 1",
+        "known_tokens": 3260,
+        "requests": 4,
+        "unknown": 0,
+        "input": 3214,
+        "output": 46
+      },
+      "B": {
+        "run_id": "3fb5d715-26ee-452e-a091-a21519bdacd8",
+        "success": true,
+        "end": "success",
+        "steps": 4,
+        "executed_steps": 4,
+        "first_input": 992,
+        "first_action": "go to countertop 1",
+        "known_tokens": 4639,
+        "requests": 4,
+        "unknown": 0,
+        "input": 4593,
+        "output": 46
+      },
+      "C1": {
+        "run_id": "359bfa90-ccce-481a-97e8-2f3009c5b026",
+        "success": true,
+        "end": "success",
+        "steps": 5,
+        "executed_steps": 5,
+        "first_input": 1897,
+        "first_action": "go to sidetable 1",
+        "known_tokens": 10259,
+        "requests": 5,
+        "unknown": 0,
+        "input": 10203,
+        "output": 56
+      },
+      "C2": {
+        "run_id": "f8680253-cceb-43aa-900d-c6fce740d777",
+        "success": true,
+        "end": "success",
+        "steps": 4,
+        "executed_steps": 4,
+        "first_input": 2034,
+        "first_action": "go to countertop 1",
+        "known_tokens": 8807,
+        "requests": 4,
+        "unknown": 0,
+        "input": 8761,
+        "output": 46
+      }
+    },
+    {
+      "index": 18,
+      "type": "look_at_obj_in_light",
+      "task_text": "look at laptop under the desklamp.",
+      "room": "328",
+      "A": {
+        "run_id": "e9a716f8-b43b-4982-8af3-9de9044f26a8",
+        "success": true,
+        "end": "success",
+        "steps": 5,
+        "executed_steps": 5,
+        "first_input": 320,
+        "first_action": "go to desk 1",
+        "known_tokens": 2505,
+        "requests": 5,
+        "unknown": 0,
+        "input": 2460,
+        "output": 45
+      },
+      "B": {
+        "run_id": "bebd18e9-4e69-46b1-afe2-2be604d0fc7e",
+        "success": true,
+        "end": "success",
+        "steps": 3,
+        "executed_steps": 3,
+        "first_input": 664,
+        "first_action": "go to desk 1",
+        "known_tokens": 2350,
+        "requests": 3,
+        "unknown": 0,
+        "input": 2319,
+        "output": 31
+      },
+      "C1": {
+        "run_id": "fda10a4b-a2f6-4108-b50d-7a6973205042",
+        "success": true,
+        "end": "success",
+        "steps": 3,
+        "executed_steps": 3,
+        "first_input": 1569,
+        "first_action": "go to desk 1",
+        "known_tokens": 5065,
+        "requests": 3,
+        "unknown": 0,
+        "input": 5034,
+        "output": 31
+      },
+      "C2": {
+        "run_id": "220b99da-935b-4491-9ec0-dcd67327d139",
+        "success": true,
+        "end": "success",
+        "steps": 3,
+        "executed_steps": 3,
+        "first_input": 1706,
+        "first_action": "go to desk 1",
+        "known_tokens": 5476,
+        "requests": 3,
+        "unknown": 0,
+        "input": 5445,
+        "output": 31
+      }
+    },
+    {
+      "index": 19,
+      "type": "pick_heat_then_place_in_recep",
+      "task_text": "put a hot plate in diningtable.",
+      "room": "28",
+      "A": {
+        "run_id": "2ac498e1-128b-4539-ba25-3a694591e40a",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 745,
+        "first_action": "go to countertop 1",
+        "known_tokens": 19715,
+        "requests": 20,
+        "unknown": 0,
+        "input": 19519,
+        "output": 196
+      },
+      "B": {
+        "run_id": "49701a5e-eedb-46e8-97e1-8b727d37b70b",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 1103,
+        "first_action": "go to countertop 1",
+        "known_tokens": 28850,
+        "requests": 20,
+        "unknown": 0,
+        "input": 28661,
+        "output": 189
+      },
+      "C1": {
+        "run_id": "502aeabf-6740-4efd-9c32-0ee9bbd25b39",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 8,
+        "executed_steps": 7,
+        "first_input": 2585,
+        "first_action": "go to diningtable 1",
+        "known_tokens": 21390,
+        "requests": 8,
+        "unknown": 0,
+        "input": 21311,
+        "output": 79
+      },
+      "C2": {
+        "run_id": "b9563d9e-f778-4fce-a351-e7011d0f2d00",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 8,
+        "executed_steps": 7,
+        "first_input": 2805,
+        "first_action": "go to countertop 1",
+        "known_tokens": 22918,
+        "requests": 8,
+        "unknown": 0,
+        "input": 22834,
+        "output": 84
+      }
+    },
+    {
+      "index": 20,
+      "type": "pick_clean_then_place_in_recep",
+      "task_text": "clean some plate and put it in fridge.",
+      "room": "5",
+      "A": {
+        "run_id": "81e83e25-0e60-4a9a-b8b5-94b69eaa4085",
+        "success": true,
+        "end": "success",
+        "steps": 9,
+        "executed_steps": 9,
+        "first_input": 912,
+        "first_action": "go to countertop 1",
+        "known_tokens": 8863,
+        "requests": 9,
+        "unknown": 0,
+        "input": 8766,
+        "output": 97
+      },
+      "B": {
+        "run_id": "ab391f93-5690-4b41-a300-163725018b24",
+        "success": true,
+        "end": "success",
+        "steps": 10,
+        "executed_steps": 10,
+        "first_input": 1270,
+        "first_action": "go to countertop 1",
+        "known_tokens": 13556,
+        "requests": 10,
+        "unknown": 0,
+        "input": 13448,
+        "output": 108
+      },
+      "C1": {
+        "run_id": "8f4285a8-61f1-436e-924b-6a4b3c5cdb4e",
+        "success": true,
+        "end": "success",
+        "steps": 10,
+        "executed_steps": 10,
+        "first_input": 2752,
+        "first_action": "go to countertop 1",
+        "known_tokens": 28442,
+        "requests": 10,
+        "unknown": 0,
+        "input": 28336,
+        "output": 106
+      },
+      "C2": {
+        "run_id": "d4235ae3-b27a-49a9-a24b-17db9dd6ff52",
+        "success": true,
+        "end": "success",
+        "steps": 9,
+        "executed_steps": 9,
+        "first_input": 2972,
+        "first_action": "go to countertop 1",
+        "known_tokens": 27411,
+        "requests": 9,
+        "unknown": 0,
+        "input": 27314,
+        "output": 97
+      }
+    },
+    {
+      "index": 21,
+      "type": "pick_cool_then_place_in_recep",
+      "task_text": "put a cool egg in microwave.",
+      "room": "24",
+      "A": {
+        "run_id": "bcd35970-ac85-49b6-a554-cc7a981af4b4",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 14,
+        "executed_steps": 13,
+        "first_input": 943,
+        "first_action": "go to fridge 1",
+        "known_tokens": 14575,
+        "requests": 14,
+        "unknown": 0,
+        "input": 14450,
+        "output": 125
+      },
+      "B": {
+        "run_id": "73a89185-1319-4648-85b4-c9e324c65246",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 14,
+        "executed_steps": 13,
+        "first_input": 1301,
+        "first_action": "go to fridge 1",
+        "known_tokens": 19597,
+        "requests": 14,
+        "unknown": 0,
+        "input": 19472,
+        "output": 125
+      },
+      "C1": {
+        "run_id": "fee0fdaf-f3ea-42e2-be5a-b7444346e08b",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 2783,
+        "first_action": "go to microwave 1",
+        "known_tokens": 60227,
+        "requests": 20,
+        "unknown": 0,
+        "input": 60048,
+        "output": 179
+      },
+      "C2": {
+        "run_id": "fefbfd6b-0ccf-42c8-a828-beafcda3ad68",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 16,
+        "executed_steps": 15,
+        "first_input": 3003,
+        "first_action": "go to fridge 1",
+        "known_tokens": 50572,
+        "requests": 16,
+        "unknown": 0,
+        "input": 50428,
+        "output": 144
+      }
+    },
+    {
+      "index": 22,
+      "type": "pick_two_obj_and_place",
+      "task_text": "put two spraybottle in toilet.",
+      "room": "429",
+      "A": {
+        "run_id": "1e670b1e-8c92-44b3-97a1-c646855a3622",
+        "success": true,
+        "end": "success",
+        "steps": 9,
+        "executed_steps": 9,
+        "first_input": 401,
+        "first_action": "go to shelf 1",
+        "known_tokens": 4750,
+        "requests": 9,
+        "unknown": 0,
+        "input": 4649,
+        "output": 101
+      },
+      "B": {
+        "run_id": "aa795dcf-84e2-4b2b-84cc-f7eaa4b4095a",
+        "success": true,
+        "end": "success",
+        "steps": 9,
+        "executed_steps": 9,
+        "first_input": 749,
+        "first_action": "go to shelf 1",
+        "known_tokens": 7890,
+        "requests": 9,
+        "unknown": 0,
+        "input": 7789,
+        "output": 101
+      },
+      "C1": {
+        "run_id": "8a363389-5532-4332-b6c8-72353437eaf9",
+        "success": true,
+        "end": "success",
+        "steps": 10,
+        "executed_steps": 10,
+        "first_input": 2172,
+        "first_action": "go to toilet 1",
+        "known_tokens": 23075,
+        "requests": 10,
+        "unknown": 0,
+        "input": 22965,
+        "output": 110
+      },
+      "C2": {
+        "run_id": "6c2d6b6a-a869-4338-ad7a-e83ee3eb4106",
+        "success": true,
+        "end": "success",
+        "steps": 9,
+        "executed_steps": 9,
+        "first_input": 2404,
+        "first_action": "go to shelf 1",
+        "known_tokens": 22785,
+        "requests": 9,
+        "unknown": 0,
+        "input": 22684,
+        "output": 101
+      }
+    },
+    {
+      "index": 23,
+      "type": "look_at_obj_in_light",
+      "task_text": "examine the bowl with the desklamp.",
+      "room": "301",
+      "A": {
+        "run_id": "91db4a17-b597-47e8-9c8d-15fabe3634fc",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 661,
+        "first_action": "go to desk 1",
+        "known_tokens": 18381,
+        "requests": 20,
+        "unknown": 0,
+        "input": 18192,
+        "output": 189
+      },
+      "B": {
+        "run_id": "e7dbe0e4-8386-4cac-b172-836c690c54dd",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 1005,
+        "first_action": "go to desk 1",
+        "known_tokens": 24140,
+        "requests": 20,
+        "unknown": 0,
+        "input": 23945,
+        "output": 195
+      },
+      "C1": {
+        "run_id": "4975362f-d0c6-42aa-8e85-eb3de6da2b83",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 1910,
+        "first_action": "go to desk 1",
+        "known_tokens": 42163,
+        "requests": 20,
+        "unknown": 0,
+        "input": 41968,
+        "output": 195
+      },
+      "C2": {
+        "run_id": "664a763a-c670-42c9-b719-592f98accf0a",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 6,
+        "executed_steps": 5,
+        "first_input": 2047,
+        "first_action": "go to desk 1",
+        "known_tokens": 12371,
+        "requests": 6,
+        "unknown": 0,
+        "input": 12308,
+        "output": 63
+      }
+    },
+    {
+      "index": 24,
+      "type": "pick_and_place_simple",
+      "task_text": "put some soapbottle on cabinet.",
+      "room": "414",
+      "A": {
+        "run_id": "fdcc59a8-477c-4afe-841f-d6c91316c96e",
+        "success": true,
+        "end": "success",
+        "steps": 5,
+        "executed_steps": 5,
+        "first_input": 560,
+        "first_action": "go to countertop 1",
+        "known_tokens": 2836,
+        "requests": 5,
+        "unknown": 0,
+        "input": 2780,
+        "output": 56
+      },
+      "B": {
+        "run_id": "9aac6ecd-5a6b-4098-8289-d86ac60a9d2a",
+        "success": true,
+        "end": "success",
+        "steps": 5,
+        "executed_steps": 5,
+        "first_input": 904,
+        "first_action": "go to countertop 1",
+        "known_tokens": 4560,
+        "requests": 5,
+        "unknown": 0,
+        "input": 4504,
+        "output": 56
+      },
+      "C1": {
+        "run_id": "d3e951be-4096-40ba-a4bf-65f59a937f86",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 3,
+        "executed_steps": 2,
+        "first_input": 1809,
+        "first_action": "go to cabinet 1",
+        "known_tokens": 5317,
+        "requests": 3,
+        "unknown": 0,
+        "input": 5291,
+        "output": 26
+      },
+      "C2": {
+        "run_id": "5904104d-7654-4e27-9181-76907990c377",
+        "success": true,
+        "end": "success",
+        "steps": 5,
+        "executed_steps": 5,
+        "first_input": 1946,
+        "first_action": "go to countertop 1",
+        "known_tokens": 9770,
+        "requests": 5,
+        "unknown": 0,
+        "input": 9714,
+        "output": 56
+      }
+    },
+    {
+      "index": 25,
+      "type": "look_at_obj_in_light",
+      "task_text": "look at cd under the desklamp.",
+      "room": "314",
+      "A": {
+        "run_id": "fd5e4ce0-9568-4e94-8f6e-7f2996ec04c4",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 354,
+        "first_action": "go to desk 1",
+        "known_tokens": 13485,
+        "requests": 20,
+        "unknown": 0,
+        "input": 13360,
+        "output": 125
+      },
+      "B": {
+        "run_id": "6c41b89c-657a-4b9f-8850-e0c16f084112",
+        "success": true,
+        "end": "success",
+        "steps": 17,
+        "executed_steps": 17,
+        "first_input": 698,
+        "first_action": "go to desk 1",
+        "known_tokens": 16527,
+        "requests": 17,
+        "unknown": 0,
+        "input": 16383,
+        "output": 144
+      },
+      "C1": {
+        "run_id": "8b38ff6c-22e9-4d88-b6fc-79e58dc74541",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 1603,
+        "first_action": "go to desk 1",
+        "known_tokens": 37451,
+        "requests": 20,
+        "unknown": 0,
+        "input": 37251,
+        "output": 200
+      },
+      "C2": {
+        "run_id": "6d1995b3-5734-4fec-903e-b798aaddd580",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 1740,
+        "first_action": "go to desk 1",
+        "known_tokens": 40370,
+        "requests": 20,
+        "unknown": 0,
+        "input": 40180,
+        "output": 190
+      }
+    },
+    {
+      "index": 26,
+      "type": "pick_cool_then_place_in_recep",
+      "task_text": "put a cool apple in garbagecan.",
+      "room": "2",
+      "A": {
+        "run_id": "c024b489-5dd7-4be6-9971-85f595cfd82e",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 867,
+        "first_action": "go to fridge 1",
+        "known_tokens": 22505,
+        "requests": 20,
+        "unknown": 0,
+        "input": 22292,
+        "output": 213
+      },
+      "B": {
+        "run_id": "abf0277d-6ee9-4fc6-af5a-5d68689df185",
+        "success": true,
+        "end": "success",
+        "steps": 10,
+        "executed_steps": 10,
+        "first_input": 1225,
+        "first_action": "go to fridge 1",
+        "known_tokens": 13419,
+        "requests": 10,
+        "unknown": 0,
+        "input": 13316,
+        "output": 103
+      },
+      "C1": {
+        "run_id": "5288a26a-2532-4ef3-9c90-7080f59ccd6b",
+        "success": true,
+        "end": "success",
+        "steps": 11,
+        "executed_steps": 11,
+        "first_input": 2707,
+        "first_action": "go to garbagecan 1",
+        "known_tokens": 31079,
+        "requests": 11,
+        "unknown": 0,
+        "input": 30966,
+        "output": 113
+      },
+      "C2": {
+        "run_id": "ca7ae3db-548f-4f72-a169-85bfb74de22c",
+        "success": true,
+        "end": "success",
+        "steps": 10,
+        "executed_steps": 10,
+        "first_input": 2927,
+        "first_action": "go to fridge 1",
+        "known_tokens": 30439,
+        "requests": 10,
+        "unknown": 0,
+        "input": 30336,
+        "output": 103
+      }
+    },
+    {
+      "index": 27,
+      "type": "pick_heat_then_place_in_recep",
+      "task_text": "put a hot tomato in fridge.",
+      "room": "24",
+      "A": {
+        "run_id": "812e15be-0c19-4dae-ab29-0d66228605b1",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 15,
+        "executed_steps": 14,
+        "first_input": 943,
+        "first_action": "go to countertop 1",
+        "known_tokens": 16013,
+        "requests": 15,
+        "unknown": 0,
+        "input": 15877,
+        "output": 136
+      },
+      "B": {
+        "run_id": "3e199317-d867-4bea-ac10-219409e85cb9",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 15,
+        "executed_steps": 14,
+        "first_input": 1301,
+        "first_action": "go to countertop 1",
+        "known_tokens": 21319,
+        "requests": 15,
+        "unknown": 0,
+        "input": 21183,
+        "output": 136
+      },
+      "C1": {
+        "run_id": "8822a472-3fc8-4db8-beb8-a9068a8fb34a",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 20,
+        "executed_steps": 19,
+        "first_input": 2783,
+        "first_action": "go to fridge 1",
+        "known_tokens": 60113,
+        "requests": 20,
+        "unknown": 0,
+        "input": 59931,
+        "output": 182
+      },
+      "C2": {
+        "run_id": "4e5736ce-2b3e-48b2-85f7-731989ae2990",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 12,
+        "executed_steps": 11,
+        "first_input": 3003,
+        "first_action": "go to countertop 1",
+        "known_tokens": 37214,
+        "requests": 12,
+        "unknown": 0,
+        "input": 37090,
+        "output": 124
+      }
+    },
+    {
+      "index": 28,
+      "type": "pick_two_obj_and_place",
+      "task_text": "find two glassbottle and put them in shelf.",
+      "room": "1",
+      "A": {
+        "run_id": "cc4d7982-2ce3-405d-99bd-d62327c9125f",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 3,
+        "executed_steps": 2,
+        "first_input": 833,
+        "first_action": "go to countertop 1",
+        "known_tokens": 2372,
+        "requests": 3,
+        "unknown": 0,
+        "input": 2332,
+        "output": 40
+      },
+      "B": {
+        "run_id": "4693483f-e32f-4375-be53-1814c300d316",
+        "success": true,
+        "end": "success",
+        "steps": 8,
+        "executed_steps": 8,
+        "first_input": 1181,
+        "first_action": "go to countertop 1",
+        "known_tokens": 9610,
+        "requests": 8,
+        "unknown": 0,
+        "input": 9514,
+        "output": 96
+      },
+      "C1": {
+        "run_id": "bef26017-1b1e-429d-b667-6fbf18e62562",
+        "success": true,
+        "end": "success",
+        "steps": 10,
+        "executed_steps": 10,
+        "first_input": 2604,
+        "first_action": "go to shelf 1",
+        "known_tokens": 26623,
+        "requests": 10,
+        "unknown": 0,
+        "input": 26509,
+        "output": 114
+      },
+      "C2": {
+        "run_id": "7a946802-7b65-4c85-8740-479758c820b2",
+        "success": true,
+        "end": "success",
+        "steps": 8,
+        "executed_steps": 8,
+        "first_input": 2836,
+        "first_action": "go to countertop 1",
+        "known_tokens": 22850,
+        "requests": 8,
+        "unknown": 0,
+        "input": 22754,
+        "output": 96
+      }
+    },
+    {
+      "index": 29,
+      "type": "pick_clean_then_place_in_recep",
+      "task_text": "clean some butterknife and put it in drawer.",
+      "room": "8",
+      "A": {
+        "run_id": "027b0428-45f3-46bf-b88d-1ad535b5e4cd",
+        "success": true,
+        "end": "success",
+        "steps": 12,
+        "executed_steps": 12,
+        "first_input": 921,
+        "first_action": "go to countertop 1",
+        "known_tokens": 12842,
+        "requests": 12,
+        "unknown": 0,
+        "input": 12699,
+        "output": 143
+      },
+      "B": {
+        "run_id": "5ab1e375-5bdd-44bd-9cba-b3b71556f6e5",
+        "success": true,
+        "end": "success",
+        "steps": 13,
+        "executed_steps": 13,
+        "first_input": 1279,
+        "first_action": "go to countertop 1",
+        "known_tokens": 18669,
+        "requests": 13,
+        "unknown": 0,
+        "input": 18515,
+        "output": 154
+      },
+      "C1": {
+        "run_id": "ba8d83bd-98b5-429a-be29-1aac408b8ad4",
+        "success": true,
+        "end": "success",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 2761,
+        "first_action": "go to drawer 1",
+        "known_tokens": 59533,
+        "requests": 20,
+        "unknown": 0,
+        "input": 59320,
+        "output": 213
+      },
+      "C2": {
+        "run_id": "1c4e56da-261f-49d1-99a4-6f4167420a21",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 2981,
+        "first_action": "go to countertop 1",
+        "known_tokens": 64533,
+        "requests": 20,
+        "unknown": 0,
+        "input": 64342,
+        "output": 191
+      }
+    },
+    {
+      "index": 30,
+      "type": "pick_and_place_simple",
+      "task_text": "put some tissuebox on toilet.",
+      "room": "426",
+      "A": {
+        "run_id": "adb7d1fd-15bd-4df7-9582-0b0fd4d5b707",
+        "success": true,
+        "end": "success",
+        "steps": 4,
+        "executed_steps": 4,
+        "first_input": 523,
+        "first_action": "go to countertop 1",
+        "known_tokens": 2226,
+        "requests": 4,
+        "unknown": 0,
+        "input": 2180,
+        "output": 46
+      },
+      "B": {
+        "run_id": "64830dae-4d60-4f53-bc7c-09171b068980",
+        "success": true,
+        "end": "success",
+        "steps": 4,
+        "executed_steps": 4,
+        "first_input": 867,
+        "first_action": "go to countertop 1",
+        "known_tokens": 3605,
+        "requests": 4,
+        "unknown": 0,
+        "input": 3559,
+        "output": 46
+      },
+      "C1": {
+        "run_id": "a48fe2c1-da45-423a-bd6f-e086df73480a",
+        "success": true,
+        "end": "success",
+        "steps": 5,
+        "executed_steps": 5,
+        "first_input": 1772,
+        "first_action": "go to toilet 1",
+        "known_tokens": 9090,
+        "requests": 5,
+        "unknown": 0,
+        "input": 9035,
+        "output": 55
+      },
+      "C2": {
+        "run_id": "b6ab06c0-500f-409e-81bf-e39520d8c748",
+        "success": true,
+        "end": "success",
+        "steps": 4,
+        "executed_steps": 4,
+        "first_input": 1909,
+        "first_action": "go to countertop 1",
+        "known_tokens": 7773,
+        "requests": 4,
+        "unknown": 0,
+        "input": 7727,
+        "output": 46
+      }
+    },
+    {
+      "index": 31,
+      "type": "pick_two_obj_and_place",
+      "task_text": "put two creditcard in dresser.",
+      "room": "311",
+      "A": {
+        "run_id": "8db53346-94ba-42c9-bd7c-4c27ba266a8a",
+        "success": true,
+        "end": "success",
+        "steps": 14,
+        "executed_steps": 14,
+        "first_input": 406,
+        "first_action": "go to dresser 1",
+        "known_tokens": 9307,
+        "requests": 14,
+        "unknown": 0,
+        "input": 9157,
+        "output": 150
+      },
+      "B": {
+        "run_id": "5febe9b5-7b5e-4646-9847-fee2061e7c37",
+        "success": true,
+        "end": "success",
+        "steps": 14,
+        "executed_steps": 14,
+        "first_input": 754,
+        "first_action": "go to dresser 1",
+        "known_tokens": 14192,
+        "requests": 14,
+        "unknown": 0,
+        "input": 14042,
+        "output": 150
+      },
+      "C1": {
+        "run_id": "226fa8c6-355c-46ea-acd6-64403ad2cea9",
+        "success": true,
+        "end": "success",
+        "steps": 15,
+        "executed_steps": 15,
+        "first_input": 2177,
+        "first_action": "go to dresser 1",
+        "known_tokens": 37068,
+        "requests": 15,
+        "unknown": 0,
+        "input": 36908,
+        "output": 160
+      },
+      "C2": {
+        "run_id": "a2aacee4-e2a2-4b64-b16e-0dcc3051b177",
+        "success": true,
+        "end": "success",
+        "steps": 14,
+        "executed_steps": 14,
+        "first_input": 2409,
+        "first_action": "go to dresser 1",
+        "known_tokens": 37362,
+        "requests": 14,
+        "unknown": 0,
+        "input": 37212,
+        "output": 150
+      }
+    },
+    {
+      "index": 32,
+      "type": "look_at_obj_in_light",
+      "task_text": "look at cd under the desklamp.",
+      "room": "320",
+      "A": {
+        "run_id": "1e9e8acb-bb34-4eea-8a6e-ea240153d7de",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 351,
+        "first_action": "go to desk 1",
+        "known_tokens": 12962,
+        "requests": 20,
+        "unknown": 0,
+        "input": 12785,
+        "output": 177
+      },
+      "B": {
+        "run_id": "46cf180a-ec05-465c-8215-85564b2d32c1",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 695,
+        "first_action": "go to desk 1",
+        "known_tokens": 20000,
+        "requests": 20,
+        "unknown": 0,
+        "input": 19805,
+        "output": 195
+      },
+      "C1": {
+        "run_id": "ae3ae13b-b282-4a0d-a983-ab03f4d0f694",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 1600,
+        "first_action": "go to desk 1",
+        "known_tokens": 38556,
+        "requests": 20,
+        "unknown": 0,
+        "input": 38361,
+        "output": 195
+      },
+      "C2": {
+        "run_id": "4e42c7c5-3815-432d-a5d3-09e22b7cbae8",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 1737,
+        "first_action": "go to desk 1",
+        "known_tokens": 41519,
+        "requests": 20,
+        "unknown": 0,
+        "input": 41324,
+        "output": 195
+      }
+    },
+    {
+      "index": 33,
+      "type": "pick_cool_then_place_in_recep",
+      "task_text": "put a cool pan in stoveburner.",
+      "room": "18",
+      "A": {
+        "run_id": "8a98b1af-1198-4b94-884c-a4f6dced9424",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 844,
+        "first_action": "go to countertop 1",
+        "known_tokens": 21171,
+        "requests": 20,
+        "unknown": 0,
+        "input": 20929,
+        "output": 242
+      },
+      "B": {
+        "run_id": "ac0217f2-99ea-425d-9da5-a3c8403c821c",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 11,
+        "executed_steps": 10,
+        "first_input": 1202,
+        "first_action": "go to countertop 1",
+        "known_tokens": 14385,
+        "requests": 11,
+        "unknown": 0,
+        "input": 14285,
+        "output": 100
+      },
+      "C1": {
+        "run_id": "26fcb4ad-dd54-409b-ba11-f206c4a38de2",
+        "success": true,
+        "end": "success",
+        "steps": 8,
+        "executed_steps": 8,
+        "first_input": 2684,
+        "first_action": "go to countertop 1",
+        "known_tokens": 21271,
+        "requests": 8,
+        "unknown": 0,
+        "input": 21182,
+        "output": 89
+      },
+      "C2": {
+        "run_id": "18b3e0b8-a4f0-4583-8f73-91ef29298f2b",
+        "success": true,
+        "end": "success",
+        "steps": 8,
+        "executed_steps": 8,
+        "first_input": 2904,
+        "first_action": "go to countertop 1",
+        "known_tokens": 23430,
+        "requests": 8,
+        "unknown": 0,
+        "input": 23339,
+        "output": 91
+      }
+    },
+    {
+      "index": 34,
+      "type": "pick_heat_then_place_in_recep",
+      "task_text": "put a hot potato in fridge.",
+      "room": "12",
+      "A": {
+        "run_id": "0c037477-92f8-4641-819c-b7e18165acab",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 19,
+        "executed_steps": 18,
+        "first_input": 855,
+        "first_action": "go to countertop 1",
+        "known_tokens": 19977,
+        "requests": 19,
+        "unknown": 0,
+        "input": 19798,
+        "output": 179
+      },
+      "B": {
+        "run_id": "8c127e2a-b602-4a1e-8e24-1a264c20f536",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 6,
+        "executed_steps": 5,
+        "first_input": 1213,
+        "first_action": "go to fridge 1",
+        "known_tokens": 6947,
+        "requests": 6,
+        "unknown": 0,
+        "input": 6885,
+        "output": 62
+      },
+      "C1": {
+        "run_id": "6c8bfb78-d142-429c-8798-91e45c94cb03",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 2695,
+        "first_action": "go to fridge 1",
+        "known_tokens": 57276,
+        "requests": 20,
+        "unknown": 0,
+        "input": 57071,
+        "output": 205
+      },
+      "C2": {
+        "run_id": "a1701de1-87d9-4c34-a988-7c85e8ad6761",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 6,
+        "executed_steps": 5,
+        "first_input": 2915,
+        "first_action": "go to countertop 1",
+        "known_tokens": 17198,
+        "requests": 6,
+        "unknown": 0,
+        "input": 17131,
+        "output": 67
+      }
+    },
+    {
+      "index": 35,
+      "type": "pick_and_place_simple",
+      "task_text": "put some spraybottle on toilet.",
+      "room": "418",
+      "A": {
+        "run_id": "06a5089a-52bf-4dc5-9c90-e55bd9a4fcc4",
+        "success": true,
+        "end": "success",
+        "steps": 9,
+        "executed_steps": 9,
+        "first_input": 421,
+        "first_action": "go to cabinet 1",
+        "known_tokens": 4675,
+        "requests": 9,
+        "unknown": 0,
+        "input": 4587,
+        "output": 88
+      },
+      "B": {
+        "run_id": "b112109c-1b94-46df-b8e9-c463e6996a36",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 3,
+        "executed_steps": 2,
+        "first_input": 765,
+        "first_action": "go to cabinet 1",
+        "known_tokens": 2292,
+        "requests": 3,
+        "unknown": 0,
+        "input": 2266,
+        "output": 26
+      },
+      "C1": {
+        "run_id": "b3c0bfac-ff4e-4dd1-8ab6-ca3b6ea64d0d",
+        "success": true,
+        "end": "success",
+        "steps": 5,
+        "executed_steps": 5,
+        "first_input": 1670,
+        "first_action": "go to toilet 1",
+        "known_tokens": 8687,
+        "requests": 5,
+        "unknown": 0,
+        "input": 8630,
+        "output": 57
+      },
+      "C2": {
+        "run_id": "ef81f8a6-4980-477d-a968-bdade92ab4cd",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 3,
+        "executed_steps": 2,
+        "first_input": 1807,
+        "first_action": "go to cabinet 1",
+        "known_tokens": 5418,
+        "requests": 3,
+        "unknown": 0,
+        "input": 5392,
+        "output": 26
+      }
+    },
+    {
+      "index": 36,
+      "type": "pick_clean_then_place_in_recep",
+      "task_text": "clean some mug and put it in coffeemachine.",
+      "room": "26",
+      "A": {
+        "run_id": "225a5299-a43c-44af-9522-f08856a84655",
+        "success": true,
+        "end": "success",
+        "steps": 4,
+        "executed_steps": 4,
+        "first_input": 720,
+        "first_action": "go to countertop 1",
+        "known_tokens": 2829,
+        "requests": 4,
+        "unknown": 0,
+        "input": 2781,
+        "output": 48
+      },
+      "B": {
+        "run_id": "02c42b15-94e9-472c-8567-5d9259d52966",
+        "success": true,
+        "end": "success",
+        "steps": 4,
+        "executed_steps": 4,
+        "first_input": 1078,
+        "first_action": "go to countertop 1",
+        "known_tokens": 4264,
+        "requests": 4,
+        "unknown": 0,
+        "input": 4216,
+        "output": 48
+      },
+      "C1": {
+        "run_id": "a2a1309e-0059-4ffb-a7ce-22437bbf94e4",
+        "success": true,
+        "end": "success",
+        "steps": 4,
+        "executed_steps": 4,
+        "first_input": 2560,
+        "first_action": "go to countertop 1",
+        "known_tokens": 10192,
+        "requests": 4,
+        "unknown": 0,
+        "input": 10144,
+        "output": 48
+      },
+      "C2": {
+        "run_id": "d27962cc-f191-462c-adbd-a7322b764aa8",
+        "success": true,
+        "end": "success",
+        "steps": 4,
+        "executed_steps": 4,
+        "first_input": 2780,
+        "first_action": "go to countertop 1",
+        "known_tokens": 11072,
+        "requests": 4,
+        "unknown": 0,
+        "input": 11024,
+        "output": 48
+      }
+    },
+    {
+      "index": 37,
+      "type": "pick_cool_then_place_in_recep",
+      "task_text": "put a cool bowl in cabinet.",
+      "room": "20",
+      "A": {
+        "run_id": "53f54e76-4178-475d-8133-5255564cec17",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 733,
+        "first_action": "go to countertop 1",
+        "known_tokens": 18934,
+        "requests": 20,
+        "unknown": 0,
+        "input": 18760,
+        "output": 174
+      },
+      "B": {
+        "run_id": "5cc3e1d9-b7c9-4df7-b764-e78a708e805f",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 1091,
+        "first_action": "go to countertop 1",
+        "known_tokens": 27005,
+        "requests": 20,
+        "unknown": 0,
+        "input": 26831,
+        "output": 174
+      },
+      "C1": {
+        "run_id": "8a498b6a-fdca-40e5-867d-c291346a39ab",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 2573,
+        "first_action": "go to countertop 1",
+        "known_tokens": 57100,
+        "requests": 20,
+        "unknown": 0,
+        "input": 56925,
+        "output": 175
+      },
+      "C2": {
+        "run_id": "7194d920-27f8-4bd6-a604-dddda6ac0f5f",
+        "success": true,
+        "end": "success",
+        "steps": 8,
+        "executed_steps": 8,
+        "first_input": 2793,
+        "first_action": "go to countertop 1",
+        "known_tokens": 23179,
+        "requests": 8,
+        "unknown": 0,
+        "input": 23096,
+        "output": 83
+      }
+    },
+    {
+      "index": 38,
+      "type": "pick_heat_then_place_in_recep",
+      "task_text": "put a hot cup in cabinet.",
+      "room": "22",
+      "A": {
+        "run_id": "e4f95a6b-cd6d-4ec1-9ff7-501b965a9391",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 855,
+        "first_action": "go to coffeemachine 1",
+        "known_tokens": 19380,
+        "requests": 20,
+        "unknown": 0,
+        "input": 19176,
+        "output": 204
+      },
+      "B": {
+        "run_id": "442229a2-32ce-413b-93a3-aed6a9b4a6cf",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 1213,
+        "first_action": "go to countertop 1",
+        "known_tokens": 28241,
+        "requests": 20,
+        "unknown": 0,
+        "input": 28016,
+        "output": 225
+      },
+      "C1": {
+        "run_id": "8b67d09f-971c-4c61-ba6e-ab8b6af307a3",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 2695,
+        "first_action": "go to countertop 1",
+        "known_tokens": 57831,
+        "requests": 20,
+        "unknown": 0,
+        "input": 57635,
+        "output": 196
+      },
+      "C2": {
+        "run_id": "d79efe43-6eca-4d6e-8069-65140ccd31e0",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 2915,
+        "first_action": "go to countertop 1",
+        "known_tokens": 62507,
+        "requests": 20,
+        "unknown": 0,
+        "input": 62274,
+        "output": 233
+      }
+    },
+    {
+      "index": 39,
+      "type": "look_at_obj_in_light",
+      "task_text": "examine the pillow with the desklamp.",
+      "room": "323",
+      "A": {
+        "run_id": "e58822f3-f18c-4b90-a440-f83e3172a72d",
+        "success": true,
+        "end": "success",
+        "steps": 5,
+        "executed_steps": 5,
+        "first_input": 531,
+        "first_action": "go to bed 1",
+        "known_tokens": 2801,
+        "requests": 5,
+        "unknown": 0,
+        "input": 2752,
+        "output": 49
+      },
+      "B": {
+        "run_id": "6ffb6d6e-8cca-4cb7-bf27-d44c54c10076",
+        "success": true,
+        "end": "success",
+        "steps": 5,
+        "executed_steps": 5,
+        "first_input": 875,
+        "first_action": "go to bed 1",
+        "known_tokens": 4581,
+        "requests": 5,
+        "unknown": 0,
+        "input": 4532,
+        "output": 49
+      },
+      "C1": {
+        "run_id": "a614d763-1432-4dcf-90ab-b691e2022de3",
+        "success": true,
+        "end": "success",
+        "steps": 5,
+        "executed_steps": 5,
+        "first_input": 1780,
+        "first_action": "go to bed 1",
+        "known_tokens": 9106,
+        "requests": 5,
+        "unknown": 0,
+        "input": 9057,
+        "output": 49
+      },
+      "C2": {
+        "run_id": "cfc4b9cc-d721-4858-b56f-b042dd21fb19",
+        "success": true,
+        "end": "success",
+        "steps": 5,
+        "executed_steps": 5,
+        "first_input": 1917,
+        "first_action": "go to bed 1",
+        "known_tokens": 9791,
+        "requests": 5,
+        "unknown": 0,
+        "input": 9742,
+        "output": 49
+      }
+    },
+    {
+      "index": 40,
+      "type": "pick_two_obj_and_place",
+      "task_text": "put two cd in drawer.",
+      "room": "304",
+      "A": {
+        "run_id": "6dab42e3-ee4e-43b4-a9af-07b0cf7117d2",
+        "success": true,
+        "end": "success",
+        "steps": 5,
+        "executed_steps": 5,
+        "first_input": 348,
+        "first_action": "go to desk 1",
+        "known_tokens": 2459,
+        "requests": 5,
+        "unknown": 0,
+        "input": 2402,
+        "output": 57
+      },
+      "B": {
+        "run_id": "84646d3e-e6d5-4b37-8317-0177a6f33476",
+        "success": true,
+        "end": "success",
+        "steps": 5,
+        "executed_steps": 5,
+        "first_input": 696,
+        "first_action": "go to desk 1",
+        "known_tokens": 4203,
+        "requests": 5,
+        "unknown": 0,
+        "input": 4146,
+        "output": 57
+      },
+      "C1": {
+        "run_id": "08218d9d-b75d-4121-9539-f0aed97ac697",
+        "success": true,
+        "end": "success",
+        "steps": 5,
+        "executed_steps": 5,
+        "first_input": 2119,
+        "first_action": "go to drawer 1",
+        "known_tokens": 11133,
+        "requests": 5,
+        "unknown": 0,
+        "input": 11076,
+        "output": 57
+      },
+      "C2": {
+        "run_id": "040a0aa3-8763-4571-b7bd-5945d3be41b3",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 4,
+        "executed_steps": 3,
+        "first_input": 2351,
+        "first_action": "go to desk 1",
+        "known_tokens": 9972,
+        "requests": 4,
+        "unknown": 0,
+        "input": 9930,
+        "output": 42
+      }
+    },
+    {
+      "index": 41,
+      "type": "pick_clean_then_place_in_recep",
+      "task_text": "put a clean soapbar in toilet.",
+      "room": "410",
+      "A": {
+        "run_id": "3a4b5519-8369-4376-8a2f-56c790044ba7",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 541,
+        "first_action": "go to countertop 1",
+        "known_tokens": 16494,
+        "requests": 20,
+        "unknown": 0,
+        "input": 16265,
+        "output": 229
+      },
+      "B": {
+        "run_id": "76f77de6-fec0-4f70-bf16-63ca7135b4bd",
+        "success": true,
+        "end": "success",
+        "steps": 6,
+        "executed_steps": 6,
+        "first_input": 899,
+        "first_action": "go to countertop 1",
+        "known_tokens": 5651,
+        "requests": 6,
+        "unknown": 0,
+        "input": 5579,
+        "output": 72
+      },
+      "C1": {
+        "run_id": "26d54e1b-ad53-49d3-85b1-fd63a23d1c36",
+        "success": true,
+        "end": "success",
+        "steps": 8,
+        "executed_steps": 8,
+        "first_input": 2381,
+        "first_action": "go to toilet 1",
+        "known_tokens": 19625,
+        "requests": 8,
+        "unknown": 0,
+        "input": 19533,
+        "output": 92
+      },
+      "C2": {
+        "run_id": "2fceb630-4c0d-4326-8eae-211bc6cf7ce4",
+        "success": true,
+        "end": "success",
+        "steps": 6,
+        "executed_steps": 6,
+        "first_input": 2601,
+        "first_action": "go to countertop 1",
+        "known_tokens": 15863,
+        "requests": 6,
+        "unknown": 0,
+        "input": 15791,
+        "output": 72
+      }
+    },
+    {
+      "index": 42,
+      "type": "pick_and_place_simple",
+      "task_text": "put some winebottle on shelf.",
+      "room": "7",
+      "A": {
+        "run_id": "c50cfeee-72aa-4cc2-92cb-147553d749d4",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 807,
+        "first_action": "go to countertop 1",
+        "known_tokens": 19585,
+        "requests": 20,
+        "unknown": 0,
+        "input": 19412,
+        "output": 173
+      },
+      "B": {
+        "run_id": "33c8d75a-7f93-41d7-8626-73dbe48ed33a",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 1151,
+        "first_action": "go to countertop 1",
+        "known_tokens": 27403,
+        "requests": 20,
+        "unknown": 0,
+        "input": 27227,
+        "output": 176
+      },
+      "C1": {
+        "run_id": "98437ce0-68f3-47ab-9d42-a67ba6bb5cda",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 2056,
+        "first_action": "go to shelf 1",
+        "known_tokens": 45381,
+        "requests": 20,
+        "unknown": 0,
+        "input": 45206,
+        "output": 175
+      },
+      "C2": {
+        "run_id": "bf68d27a-75b2-4884-b347-683e6ba52843",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 2193,
+        "first_action": "go to countertop 1",
+        "known_tokens": 48676,
+        "requests": 20,
+        "unknown": 0,
+        "input": 48500,
+        "output": 176
+      }
+    },
+    {
+      "index": 43,
+      "type": "pick_heat_then_place_in_recep",
+      "task_text": "put a hot potato in fridge.",
+      "room": "11",
+      "A": {
+        "run_id": "8132d5c2-9266-4804-a4cb-86b216c0bc63",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 756,
+        "first_action": "go to fridge 1",
+        "known_tokens": 20191,
+        "requests": 20,
+        "unknown": 0,
+        "input": 19987,
+        "output": 204
+      },
+      "B": {
+        "run_id": "97dd11d0-ce30-4476-b5cb-8e746a69d115",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 1114,
+        "first_action": "go to fridge 1",
+        "known_tokens": 27009,
+        "requests": 20,
+        "unknown": 0,
+        "input": 26811,
+        "output": 198
+      },
+      "C1": {
+        "run_id": "02e2d034-2ffc-4841-aaa6-06ed244fc53d",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 5,
+        "executed_steps": 4,
+        "first_input": 2596,
+        "first_action": "go to fridge 1",
+        "known_tokens": 12772,
+        "requests": 5,
+        "unknown": 0,
+        "input": 12723,
+        "output": 49
+      },
+      "C2": {
+        "run_id": "d0af5fe7-7712-4024-b5eb-1452291eda05",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 8,
+        "executed_steps": 7,
+        "first_input": 2816,
+        "first_action": "go to countertop 1",
+        "known_tokens": 22832,
+        "requests": 8,
+        "unknown": 0,
+        "input": 22750,
+        "output": 82
+      }
+    },
+    {
+      "index": 44,
+      "type": "look_at_obj_in_light",
+      "task_text": "examine the statue with the desklamp.",
+      "room": "216",
+      "A": {
+        "run_id": "50d90162-8c0d-4b52-a5ed-909b15e67999",
+        "success": true,
+        "end": "success",
+        "steps": 4,
+        "executed_steps": 4,
+        "first_input": 418,
+        "first_action": "go to sidetable 1",
+        "known_tokens": 1723,
+        "requests": 4,
+        "unknown": 0,
+        "input": 1680,
+        "output": 43
+      },
+      "B": {
+        "run_id": "9c17d69c-1008-4a4d-b9a0-63768a7aa8d2",
+        "success": true,
+        "end": "success",
+        "steps": 3,
+        "executed_steps": 3,
+        "first_input": 762,
+        "first_action": "go to sidetable 1",
+        "known_tokens": 2382,
+        "requests": 3,
+        "unknown": 0,
+        "input": 2349,
+        "output": 33
+      },
+      "C1": {
+        "run_id": "eb927e1f-39a6-4ae7-9d33-0c40707fa75d",
+        "success": true,
+        "end": "success",
+        "steps": 3,
+        "executed_steps": 3,
+        "first_input": 1667,
+        "first_action": "go to sidetable 1",
+        "known_tokens": 5097,
+        "requests": 3,
+        "unknown": 0,
+        "input": 5064,
+        "output": 33
+      },
+      "C2": {
+        "run_id": "7539dfde-1ba9-43ed-9b3f-1d3e54a8005d",
+        "success": true,
+        "end": "success",
+        "steps": 3,
+        "executed_steps": 3,
+        "first_input": 1804,
+        "first_action": "go to sidetable 1",
+        "known_tokens": 5508,
+        "requests": 3,
+        "unknown": 0,
+        "input": 5475,
+        "output": 33
+      }
+    },
+    {
+      "index": 45,
+      "type": "pick_two_obj_and_place",
+      "task_text": "put two watch in dresser.",
+      "room": "205",
+      "A": {
+        "run_id": "96f41b7e-07b8-43b2-bb30-1aac6f0d2ddc",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 20,
+        "executed_steps": 19,
+        "first_input": 454,
+        "first_action": "go to dresser 1",
+        "known_tokens": 14080,
+        "requests": 20,
+        "unknown": 0,
+        "input": 13892,
+        "output": 188
+      },
+      "B": {
+        "run_id": "0ee01834-5a3a-433c-ade1-42cd7319ac13",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 802,
+        "first_action": "go to dresser 1",
+        "known_tokens": 21373,
+        "requests": 20,
+        "unknown": 0,
+        "input": 21180,
+        "output": 193
+      },
+      "C1": {
+        "run_id": "bd823057-abd2-41c6-8d37-e9b66869be5e",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 2225,
+        "first_action": "go to dresser 1",
+        "known_tokens": 49669,
+        "requests": 20,
+        "unknown": 0,
+        "input": 49479,
+        "output": 190
+      },
+      "C2": {
+        "run_id": "e6fcca79-d8de-4224-a44c-76c8374be473",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 2457,
+        "first_action": "go to dresser 1",
+        "known_tokens": 54711,
+        "requests": 20,
+        "unknown": 0,
+        "input": 54518,
+        "output": 193
+      }
+    },
+    {
+      "index": 46,
+      "type": "pick_and_place_simple",
+      "task_text": "put a cellphone in armchair.",
+      "room": "318",
+      "A": {
+        "run_id": "72c257de-5982-4cf2-83f0-de3496bac33e",
+        "success": true,
+        "end": "success",
+        "steps": 18,
+        "executed_steps": 18,
+        "first_input": 578,
+        "first_action": "go to armchair 1",
+        "known_tokens": 13962,
+        "requests": 18,
+        "unknown": 0,
+        "input": 13794,
+        "output": 168
+      },
+      "B": {
+        "run_id": "27569970-050d-47ef-8960-13322356cb52",
+        "success": true,
+        "end": "success",
+        "steps": 18,
+        "executed_steps": 18,
+        "first_input": 922,
+        "first_action": "go to armchair 1",
+        "known_tokens": 20171,
+        "requests": 18,
+        "unknown": 0,
+        "input": 20003,
+        "output": 168
+      },
+      "C1": {
+        "run_id": "0e873636-2a7a-45bc-a845-59381a51bd07",
+        "success": true,
+        "end": "success",
+        "steps": 7,
+        "executed_steps": 7,
+        "first_input": 1827,
+        "first_action": "go to armchair 1",
+        "known_tokens": 13294,
+        "requests": 7,
+        "unknown": 0,
+        "input": 13216,
+        "output": 78
+      },
+      "C2": {
+        "run_id": "d0c189a9-84d4-428b-85b2-f6afd3fdded1",
+        "success": true,
+        "end": "success",
+        "steps": 18,
+        "executed_steps": 18,
+        "first_input": 1964,
+        "first_action": "go to armchair 1",
+        "known_tokens": 38927,
+        "requests": 18,
+        "unknown": 0,
+        "input": 38759,
+        "output": 168
+      }
+    },
+    {
+      "index": 47,
+      "type": "pick_clean_then_place_in_recep",
+      "task_text": "put a clean butterknife in drawer.",
+      "room": "2",
+      "A": {
+        "run_id": "7c9b1509-4155-495d-9fa2-040babd43d4f",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 870,
+        "first_action": "go to countertop 1",
+        "known_tokens": 22665,
+        "requests": 20,
+        "unknown": 0,
+        "input": 22451,
+        "output": 214
+      },
+      "B": {
+        "run_id": "1a28181e-d864-4937-a6fb-53031c64c61e",
+        "success": true,
+        "end": "success",
+        "steps": 7,
+        "executed_steps": 7,
+        "first_input": 1228,
+        "first_action": "go to countertop 1",
+        "known_tokens": 8818,
+        "requests": 7,
+        "unknown": 0,
+        "input": 8735,
+        "output": 83
+      },
+      "C1": {
+        "run_id": "59cb595c-9d72-436e-8c22-7b9a920dea5d",
+        "success": true,
+        "end": "success",
+        "steps": 7,
+        "executed_steps": 7,
+        "first_input": 2710,
+        "first_action": "go to countertop 1",
+        "known_tokens": 19192,
+        "requests": 7,
+        "unknown": 0,
+        "input": 19109,
+        "output": 83
+      },
+      "C2": {
+        "run_id": "b1de4936-27f0-4425-bb00-8674a7a69d11",
+        "success": true,
+        "end": "success",
+        "steps": 7,
+        "executed_steps": 7,
+        "first_input": 2930,
+        "first_action": "go to countertop 1",
+        "known_tokens": 20732,
+        "requests": 7,
+        "unknown": 0,
+        "input": 20649,
+        "output": 83
+      }
+    },
+    {
+      "index": 48,
+      "type": "pick_cool_then_place_in_recep",
+      "task_text": "cool some plate and put it in countertop.",
+      "room": "1",
+      "A": {
+        "run_id": "6184b906-753f-4c8c-b90f-247cf5057cff",
+        "success": true,
+        "end": "success",
+        "steps": 9,
+        "executed_steps": 9,
+        "first_input": 830,
+        "first_action": "go to countertop 1",
+        "known_tokens": 8183,
+        "requests": 9,
+        "unknown": 0,
+        "input": 8089,
+        "output": 94
+      },
+      "B": {
+        "run_id": "2c88f4ab-31fe-42c2-8c6d-3555c12b4c1d",
+        "success": true,
+        "end": "success",
+        "steps": 9,
+        "executed_steps": 9,
+        "first_input": 1188,
+        "first_action": "go to countertop 1",
+        "known_tokens": 11413,
+        "requests": 9,
+        "unknown": 0,
+        "input": 11319,
+        "output": 94
+      },
+      "C1": {
+        "run_id": "77c30b2b-d3ef-4ef5-a55d-5221b7f900b2",
+        "success": true,
+        "end": "success",
+        "steps": 8,
+        "executed_steps": 8,
+        "first_input": 2670,
+        "first_action": "go to countertop 1",
+        "known_tokens": 21876,
+        "requests": 8,
+        "unknown": 0,
+        "input": 21791,
+        "output": 85
+      },
+      "C2": {
+        "run_id": "c1a57e5c-dbbe-4524-8462-0c437352f025",
+        "success": true,
+        "end": "success",
+        "steps": 8,
+        "executed_steps": 8,
+        "first_input": 2890,
+        "first_action": "go to countertop 1",
+        "known_tokens": 23636,
+        "requests": 8,
+        "unknown": 0,
+        "input": 23551,
+        "output": 85
+      }
+    },
+    {
+      "index": 49,
+      "type": "pick_and_place_simple",
+      "task_text": "put a vase in coffeetable.",
+      "room": "207",
+      "A": {
+        "run_id": "14db2b87-8783-402a-bee7-b3385ddfdf45",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 5,
+        "executed_steps": 4,
+        "first_input": 471,
+        "first_action": "go to coffeetable 1",
+        "known_tokens": 2646,
+        "requests": 5,
+        "unknown": 0,
+        "input": 2596,
+        "output": 50
+      },
+      "B": {
+        "run_id": "cf12292c-e841-4fa9-a8c1-0ee56a0f1f32",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 5,
+        "executed_steps": 4,
+        "first_input": 815,
+        "first_action": "go to coffeetable 1",
+        "known_tokens": 4370,
+        "requests": 5,
+        "unknown": 0,
+        "input": 4320,
+        "output": 50
+      },
+      "C1": {
+        "run_id": "6edcd33f-b572-44b2-af30-e92cf760744e",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 5,
+        "executed_steps": 4,
+        "first_input": 1720,
+        "first_action": "go to coffeetable 1",
+        "known_tokens": 8895,
+        "requests": 5,
+        "unknown": 0,
+        "input": 8845,
+        "output": 50
+      },
+      "C2": {
+        "run_id": "d146cc50-9aef-4b70-8db7-527789793fd6",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 5,
+        "executed_steps": 4,
+        "first_input": 1857,
+        "first_action": "go to coffeetable 1",
+        "known_tokens": 9580,
+        "requests": 5,
+        "unknown": 0,
+        "input": 9530,
+        "output": 50
+      }
+    },
+    {
+      "index": 50,
+      "type": "pick_heat_then_place_in_recep",
+      "task_text": "heat some mug and put it in cabinet.",
+      "room": "26",
+      "A": {
+        "run_id": "f8d7e5fd-ae50-4fb9-98be-593f4350f039",
+        "success": true,
+        "end": "success",
+        "steps": 11,
+        "executed_steps": 11,
+        "first_input": 711,
+        "first_action": "go to countertop 1",
+        "known_tokens": 8493,
+        "requests": 11,
+        "unknown": 0,
+        "input": 8380,
+        "output": 113
+      },
+      "B": {
+        "run_id": "c0d5d373-7076-42f0-8336-c941182b9923",
+        "success": true,
+        "end": "success",
+        "steps": 15,
+        "executed_steps": 15,
+        "first_input": 1069,
+        "first_action": "go to countertop 1",
+        "known_tokens": 17766,
+        "requests": 15,
+        "unknown": 0,
+        "input": 17613,
+        "output": 153
+      },
+      "C1": {
+        "run_id": "5127ba33-4e00-4b7b-ae6f-66177b9c05d4",
+        "success": true,
+        "end": "success",
+        "steps": 19,
+        "executed_steps": 19,
+        "first_input": 2551,
+        "first_action": "go to countertop 1",
+        "known_tokens": 51729,
+        "requests": 19,
+        "unknown": 0,
+        "input": 51536,
+        "output": 193
+      },
+      "C2": {
+        "run_id": "79999d89-f79c-477c-97cd-87ca814c8ce6",
+        "success": true,
+        "end": "success",
+        "steps": 7,
+        "executed_steps": 7,
+        "first_input": 2771,
+        "first_action": "go to countertop 1",
+        "known_tokens": 19510,
+        "requests": 7,
+        "unknown": 0,
+        "input": 19437,
+        "output": 73
+      }
+    },
+    {
+      "index": 51,
+      "type": "pick_clean_then_place_in_recep",
+      "task_text": "put a clean dishsponge in cart.",
+      "room": "401",
+      "A": {
+        "run_id": "447cfc6c-9cb8-4983-8da3-a438b7753666",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 484,
+        "first_action": "go to shelf 1",
+        "known_tokens": 16075,
+        "requests": 20,
+        "unknown": 0,
+        "input": 15863,
+        "output": 212
+      },
+      "B": {
+        "run_id": "24ceb53b-2eb8-4059-ab5c-e5f2387bea34",
+        "success": true,
+        "end": "success",
+        "steps": 11,
+        "executed_steps": 11,
+        "first_input": 842,
+        "first_action": "go to shelf 1",
+        "known_tokens": 10653,
+        "requests": 11,
+        "unknown": 0,
+        "input": 10527,
+        "output": 126
+      },
+      "C1": {
+        "run_id": "29f4941d-7706-4310-86dc-c0cf1113bf52",
+        "success": true,
+        "end": "success",
+        "steps": 14,
+        "executed_steps": 14,
+        "first_input": 2324,
+        "first_action": "go to cart 1",
+        "known_tokens": 35275,
+        "requests": 14,
+        "unknown": 0,
+        "input": 35122,
+        "output": 153
+      },
+      "C2": {
+        "run_id": "31c54b5a-e58e-4add-b9f6-cdec968ac8ae",
+        "success": true,
+        "end": "success",
+        "steps": 11,
+        "executed_steps": 11,
+        "first_input": 2544,
+        "first_action": "go to shelf 1",
+        "known_tokens": 29375,
+        "requests": 11,
+        "unknown": 0,
+        "input": 29249,
+        "output": 126
+      }
+    },
+    {
+      "index": 52,
+      "type": "pick_cool_then_place_in_recep",
+      "task_text": "put a cool mug in coffeemachine.",
+      "room": "16",
+      "A": {
+        "run_id": "11a553bb-385a-4507-ad19-21caf05ad26f",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 17,
+        "executed_steps": 16,
+        "first_input": 1136,
+        "first_action": "go to countertop 1",
+        "known_tokens": 20737,
+        "requests": 17,
+        "unknown": 0,
+        "input": 20583,
+        "output": 154
+      },
+      "B": {
+        "run_id": "da228790-a1bb-4d23-9f6b-1c734885d969",
+        "success": true,
+        "end": "success",
+        "steps": 10,
+        "executed_steps": 10,
+        "first_input": 1494,
+        "first_action": "go to countertop 1",
+        "known_tokens": 15182,
+        "requests": 10,
+        "unknown": 0,
+        "input": 15059,
+        "output": 123
+      },
+      "C1": {
+        "run_id": "1df16d06-3282-44b9-a7c7-c768af65146a",
+        "success": true,
+        "end": "success",
+        "steps": 10,
+        "executed_steps": 10,
+        "first_input": 2976,
+        "first_action": "go to coffeemachine 1",
+        "known_tokens": 28920,
+        "requests": 10,
+        "unknown": 0,
+        "input": 28794,
+        "output": 126
+      },
+      "C2": {
+        "run_id": "1e9ed07f-620d-46d0-ac18-264f37b1ec04",
+        "success": true,
+        "end": "success",
+        "steps": 5,
+        "executed_steps": 5,
+        "first_input": 3196,
+        "first_action": "go to countertop 1",
+        "known_tokens": 15979,
+        "requests": 5,
+        "unknown": 0,
+        "input": 15925,
+        "output": 54
+      }
+    },
+    {
+      "index": 53,
+      "type": "pick_two_obj_and_place",
+      "task_text": "find two book and put them in desk.",
+      "room": "302",
+      "A": {
+        "run_id": "decb1a60-86af-4b91-8ec8-d620a6202eed",
+        "success": true,
+        "end": "success",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 442,
+        "first_action": "go to shelf 1",
+        "known_tokens": 15134,
+        "requests": 20,
+        "unknown": 0,
+        "input": 14941,
+        "output": 193
+      },
+      "B": {
+        "run_id": "525d05a0-7ced-416f-842e-70b901ed7fcf",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 790,
+        "first_action": "go to shelf 1",
+        "known_tokens": 21631,
+        "requests": 20,
+        "unknown": 0,
+        "input": 21441,
+        "output": 190
+      },
+      "C1": {
+        "run_id": "ff77f61f-5296-41c3-800c-fff5eabfbfce",
+        "success": true,
+        "end": "success",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 2213,
+        "first_action": "go to desk 1",
+        "known_tokens": 50609,
+        "requests": 20,
+        "unknown": 0,
+        "input": 50416,
+        "output": 193
+      },
+      "C2": {
+        "run_id": "68ad7feb-1049-4496-b06a-a3a25171c709",
+        "success": true,
+        "end": "success",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 2445,
+        "first_action": "go to shelf 1",
+        "known_tokens": 54953,
+        "requests": 20,
+        "unknown": 0,
+        "input": 54760,
+        "output": 193
+      }
+    },
+    {
+      "index": 54,
+      "type": "look_at_obj_in_light",
+      "task_text": "examine the bowl with the desklamp.",
+      "room": "316",
+      "A": {
+        "run_id": "3750b1a1-454a-4ed3-a4ea-22814db5c708",
+        "success": true,
+        "end": "success",
+        "steps": 3,
+        "executed_steps": 3,
+        "first_input": 321,
+        "first_action": "go to desk 1",
+        "known_tokens": 1295,
+        "requests": 3,
+        "unknown": 0,
+        "input": 1264,
+        "output": 31
+      },
+      "B": {
+        "run_id": "2ca59aa0-4d97-452a-b7e8-f527e2f6b5f1",
+        "success": true,
+        "end": "success",
+        "steps": 3,
+        "executed_steps": 3,
+        "first_input": 665,
+        "first_action": "go to desk 1",
+        "known_tokens": 2342,
+        "requests": 3,
+        "unknown": 0,
+        "input": 2311,
+        "output": 31
+      },
+      "C1": {
+        "run_id": "0d7208b7-862d-4bb9-9bd5-5e93301ce1b5",
+        "success": true,
+        "end": "success",
+        "steps": 3,
+        "executed_steps": 3,
+        "first_input": 1570,
+        "first_action": "go to desk 1",
+        "known_tokens": 5057,
+        "requests": 3,
+        "unknown": 0,
+        "input": 5026,
+        "output": 31
+      },
+      "C2": {
+        "run_id": "136fc260-57b2-4a4d-b7b9-b6f1e678805a",
+        "success": true,
+        "end": "success",
+        "steps": 3,
+        "executed_steps": 3,
+        "first_input": 1707,
+        "first_action": "go to desk 1",
+        "known_tokens": 5468,
+        "requests": 3,
+        "unknown": 0,
+        "input": 5437,
+        "output": 31
+      }
+    },
+    {
+      "index": 55,
+      "type": "pick_two_obj_and_place",
+      "task_text": "put two spraybottle in garbagecan.",
+      "room": "419",
+      "A": {
+        "run_id": "7a30cc02-eed4-48f5-a2b0-d477d1f63c28",
+        "success": false,
+        "end": "invalid_action",
+        "steps": 2,
+        "executed_steps": 1,
+        "first_input": 407,
+        "first_action": "go to drawer 1",
+        "known_tokens": 800,
+        "requests": 2,
+        "unknown": 0,
+        "input": 782,
+        "output": 18
+      },
+      "B": {
+        "run_id": "17c1ef14-5f98-4bcd-9397-9f8d3f495535",
+        "success": true,
+        "end": "success",
+        "steps": 12,
+        "executed_steps": 12,
+        "first_input": 755,
+        "first_action": "go to drawer 1",
+        "known_tokens": 10914,
+        "requests": 12,
+        "unknown": 0,
+        "input": 10777,
+        "output": 137
+      },
+      "C1": {
+        "run_id": "153f8151-a4b3-4928-b330-7af042afe6e8",
+        "success": true,
+        "end": "success",
+        "steps": 11,
+        "executed_steps": 11,
+        "first_input": 2178,
+        "first_action": "go to garbagecan 1",
+        "known_tokens": 25487,
+        "requests": 11,
+        "unknown": 0,
+        "input": 25359,
+        "output": 128
+      },
+      "C2": {
+        "run_id": "d3f5144e-9334-4ffd-990d-4d40dd035853",
+        "success": true,
+        "end": "success",
+        "steps": 10,
+        "executed_steps": 10,
+        "first_input": 2410,
+        "first_action": "go to drawer 1",
+        "known_tokens": 25360,
+        "requests": 10,
+        "unknown": 0,
+        "input": 25242,
+        "output": 118
+      }
+    },
+    {
+      "index": 56,
+      "type": "look_at_obj_in_light",
+      "task_text": "look at vase under the desklamp.",
+      "room": "303",
+      "A": {
+        "run_id": "f8d5b811-d5a8-4a12-882c-e0fa08a007c4",
+        "success": true,
+        "end": "success",
+        "steps": 5,
+        "executed_steps": 5,
+        "first_input": 578,
+        "first_action": "go to desk 1",
+        "known_tokens": 3031,
+        "requests": 5,
+        "unknown": 0,
+        "input": 2986,
+        "output": 45
+      },
+      "B": {
+        "run_id": "b55887a9-cea7-48c7-a35f-a9b1aa5fb329",
+        "success": true,
+        "end": "success",
+        "steps": 3,
+        "executed_steps": 3,
+        "first_input": 922,
+        "first_action": "go to desk 1",
+        "known_tokens": 2827,
+        "requests": 3,
+        "unknown": 0,
+        "input": 2796,
+        "output": 31
+      },
+      "C1": {
+        "run_id": "d6cd1e5b-6d94-4ae5-b29e-652c75da93aa",
+        "success": true,
+        "end": "success",
+        "steps": 3,
+        "executed_steps": 3,
+        "first_input": 1827,
+        "first_action": "go to desk 1",
+        "known_tokens": 5542,
+        "requests": 3,
+        "unknown": 0,
+        "input": 5511,
+        "output": 31
+      },
+      "C2": {
+        "run_id": "a3785ac6-5c82-4f7b-b3dc-8ce1c6bec347",
+        "success": true,
+        "end": "success",
+        "steps": 3,
+        "executed_steps": 3,
+        "first_input": 1964,
+        "first_action": "go to desk 1",
+        "known_tokens": 5953,
+        "requests": 3,
+        "unknown": 0,
+        "input": 5922,
+        "output": 31
+      }
+    },
+    {
+      "index": 57,
+      "type": "pick_and_place_simple",
+      "task_text": "put some mug on sidetable.",
+      "room": "329",
+      "A": {
+        "run_id": "ad994712-966b-4006-a584-b72be39d603c",
+        "success": true,
+        "end": "success",
+        "steps": 4,
+        "executed_steps": 4,
+        "first_input": 354,
+        "first_action": "go to diningtable 1",
+        "known_tokens": 1765,
+        "requests": 4,
+        "unknown": 0,
+        "input": 1719,
+        "output": 46
+      },
+      "B": {
+        "run_id": "bac148ce-27ad-4c2e-9ab0-2944a5ec0776",
+        "success": true,
+        "end": "success",
+        "steps": 6,
+        "executed_steps": 6,
+        "first_input": 698,
+        "first_action": "go to sidetable 1",
+        "known_tokens": 4973,
+        "requests": 6,
+        "unknown": 0,
+        "input": 4907,
+        "output": 66
+      },
+      "C1": {
+        "run_id": "c01155e8-2dc0-4476-a397-f54a4bf9c00e",
+        "success": true,
+        "end": "success",
+        "steps": 7,
+        "executed_steps": 7,
+        "first_input": 1603,
+        "first_action": "go to sidetable 1",
+        "known_tokens": 12299,
+        "requests": 7,
+        "unknown": 0,
+        "input": 12223,
+        "output": 76
+      },
+      "C2": {
+        "run_id": "a1059468-b478-44e9-bf76-01b3a0eb1a58",
+        "success": true,
+        "end": "success",
+        "steps": 6,
+        "executed_steps": 6,
+        "first_input": 1740,
+        "first_action": "go to sidetable 1",
+        "known_tokens": 11225,
+        "requests": 6,
+        "unknown": 0,
+        "input": 11159,
+        "output": 66
+      }
+    },
+    {
+      "index": 58,
+      "type": "pick_clean_then_place_in_recep",
+      "task_text": "put a clean soapbar in drawer.",
+      "room": "423",
+      "A": {
+        "run_id": "ecf61ac9-bd68-4c47-aea6-7a8cb5f34556",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 627,
+        "first_action": "go to countertop 1",
+        "known_tokens": 17191,
+        "requests": 20,
+        "unknown": 0,
+        "input": 16978,
+        "output": 213
+      },
+      "B": {
+        "run_id": "3178df76-7a85-40e9-b74b-c9ca8aca3b38",
+        "success": true,
+        "end": "success",
+        "steps": 7,
+        "executed_steps": 7,
+        "first_input": 985,
+        "first_action": "go to countertop 1",
+        "known_tokens": 7050,
+        "requests": 7,
+        "unknown": 0,
+        "input": 6970,
+        "output": 80
+      },
+      "C1": {
+        "run_id": "6bd155e8-d1d6-46db-939f-d33fa1e1ac79",
+        "success": true,
+        "end": "success",
+        "steps": 9,
+        "executed_steps": 9,
+        "first_input": 2467,
+        "first_action": "go to drawer 1",
+        "known_tokens": 22545,
+        "requests": 9,
+        "unknown": 0,
+        "input": 22441,
+        "output": 104
+      },
+      "C2": {
+        "run_id": "75c90703-049d-4e5c-bd80-4a8970e91245",
+        "success": true,
+        "end": "success",
+        "steps": 7,
+        "executed_steps": 7,
+        "first_input": 2687,
+        "first_action": "go to countertop 1",
+        "known_tokens": 18964,
+        "requests": 7,
+        "unknown": 0,
+        "input": 18884,
+        "output": 80
+      }
+    },
+    {
+      "index": 59,
+      "type": "pick_heat_then_place_in_recep",
+      "task_text": "put a hot mug in cabinet.",
+      "room": "3",
+      "A": {
+        "run_id": "b119500f-6f5d-490b-baa7-ce14cd1c61f3",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 648,
+        "first_action": "go to coffeemachine 1",
+        "known_tokens": 16917,
+        "requests": 20,
+        "unknown": 0,
+        "input": 16720,
+        "output": 197
+      },
+      "B": {
+        "run_id": "e3f39fec-d258-47e3-9452-fdcd2857df68",
+        "success": true,
+        "end": "success",
+        "steps": 9,
+        "executed_steps": 9,
+        "first_input": 1006,
+        "first_action": "go to coffeemachine 1",
+        "known_tokens": 9375,
+        "requests": 9,
+        "unknown": 0,
+        "input": 9281,
+        "output": 94
+      },
+      "C1": {
+        "run_id": "32f3559a-72c2-4ec4-8ec0-74e176225d45",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 2488,
+        "first_action": "go to cabinet 1",
+        "known_tokens": 53812,
+        "requests": 20,
+        "unknown": 0,
+        "input": 53610,
+        "output": 202
+      },
+      "C2": {
+        "run_id": "89f06a9d-88e8-4ec2-841b-f74baffb7768",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 2708,
+        "first_action": "go to countertop 1",
+        "known_tokens": 61022,
+        "requests": 20,
+        "unknown": 0,
+        "input": 60797,
+        "output": 225
+      }
+    },
+    {
+      "index": 60,
+      "type": "pick_cool_then_place_in_recep",
+      "task_text": "cool some apple and put it in countertop.",
+      "room": "14",
+      "A": {
+        "run_id": "95c4159a-39a5-4010-9291-825aad9de9a3",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 589,
+        "first_action": "go to fridge 1",
+        "known_tokens": 25994,
+        "requests": 20,
+        "unknown": 0,
+        "input": 25806,
+        "output": 188
+      },
+      "B": {
+        "run_id": "58e0bd0e-2845-47ad-b0f5-3fa56784978c",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 947,
+        "first_action": "go to fridge 1",
+        "known_tokens": 33205,
+        "requests": 20,
+        "unknown": 0,
+        "input": 33017,
+        "output": 188
+      },
+      "C1": {
+        "run_id": "3916ef8b-a689-4dc9-801a-bbf32e262502",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 2429,
+        "first_action": "go to countertop 1",
+        "known_tokens": 63272,
+        "requests": 20,
+        "unknown": 0,
+        "input": 63083,
+        "output": 189
+      },
+      "C2": {
+        "run_id": "59b0f212-5761-4571-91c3-62417ce16a9a",
+        "success": false,
+        "end": "step_limit",
+        "steps": 20,
+        "executed_steps": 20,
+        "first_input": 2649,
+        "first_action": "go to fridge 1",
+        "known_tokens": 67245,
+        "requests": 20,
+        "unknown": 0,
+        "input": 67057,
+        "output": 188
+      }
+    }
+  ]
+}

@@ -1,0 +1,177 @@
+ Container skill-self-evolution-for-llm-agents-app-run-f29a634c3207 Creating
+ Container skill-self-evolution-for-llm-agents-app-run-f29a634c3207 Created
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 117.28it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 120.32it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 112.36it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 135.60it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 133.95it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 119.39it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 127.96it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 107.99it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 140.46it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 107.44it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 136.07it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 121.13it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 130.67it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 130.92it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 113.68it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 122.66it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 114.92it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 111.30it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 117.84it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 110.48it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 125.26it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 122.36it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 138.76it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 97.92it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 115.38it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 132.05it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 105.96it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]Overall we have 1 games in split=train
+Training with 1 games
+
+100%|██████████| 1/1 [00:00<00:00, 115.59it/s]
+Initializing AlfredTWEnv...
+
+  0%|          | 0/1 [00:00<?, ?it/s]
+100%|██████████| 1/1 [00:00<00:00, 115.59it/s]
+Overall we have 1 games in split=train
+Training with 1 games
+S7 stopped: Learning paused: format_repairs 已达上限 1; group is incomplete
