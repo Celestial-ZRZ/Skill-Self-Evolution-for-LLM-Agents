@@ -11,7 +11,7 @@
 | S4 | 无 Skill Agent Loop | `TaskSpec` / `StepRecord` / `TaskRun`、上下文注入扩展点、Mock 与小规模真实任务日志可用 | TASK 002 Done，已验收并合并 main | 赵睿哲 |
 | S5 | Experience 与静态 Skill | Experience 可追溯、Skill Schema/快照与确定性检索可用 | TASK 003 Done，PR #1 已合并 main（`0d8d50c`） | 蒋豪 |
 | S6 | 动态 Skill 自进化 | 当前/历史 Experience → Proposal → L0/可选 L1+L2 → 不可变 Skill 更新、发布与复用 | TASK 004 In Review（PR #3，Reviewer 赵睿哲）；T6.0 G1 通过，T6.1–T6.7 完成，T6.8 离线材料完成、补充 5 项针对性回归并在容器内 262 项通过（人工审查已于 2026-11-25 通过） | 李子坤 |
-| S7 | 实验与分析 | 三组基础实验 + 至少一项控制变量对比，保存日志与统计结果 | [TASK 005](TASKS/005-S7-EXPERIMENTS.md) Draft，[课程四组结果](reviews/S7-COURSE-RESULT-2026-12-15.md)待审查 | 待指定 |
+| S7 | 实验与分析 | 三组基础实验 + 至少一项控制变量对比，保存日志与统计结果 | [TASK 005](TASKS/005-S7-EXPERIMENTS.md) Draft，[课程四组结果](reviews/S7-COURSE-RESULT-2026-12-15.md)与 [Top-k 对比结果](reviews/S7-TOPK-V1-RESULT-2026-12-20.md)待审查 | 待指定 |
 | S8 | 报告和演示 | 综述、技术创新报告、演示、引用和依赖清单完整 | 仅保留规划，TASK 尚未创建 | 待指定 |
 
 ## 历史规划缺口（2026-11-23 检查）

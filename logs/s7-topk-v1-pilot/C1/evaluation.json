@@ -1,0 +1,130 @@
+{
+  "experiment_id": "s7-topk-v1-pilot",
+  "identity_digest": "b60432d2237751b2146756fcaa16bb8255816249da110e6afc4b92a50687745f",
+  "mode": "dynamic_skill",
+  "retrieval": {
+    "condition_weight": 1.5,
+    "description_weight": 1.0,
+    "fallback_text": "No skill matched this task. Plan from the current observation.",
+    "keyword_weight": 1.5,
+    "min_score": 0.0,
+    "name_weight": 2.0,
+    "task_type_bonus": 3.0,
+    "top_k": 3
+  },
+  "session_id": "s7-c1",
+  "snapshot": {
+    "digest": "ef8c6e70a6685dd1b5a2653917d91f39167e81eaedad982956afe1adf0155ad6",
+    "snapshot_id": "s6-cc3bd4920d0c642d640e2b68ce2deff563827c75d2ef19923cf650025bcceb16"
+  },
+  "tasks": [
+    {
+      "dataset_split": "test",
+      "environment": "alfworld-text",
+      "game_id": "json_2.1.1/train/pick_and_place_simple-ToiletPaper-None-ToiletPaperHanger-409/trial_T20190907_152755_762065",
+      "seed": 7,
+      "task_id": "alfworld:json_2.1.1/train/pick_and_place_simple-ToiletPaper-None-ToiletPaperHanger-409/trial_T20190907_152755_762065",
+      "task_text": "put a toiletpaper in toiletpaperhanger.",
+      "task_type": "pick_and_place_simple"
+    },
+    {
+      "dataset_split": "test",
+      "environment": "alfworld-text",
+      "game_id": "json_2.1.1/train/pick_cool_then_place_in_recep-Lettuce-None-CounterTop-24/trial_T20190908_015250_257517",
+      "seed": 7,
+      "task_id": "alfworld:json_2.1.1/train/pick_cool_then_place_in_recep-Lettuce-None-CounterTop-24/trial_T20190908_015250_257517",
+      "task_text": "put a cool lettuce in countertop.",
+      "task_type": "pick_cool_then_place_in_recep"
+    },
+    {
+      "dataset_split": "test",
+      "environment": "alfworld-text",
+      "game_id": "json_2.1.1/train/pick_heat_then_place_in_recep-Mug-None-CoffeeMachine-21/trial_T20190908_192915_554153",
+      "seed": 7,
+      "task_id": "alfworld:json_2.1.1/train/pick_heat_then_place_in_recep-Mug-None-CoffeeMachine-21/trial_T20190908_192915_554153",
+      "task_text": "put a hot mug in coffeemachine.",
+      "task_type": "pick_heat_then_place_in_recep"
+    },
+    {
+      "dataset_split": "test",
+      "environment": "alfworld-text",
+      "game_id": "json_2.1.1/train/look_at_obj_in_light-Laptop-None-DeskLamp-301/trial_T20190907_185632_149839",
+      "seed": 7,
+      "task_id": "alfworld:json_2.1.1/train/look_at_obj_in_light-Laptop-None-DeskLamp-301/trial_T20190907_185632_149839",
+      "task_text": "look at laptop under the desklamp.",
+      "task_type": "look_at_obj_in_light"
+    },
+    {
+      "dataset_split": "test",
+      "environment": "alfworld-text",
+      "game_id": "json_2.1.1/train/pick_two_obj_and_place-CellPhone-None-Shelf-320/trial_T20190908_053533_960820",
+      "seed": 7,
+      "task_id": "alfworld:json_2.1.1/train/pick_two_obj_and_place-CellPhone-None-Shelf-320/trial_T20190908_053533_960820",
+      "task_text": "put two cellphone in shelf.",
+      "task_type": "pick_two_obj_and_place"
+    },
+    {
+      "dataset_split": "test",
+      "environment": "alfworld-text",
+      "game_id": "json_2.1.1/train/pick_clean_then_place_in_recep-Kettle-None-StoveBurner-2/trial_T20190908_125614_245164",
+      "seed": 7,
+      "task_id": "alfworld:json_2.1.1/train/pick_clean_then_place_in_recep-Kettle-None-StoveBurner-2/trial_T20190908_125614_245164",
+      "task_text": "clean some kettle and put it in stoveburner.",
+      "task_type": "pick_clean_then_place_in_recep"
+    },
+    {
+      "dataset_split": "test",
+      "environment": "alfworld-text",
+      "game_id": "json_2.1.1/train/pick_cool_then_place_in_recep-Potato-None-GarbageCan-1/trial_T20190909_102706_443288",
+      "seed": 7,
+      "task_id": "alfworld:json_2.1.1/train/pick_cool_then_place_in_recep-Potato-None-GarbageCan-1/trial_T20190909_102706_443288",
+      "task_text": "cool some potato and put it in garbagecan.",
+      "task_type": "pick_cool_then_place_in_recep"
+    },
+    {
+      "dataset_split": "test",
+      "environment": "alfworld-text",
+      "game_id": "json_2.1.1/train/pick_and_place_simple-Laptop-None-Sofa-216/trial_T20190907_014811_569477",
+      "seed": 7,
+      "task_id": "alfworld:json_2.1.1/train/pick_and_place_simple-Laptop-None-Sofa-216/trial_T20190907_014811_569477",
+      "task_text": "put a laptop in sofa.",
+      "task_type": "pick_and_place_simple"
+    },
+    {
+      "dataset_split": "test",
+      "environment": "alfworld-text",
+      "game_id": "json_2.1.1/train/pick_two_obj_and_place-SoapBottle-None-Toilet-428/trial_T20190909_070317_650884",
+      "seed": 7,
+      "task_id": "alfworld:json_2.1.1/train/pick_two_obj_and_place-SoapBottle-None-Toilet-428/trial_T20190909_070317_650884",
+      "task_text": "find two soapbottle and put them in toilet.",
+      "task_type": "pick_two_obj_and_place"
+    },
+    {
+      "dataset_split": "test",
+      "environment": "alfworld-text",
+      "game_id": "json_2.1.1/train/pick_heat_then_place_in_recep-Egg-None-GarbageCan-20/trial_T20190909_114130_123227",
+      "seed": 7,
+      "task_id": "alfworld:json_2.1.1/train/pick_heat_then_place_in_recep-Egg-None-GarbageCan-20/trial_T20190909_114130_123227",
+      "task_text": "put a hot egg in garbagecan.",
+      "task_type": "pick_heat_then_place_in_recep"
+    },
+    {
+      "dataset_split": "test",
+      "environment": "alfworld-text",
+      "game_id": "json_2.1.1/train/pick_clean_then_place_in_recep-Lettuce-None-CounterTop-18/trial_T20190909_071129_660883",
+      "seed": 7,
+      "task_id": "alfworld:json_2.1.1/train/pick_clean_then_place_in_recep-Lettuce-None-CounterTop-18/trial_T20190909_071129_660883",
+      "task_text": "clean some lettuce and put it in countertop.",
+      "task_type": "pick_clean_then_place_in_recep"
+    },
+    {
+      "dataset_split": "test",
+      "environment": "alfworld-text",
+      "game_id": "json_2.1.1/train/look_at_obj_in_light-Pillow-None-DeskLamp-303/trial_T20190907_034908_319218",
+      "seed": 7,
+      "task_id": "alfworld:json_2.1.1/train/look_at_obj_in_light-Pillow-None-DeskLamp-303/trial_T20190907_034908_319218",
+      "task_text": "look at pillow under the desklamp.",
+      "task_type": "look_at_obj_in_light"
+    }
+  ]
+}
