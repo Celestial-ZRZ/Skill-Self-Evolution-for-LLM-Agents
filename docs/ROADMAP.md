@@ -12,7 +12,7 @@
 | S5 | Experience 与静态 Skill | Experience 可追溯、Skill Schema/快照与确定性检索可用 | TASK 003 Done，PR #1 已合并 main（`0d8d50c`） | 蒋豪 |
 | S6 | 动态 Skill 自进化 | 当前/历史 Experience → Proposal → L0/可选 L1+L2 → 不可变 Skill 更新、发布与复用 | TASK 004 Done，PR #3 已合并 main（`2d167ea`）；310 项离线测试通过，2026-11-30 收尾 | 李子坤 |
 | S7 | 实验与分析 | 三组基础实验、质量门控与 Top-k 对照、原始轨迹与统计 | [TASK 005](TASKS/005-S7-EXPERIMENTS.md) Done（`9cb528b`，审查人赵睿哲） | 蒋豪 |
-| S8 | 报告和演示 | 综述、技术创新报告、演示、引用和依赖清单完整 | 仅保留规划，TASK 尚未创建 | 待指定 |
+| S8 | 结项报告与答辩 | 综述、技术创新报告、演示、引用和依赖清单完整 | [TASK 006](TASKS/006-S8-REPORTS.md) In Progress，先完成图表、报告、分析与答辩大纲 | 赵睿哲 |
 
 ## 历史规划缺口（2026-11-23 检查）
 

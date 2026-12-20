@@ -2,6 +2,14 @@
 
 > 阶段清单记录验收结论。环境版本、复现命令与样本来源见 [环境说明](ENVIRONMENT.md)。
 
+## 当前阶段
+
+S8 已于 2026-12-20 启动。赵睿哲负责 [TASK 006](TASKS/006-S8-REPORTS.md)，使用已验收主线 `9cb528b` 的归档准备报告、图表和答辩。
+
+## 2026-12-20 S8 结项材料
+
+- 从 [S7 归档](../reports/s8/README.md)逐关复核 732 条正式首评（课程 240、扩样 192、Top-k 300），生成逐关 CSV、汇总 JSON 与 10 张全高清图。离线运行 `python -B reports/s8/tools/test_metrics.py -v`，4 项均通过。按组核对首评、终止原因、步数、用量和配对，学习与补跑单列。制图未调用模型。
+
 ## 2026-12-20 S7 验收收尾
 
 - [TASK 005](TASKS/005-S7-EXPERIMENTS.md) 为 Done，主负责人蒋豪，审查人赵睿哲。PR #5、#6、#7 已合并，项目负责人已确认验收。S6 收尾文档 PR #4 同期合入 `7c3438d`。
@@ -224,7 +232,7 @@
 - [x] S5：Experience / Skill Library / 静态 Skill（TASK 003 Done，PR #1 已合并 main，合并提交 `0d8d50c`；蒋豪）。
 - [x] S6：动态 Skill 演化与混合质量门控（TASK 004 Done，PR #3 已合并 main，`2d167ea`；最终 310 项离线测试通过；李子坤）。
 - [x] S7：[TASK 005](TASKS/005-S7-EXPERIMENTS.md) 已验收。蒋豪负责，赵睿哲审查，合并版本 `9cb528b`。
-- [ ] S8：报告、演示、引用与提交材料（仅在 ROADMAP 保留目标）。
+- [ ] S8：[TASK 006](TASKS/006-S8-REPORTS.md) 进行中，赵睿哲负责。
 
 ## 任务状态与阶段交接约定
 
