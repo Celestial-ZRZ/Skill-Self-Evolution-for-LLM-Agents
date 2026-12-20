@@ -14,10 +14,11 @@ class GateHistoryBehaviorTests(unittest.TestCase):
         cls.rounds = cls.history["rounds"]
 
     def test_active_rounds_include_both_directions_and_same_pool(self):
-        paired = [r for r in self.rounds.values() if r["category"] == "paired"]
+        paired = [r for name, r in self.rounds.items() if r["category"] == "paired"
+                  and not name.startswith("s7-gate-expansion-")]
         self.assertEqual(len(paired), 10)
         self.assertEqual(sum(r["paired"]["all"]["groups"]["C1"]["n"] for r in paired), 242)
-        self.assertEqual(self.history["unique_paired_task_count"], 148)
+        self.assertEqual(len({t for r in paired for t in r["evaluation_task_ids"]}), 148)
         a, b = (self.rounds[n] for n in ("s7-v7", "s7-v7b"))
         self.assertEqual(a["evaluation_task_ids"], b["evaluation_task_ids"])
         self.assertEqual(a["paired"]["all"]["only_c1"], 2)

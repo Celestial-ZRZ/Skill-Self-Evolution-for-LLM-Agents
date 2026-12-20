@@ -37,6 +37,7 @@ service   static_skill.py, evidence.py, evolution_loop.py 静态运行、证据�
 | `skillevo.taskpool` | [taskpool.md](taskpool.md) | core | S7 关卡→TaskSpec 与 trial_dir 的任务池数据契约 |
 | `scripts.analyze_s7_course` | [analyze_s7_course.md](analyze_s7_course.md) | offline tool | 从课程归档复算配对效率及分角色用量 |
 | `scripts.analyze_s7_history` | [analyze_s7_history.md](analyze_s7_history.md) | offline tool | 复算门控历史轮次、实际 L2、技术补跑与分项用量 |
+| `scripts.analyze_s7_expansion` | [analyze_s7_expansion.md](analyze_s7_expansion.md) | offline tool | 核验扩样两轮原始证据并复算配对、失败阶段、延迟与成本 |
 | `scripts.prepare_s7_expansion` | [prepare_s7_expansion.md](prepare_s7_expansion.md) | offline tool | 固定补实验任务池与文件校验表 |
 
 ## 与 S4 的边界

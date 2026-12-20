@@ -130,15 +130,15 @@ class DependencyDirectionTests(unittest.TestCase):
                 self.assertEqual(imported & forbidden, set())
 
     def test_gate_analysis_has_no_live_runtime_dependency(self):
-        for name in ("analyze_s7_course.py", "analyze_s7_history.py"):
+        for name in ("analyze_s7_course.py", "analyze_s7_history.py", "analyze_s7_expansion.py"):
             with self.subTest(script=name):
                 path = SRC.parents[1] / "scripts" / name
                 tree = ast.parse(path.read_text(encoding="utf-8"))
                 modules = {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
                 modules.update(alias.name for node in ast.walk(tree) if isinstance(node, ast.Import)
                                for alias in node.names)
-                self.assertEqual(modules - {"__future__", "argparse", "collections", "hashlib", "json", "math",
-                                            "pathlib", "random", "statistics"}, set())
+                self.assertEqual(modules - {"__future__", "argparse", "collections", "datetime", "decimal",
+                                            "hashlib", "json", "math", "pathlib", "random", "re", "statistics"}, set())
 
     def test_expansion_preparation_only_reaches_public_environment_facade(self):
         path = SRC.parents[1] / "scripts" / "prepare_s7_expansion.py"
