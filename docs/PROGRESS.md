@@ -4,6 +4,11 @@
 
 ## 当前阶段
 
+### 2026-12-20 — 门控分组与冻结条件复核（PR #7）
+
+- 新增 C1 混入质量门控、C2 混合模式、C1 出现 Reviewer 请求和配置漂移的反例。复核归档的实际运行参数、会话种子、模型及 Prompt，L2 保持 3/5。识别到与并行 Top-k 实验共 4 个相同 trial，另有 6 个相同模板，禁止合并为独立样本。
+- 禁网容器执行 `python -m unittest tests.test_s7_course_analysis_behavior tests.test_s7_expansion_analysis_behavior tests.test_s7_gate_history_behavior tests.test_s7_gate_expansion_behavior tests.test_module_api tests.test_boundaries -q`，33 项通过。离线重算历史及扩样两份 JSON，与入库结果一致。未改学习、评估轨迹及门控算法，真实 API 调用为 0。
+
 ### 2026-12-20 — 已复核两轮 DeepSeek Flash 扩样及完整报告
 
 - 两轮真实运行均已完成（实际于 2026-12-19 执行）。48 个新关卡的 R1 首评 C1/C2 为 32/48、29/48；R2 为 28/48、29/48。C2 首评每关已知 Token 分别少 12.3%、5.8%，计入学习共多 4.9%、13.8%。96 对观测不视作 96 个独立关卡。[报告、轨迹与复算](reviews/S7-GATE-EXPANSION-RESULT-2026-12-20.md)

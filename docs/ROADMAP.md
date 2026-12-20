@@ -32,6 +32,10 @@
 - 阶段可提前讨论设计，但未获分配、前置依赖未满足或仍为 Draft 时不得擅自进入实施。
 - 阶段 TASK 与任务分配维护在 [`TASKS/README.md`](TASKS/README.md)，不强制使用 GitHub Issues。
 
+## 质量门控扩样（2026-12-20）
+
+两次独立学习后复用同一批 48 个评估任务。[实测报告](reviews/S7-GATE-EXPANSION-RESULT-2026-12-20.md)和[原始数据索引](reviews/data/README.md)供复算，TASK 005 待项目负责人审查。
+
 ## 课程实验进度（2026-12-15）
 
 S7 已按[计划](reviews/S7-COURSE-PLAN-2026-12-14.md)完成 48 个学习关卡和 60 个项目保留关卡上的四组实验，结果和轨迹见[实验记录](reviews/S7-COURSE-RESULT-2026-12-15.md)。本轮运行结束，S7 尚待审查验收。

@@ -1,7 +1,9 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
+from scripts import analyze_s7_history as history
 from scripts.analyze_s7_history import analyze_gate_history
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -53,6 +55,27 @@ class GateHistoryBehaviorTests(unittest.TestCase):
         with TemporaryDirectory() as temp:
             with self.assertRaisesRegex(ValueError, "No archived S7 C2"):
                 analyze_gate_history(Path(temp))
+
+    def test_reject_wrong_control_mixed_gate_and_reviewer_in_control(self):
+        archive = ROOT / "logs/s7-small"
+        gate, roles = history._gate, history._learn_roles
+        for name, modes in (("s7-c1", ["quality_gated"]), ("s7-c2", ["naive", "quality_gated"])):
+            def swapped(path):
+                result = gate(path)
+                if path.name == name:
+                    result["gate_modes"] = modes
+                return result
+
+            with self.subTest(name=name), patch.object(history, "_gate", swapped):
+                with self.assertRaisesRegex(ValueError, name[-2:].upper()):
+                    history._round(ROOT, archive)
+
+        def unexpected_reviewer(*args, **kwargs):
+            return dict(roles(*args, **kwargs), reviewer={"requests": 1})
+
+        with patch.object(history, "_learn_roles", unexpected_reviewer):
+            with self.assertRaisesRegex(ValueError, "C1.*Reviewer"):
+                history._round(ROOT, archive)
 
 
 if __name__ == "__main__":

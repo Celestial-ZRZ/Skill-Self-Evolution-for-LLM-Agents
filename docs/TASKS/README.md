@@ -4,6 +4,8 @@
 >
 > S0–S3 的验收历史以 `PROGRESS.md` 和原 TASK 001 为准。
 
+TASK 005 的[门控扩样记录](../reviews/S7-GATE-EXPANSION-RESULT-2026-12-20.md)与[证据索引](../reviews/data/README.md)供审查，阶段状态见下表。
+
 ## 任务列表
 
 | TASK | 对应阶段 | 文件 | 状态 | 主负责人 | 推荐分支 | 前置条件 |

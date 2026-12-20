@@ -161,8 +161,13 @@ def _round(root, archive):
             "all_evaluation_attempts": _group(assessed), "learned": _group(learned), "learning_roles": usage,
             "gate": _gate(session), "snapshot_ids": sorted({r["execution"]["skill_snapshot_id"] for r in assessed}),
         }
-    if "quality_gated" not in groups["C2"]["gate"]["gate_modes"]:
-        raise ValueError(f"No archived C2 gate decisions: {archive}")
+    if "C1" in groups:
+        c1 = groups["C1"]
+        if (c1["gate"]["gate_modes"] != ["naive"] or c1["gate"]["l2_results"]
+                or c1["learning_roles"].get("reviewer", {}).get("requests", 0)):
+            raise ValueError(f"C1 must be naive without Reviewer activity: {archive}")
+    if groups["C2"]["gate"]["gate_modes"] != ["quality_gated"]:
+        raise ValueError(f"C2 must contain only quality_gated decisions: {archive}")
     active = groups["C2"]["gate"]["l2_results"] > 0
     reviewers = groups["C2"]["learning_roles"].get("reviewer", {}).get("requests", 0)
     if active and not reviewers:

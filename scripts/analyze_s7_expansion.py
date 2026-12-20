@@ -18,6 +18,12 @@ __all__ = ["analyze_expansion"]
 _GROUPS = ("C1", "C2")
 _ROUNDS = ("s7-gate-expansion-r1", "s7-gate-expansion-r2")
 _PIN = "155c87b32ff051f4a87fd27b4418ce74e973f21e"
+# Bind the two archived experiment.json files independently of the supplied
+# summary. These identities cover settings, prompts, pools, seeds and source.
+_IDENTITIES = {
+    "s7-gate-expansion-r1": "9740c8082e142c47f79dbd827d8e48c57541cc7d768f5de44fac894e428424cc",
+    "s7-gate-expansion-r2": "d992146bd2afbfe428a2d424b2eb3672ef43425fec77ff7d4dcc0dcc7e2d7d28",
+}
 _TECHNICAL = {"model_error", "environment_error", "interrupted"}
 _TRANSFORMS = {f"pick_{word}_then_place_in_recep": word for word in ("clean", "cool", "heat")}
 _LIGHT = "look_at_obj_in_light"
@@ -203,6 +209,11 @@ def _ledger(archive, runs):
         by_phase[phase][a["role"]].append(returned[a["request_id"]]["usage"])
     result = {phase: {role: _usage(v) for role, v in roles.items()} for phase, roles in by_phase.items()}
     for phase, traces in runs.items():
+        allowed = {"action"} if phase.endswith("-test") else {"action", "generator"}
+        if phase == "C2-learn":
+            allowed.add("reviewer")
+            _require("reviewer" in result[phase], "Missing C2 Reviewer requests")
+        _require(set(result[phase]) <= allowed, f"Unexpected API role in {phase}")
         _require(result[phase].get("action") == _usage([s["usage"] for r in traces for s in r["steps"]]),
                  f"Action ledger and traces disagree: {archive}/{phase}")
     return {
@@ -213,11 +224,29 @@ def _ledger(archive, runs):
     }
 
 
-def _learning(path, tasks, runs):
+def _learning(path, tasks, runs, group, manifest):
+    settings = manifest["settings"]
+    session = _json(path / "session.json")
+    _require(session["library_mode"] == settings["library_mode"] and session["session_id"] == path.name
+             and session["seed_snapshot_digest"] == manifest["seed_snapshot"]["digest"]
+             and session["seed_snapshot_id"] == manifest["seed_snapshot"]["snapshot_id"],
+             f"Unexpected {group} learning session or seed")
     outcomes = _lines(path / "outcomes.jsonl")
     _require([(o["task_index"], o["task_id"], o["run_id"]) for o in outcomes]
              == [(i, t["task_id"], r["run_id"]) for i, (t, r) in enumerate(zip(tasks, runs))], "Learning outcomes out of order")
-    gates = [s["gate_result"] for s in _lines(path / "stages.jsonl") if s.get("gate_result")]
+    stages = _lines(path / "stages.jsonl")
+    gates = [s["gate_result"] for s in stages if s.get("gate_result")]
+    mode = "naive" if group == "C1" else "quality_gated"
+    _require({g["gate_mode"] for g in gates} == {mode}, f"{group} must contain only {mode} decisions")
+    if group == "C1":
+        _require(all(g["l1"] is None and g["l2"] is None for g in gates), "Unexpected C1 L1/L2 results")
+    else:
+        _require(any(g["l2"] for g in gates), "Missing C2 L2 evidence")
+    for role, records in (("generator", (s["proposal"] for s in stages if s.get("proposal"))),
+                          ("reviewer", (g["l2"] for g in gates if g.get("l2")))):
+        _require(all(r[f"{role}_model_id"] == settings[f"{role}_model"]["model_id"]
+                     and r[f"{role}_prompt_version"] == settings[f"{role}_prompt_version"] for r in records),
+                 f"Unexpected {group} {role} model or prompt")
     accepted = [g["l2"] for g in gates if g.get("l2") and g["decision"] == "ACCEPT"]
     return {"outcomes": dict(Counter(o["status"] for o in outcomes)),
             "paused_tasks": [o["task_index"] + 1 for o in outcomes if o["status"] == "PAUSED"],
@@ -250,6 +279,10 @@ def _round(root, name):
     summary = _json(archive / "summary.json")
     _require(set(summary["groups"]) == set(_GROUPS) and _digest(manifest) == summary["identity_digest"]
              and manifest["code_revision"] == _PIN, "Incomplete expansion or wrong frozen experiment")
+    _require(summary["identity_digest"] == _IDENTITIES[name], f"Frozen experiment identity differs: {name}")
+    settings = manifest["settings"]
+    action_model = dict(settings["action_model"], requested_model_id=settings["action_model"]["model_id"],
+                        prompt_version=settings["action_prompt_version"])
     test = [e["task"] for e in manifest["pools"]["test"]["entries"]]
     train = [e["task"] for e in manifest["pools"]["train"]["entries"]]
     _require(len(test) == 48 and len(train) == 36 and len({t["task_id"] for t in test + train}) == 84, "Wrong pool sizes")
@@ -260,6 +293,10 @@ def _round(root, name):
         d = archive / group
         g = _json(d / "result.json")
         eval_contract = _json(d / "evaluation.json")
+        session_id = f"s7-{group.lower()}"
+        _require(eval_contract["session_id"] == session_id and eval_contract["experiment_id"] == name
+                 and eval_contract["mode"] == "dynamic_skill" and eval_contract["retrieval"] == settings["retrieval"],
+                 f"Unexpected {group} evaluation settings")
         _require(g == summary["groups"][group] and _digest(eval_contract) == g["evaluation_digest"]
                  and eval_contract["identity_digest"] == summary["identity_digest"] and eval_contract["tasks"] == test,
                  "Evaluation digest or task contract mismatch")
@@ -277,8 +314,14 @@ def _round(root, name):
             row[group] = _row(run, skills)
         learned = sorted((_json(p) for p in (d / "learn").glob("*/run.jsonl")), key=lambda r: r["started_at"])
         _require([r["task"] for r in learned] == train, "Training sequence differs from the manifest")
+        for run in learned + assessed:
+            _require(run["experiment_id"] == name and run["model"] == action_model
+                     and run["execution"]["max_steps"] == settings["max_steps"]
+                     and run["execution"]["mode"] == "dynamic_skill" and run["code_revision"] == _PIN
+                     and run["environment_version"] == manifest["environment_version"],
+                     f"Run differs from frozen conditions: {run['run_id']}")
         runs[f"{group}-learn"], runs[f"{group}-test"] = learned, assessed
-        learning[group] = _learning(root / "data" / name / "sessions" / f"s7-{group.lower()}", train, learned)
+        learning[group] = _learning(root / "data" / name / "sessions" / session_id, train, learned, group, manifest)
         learning[group]["skill_versions"] = {k: s["version"] for k, s in skills.items()}
         _recoveries(root, archive, group, learning[group]["paused_tasks"])
     for a, b in zip(runs["C1-test"], runs["C2-test"]):
