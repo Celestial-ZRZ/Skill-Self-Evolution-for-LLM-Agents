@@ -11,6 +11,12 @@
 - PR #6 复核按选关时的 [13 份历史清单和 S3 配置](../configs/s7-topk-v1-history.json)固定输入。与并行扩样池共 4 个相同 trial，另有 6 个相同模板。详见[逐关交叉记录](reviews/S7-TOPK-V1-OVERLAP.tsv)。禁网运行 `python -m unittest tests.test_s7_topk_plan -q`，5 项通过。未重新选关或调用真实 API。
 - [复算工具](modules/analyze_s7_topk.md)从原始轨迹和快照重新计算验证门槛与五组首评。输入与输出合计预留分别为 87,587,072 和 182,064,896 Token。禁网运行 `python -m unittest tests.test_s7_topk_plan tests.test_s7_topk_analysis tests.test_module_api tests.test_boundaries -q`，21 项通过，两份 JSON 逐字段一致。
 
+### 2026-12-20 三个 PR 的本地整合复验
+
+按 #4 `0b98c4b`、#7 `a8a1347`、#6 `5465dc5` 的顺序在独立工作树模拟合入 `main@b69b696`，无文本冲突。项目 Linux 镜像断网、ALFWorld 数据目录只读，执行 `python -m unittest discover -s tests -q`，**488 项通过，0 失败、0 跳过（124.082 秒）**。同时核对 30 份变更文档的 385 处相对链接和 16 处锚点。Top-k 离线导出命令执行成功，未修改原始日志、快照或门控机制。
+
+本机有 S3 冒烟与部分历史 ALFWorld 数据，缺少 Top-k 两池 72 项和门控扩样三池 120 项对应的游戏文件。交叉检查看的是清单及归档，未逐关重跑这些关卡的 reset 或重新计算其游戏文件哈希。未发起真实模型请求。上述结果仅是合并前模拟，TASK 005 未验收。
+
 ## 当前阶段
 
 ### 2026-12-15 — S7 课程实验四组首评已完成，待项目审查
