@@ -6,6 +6,12 @@
 
 S8 于 2026-12-21 启动，赵睿哲负责 [TASK 006](TASKS/006-S8-REPORTS.md)。首批材料依据主线 `9cb528b` 的归档编制，已完成本地自检，待团队复核。
 
+## 2026-12-21 S8 论文图表
+
+- 基于首批材料 `af3dcc3`，用 Python 和 Matplotlib 生成 [10 张论文图及 A4 图集](../reports/s8/figures/paper/figures.pdf)。每图提供矢量 PDF 和 600 dpi PNG，附[单图索引与复算命令](../reports/s8/README.md)。技术创新报告与实验分析使用论文版，答辩大纲继续使用原投影图。
+- 按 S7 的 46 房间成簇重抽样方法补充[六组成功率配对差的探索性区间](../reports/s8/data/paired-room-intervals.csv)。C2−C1 为 0 个百分点，95% 区间为 −10.34 至 +10.34 个百分点，与原记录一致。未改动任务、日志和既有成绩。
+- `collect.py` 复核 732 条首评，`test_metrics.py -v` 通过 5 项，`test_paper_figures.py -v` 通过 3 项。重跑 `paper_figures.py` 后，10 张 PNG、10 份单图 PDF、5 页图集与 1 份 CSV 共 22 份文件的 SHA-256 逐一一致。核对图集排版、嵌入字体和中文文本。未调用模型，未改动宿主机软件。
+
 ## 2026-12-21 S8 结项材料
 
 - 从 [S7 归档](../reports/s8/README.md)逐关复核 732 条正式首评（课程 240、扩样 192、Top-k 300），生成逐关 CSV、汇总 JSON 与 10 张全高清图。离线运行 `python -B reports/s8/tools/test_metrics.py -v`，4 项均通过。按组核对首评、终止原因、步数、用量和配对，学习与补跑单列。制图未调用模型。
