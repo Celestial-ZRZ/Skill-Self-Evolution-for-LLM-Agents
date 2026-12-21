@@ -18,7 +18,7 @@ S4 无 Skill Agent Loop 与执行日志已验收并合并 main，TASK 002 为 Do
 
 S5 的 Experience、Skill 快照、确定性检索、静态注入与证据归档已实现，TASK 003 为 **Done**，PR #1 合并提交 `0d8d50c`。功能和调用方式见 [S5 交接单](docs/HANDOFF-S5.md)，历史验证见 [审查记录](docs/reviews/S5-2026-11-09.md#7-后续修复记录)。
 
-S6 动态 Skill 自进化与混合质量门控已完成离线交付、审查和合并，TASK 004 为 **Done**（2026-11-30），主负责人李子坤。PR #3 合并提交 `2d167ea`，包含最终修复 `e023e7d`；历史开发分支已清理。功能、接口与验收见 [TASK 004](docs/TASKS/004-S6-SKILL-EVOLUTION.md)、[实施规格](docs/S6_IMPLEMENTATION_SPEC.md) 和 [合并收尾记录](docs/reviews/S6-MERGE-CLOSEOUT-2026-11-30.md)。
+S6 动态 Skill 自进化与混合质量门控已完成离线交付、审查和合并，TASK 004 为 **Done**（2026-11-30），主负责人李子珅。PR #3 合并提交 `2d167ea`，包含最终修复 `e023e7d`；历史开发分支已清理。功能、接口与验收见 [TASK 004](docs/TASKS/004-S6-SKILL-EVOLUTION.md)、[实施规格](docs/S6_IMPLEMENTATION_SPEC.md) 和 [合并收尾记录](docs/reviews/S6-MERGE-CLOSEOUT-2026-11-30.md)。
 
 最终审查版本禁网全量 **310 项通过，0 失败/跳过**，校准 dry-run 5/5，真实 API 0；合并提交与该测试版本的完整 Git tree 相同。此前真实 Reviewer 小规模校准另行记录，不能据此宣称真实多任务效果已验证。后续实验按各轮独立授权执行。
 
