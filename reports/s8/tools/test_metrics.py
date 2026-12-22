@@ -1,10 +1,16 @@
 """Offline regression checks for the published S8 figures, against the locked S7 archives."""
 import csv
+import json
 import unittest
 from collections import Counter
 from statistics import median
 
-from collect import COURSE, EXPANSIONS, REPORT, TOPK, collect, pair, read, rows, ROOT
+if __package__:
+    from .collect import COURSE, EXPANSIONS, REPORT, TOPK, collect, load_metrics, pair
+else:
+    from collect import COURSE, EXPANSIONS, REPORT, TOPK, collect, load_metrics, pair
+
+ROOT = REPORT.parents[1]
 
 
 class TestFigures(unittest.TestCase):
@@ -16,7 +22,7 @@ class TestFigures(unittest.TestCase):
         return [r for r in self.rows if r["experiment"] == name and r["group"] == group]
 
     def test_tables_match_archive(self):
-        self.assertEqual(self.metrics, read(REPORT / "data/metrics.json"))
+        self.assertEqual(self.metrics, load_metrics())
         with (REPORT / "data/first-evaluations.csv").open(encoding="utf-8-sig", newline="") as f:
             self.assertEqual(list(csv.DictReader(f)), [{k: str(v) for k, v in r.items()} for r in self.rows])
         self.assertEqual(len({r["path"] for r in self.rows}), 732)
@@ -35,19 +41,31 @@ class TestFigures(unittest.TestCase):
         self.assertEqual((sum(deltas), median(deltas)), (-204566, 411))
         with self.assertRaises(ValueError):
             pair(left, right[::-1])
+        with self.assertRaises(ValueError):
+            pair([], [])
+        with self.assertRaises(ValueError):
+            pair([{"game_id": "example", "won": 2}], [{"game_id": "example", "won": 0}])
 
     def test_topk_real_injections(self):
         self.assertEqual([g["wins"] for g in self.metrics["groups"][TOPK].values()], [24, 33, 32, 41, 38])
         def ids(group):
-            return [read(ROOT / r["path"])["execution"]["injected_skill_ids"] for r in self.group(TOPK, group)]
+            return [json.loads((ROOT / r["path"]).read_bytes())["execution"]["injected_skill_ids"]
+                    for r in self.group(TOPK, group)]
         three, five = ids("C-K3"), ids("C-K5")
         self.assertEqual(Counter(map(len, five)), {3: 20, 4: 40})
         self.assertEqual(sum(a == b for a, b in zip(three, five)), 20)
 
+    def test_topk_room_sensitivity_keeps_task_and_room_inference_separate(self):
+        self.assertEqual(self.metrics["paired"][TOPK]["C-K1/C-K5"]["p"], 0.03125)
+        self.assertEqual(self.metrics["topk_room_sensitivity"], {
+            "rooms": 41, "net_successes": 6, "nonzero_room_deltas": {"14": 1, "16": 2, "26": 1, "310": 1, "419": 1},
+            "room_sign_flip_two_sided_p": 0.0625,
+        })
+
     def test_course_revision_evidence(self):
         counts = self.metrics["gates"][COURSE]["first_l2_pass_counts"]
         self.assertEqual(counts, {"0": 0, "1": 0, "2": 0, "3": 3, "4": 11, "5": 13})
-        stages = rows(ROOT / "data" / COURSE / "sessions/s7-c2/stages.jsonl")
+        stages = [json.loads(line) for line in (ROOT / "data" / COURSE / "sessions/s7-c2/stages.jsonl").read_bytes().splitlines()]
         outcomes = []
         for stage in stages:
             g = stage.get("gate_result")

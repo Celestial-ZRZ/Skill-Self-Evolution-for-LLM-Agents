@@ -1,14 +1,18 @@
 """Draw the ten presentation figures from collect.py outputs using Pillow and a CJK font."""
 from functools import lru_cache
-import json
 import os
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from collect import COURSE, EXPANSIONS, GROUPS, REPORT, TOPK, TYPES
+if __package__:
+    from .collect import COURSE, EXPANSIONS, GROUPS, REPORT, TOPK, TYPES, load_metrics
+else:
+    from collect import COURSE, EXPANSIONS, GROUPS, REPORT, TOPK, TYPES, load_metrics
 
-D = json.loads((REPORT / "data/metrics.json").read_text(encoding="utf-8"))
+__all__ = ["main"]
+
+D = load_metrics()
 C = D["groups"][COURSE]
 K = D["groups"][TOPK]
 OUT = REPORT / "figures"
@@ -205,8 +209,10 @@ def topk():
             p.center(x, 802, "K=" + str((1, 3, 5)[i]), 31, INK, True)
             p.center(x, 855, f"{vals[i]['wins']} / 60 关" if not j else f"注入 {vals[i]['injected']:.2f} 条", 26, MUTED)
     p.line(956, 312, 956, 862)
-    p.finish("topk", "主比较 K=1 对 K=5 有 6 关成败不同，均由 K=5 获胜。K=3 对 K=5 仅差 3 关，尚不能确定最优 K。",
-             "来源   s7-topk-v1-main   /   双侧精确 McNemar 检验   K=1 对 5  p=0.03125，K=3 对 5  p=0.375   /   折线仅连接已测点")
+    room_p = D["topk_room_sensitivity"]["room_sign_flip_two_sided_p"]
+    task_p = D["paired"][TOPK]["C-K1/C-K5"]["p"]
+    p.finish("topk", "主比较 K=1 对 K=5 有 6 关成败不同（来自 5 个房间），均由 K=5 获胜。",
+             f"来源   s7-topk-v1-main   /   K=1 对 5：任务级 McNemar p={task_p:g}；房间级探索性符号翻转 p={room_p:g}")
 
 
 def pairs():
@@ -341,8 +347,12 @@ def cost():
              "来源   各轮 API 用量账本   /   仅比较 C1 与 C2，剔除补跑   /   课程 C2 学习与首评各有 1 次用量未知   /   条内数字已舍入")
 
 
-if __name__ == "__main__":
+def main():
     OUT.mkdir(exist_ok=True)
     for draw in (success, categories, steps, tokens, topk, pairs, evolution, review, failures, cost):
         draw()
         print(draw.__name__)
+
+
+if __name__ == "__main__":
+    main()

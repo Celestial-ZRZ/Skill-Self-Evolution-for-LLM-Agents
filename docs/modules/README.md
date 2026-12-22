@@ -40,6 +40,10 @@ service   static_skill.py, evidence.py, evolution_loop.py 静态运行、证据�
 | `scripts.analyze_s7_history` | [analyze_s7_history.md](analyze_s7_history.md) | offline tool | 复算门控历史轮次、实际 L2、技术补跑与分项用量 |
 | `scripts.analyze_s7_expansion` | [analyze_s7_expansion.md](analyze_s7_expansion.md) | offline tool | 核验扩样两轮原始证据并复算配对、失败阶段、延迟与成本 |
 | `scripts.prepare_s7_expansion` | [prepare_s7_expansion.md](prepare_s7_expansion.md) | offline tool | 固定补实验任务池与文件校验表 |
+| `reports.s8.tools.collect` | [collect.md](collect.md) | offline tool | 核验冻结首评并导出 S8 汇总 |
+| `reports.s8.tools.charts` | [charts.md](charts.md) | offline tool | 生成答辩用 PNG |
+| `reports.s8.tools.paper_figures` | [paper_figures.md](paper_figures.md) | offline tool | 生成论文版图与课程轮房间配对区间 |
+| `reports.s8.tools.build_slides` | [build_slides.md](build_slides.md) | offline tool | 生成 17 页答辩 PPT 与同步讲稿 |
 
 ## 与 S4 的边界
 

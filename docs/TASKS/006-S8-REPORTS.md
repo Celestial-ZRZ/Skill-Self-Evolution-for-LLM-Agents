@@ -1,6 +1,6 @@
 # TASK 006 — S8 结项报告与答辩
 
-> **In Progress** · 赵睿哲负责 · 分支 `codex/s8-reports` · 前置 [TASK 005](005-S7-EXPERIMENTS.md) 已验收，数据基线 `9cb528b`。
+> **In Progress** · 赵睿哲统筹 TASK 006，蒋豪制作报告与答辩材料 · 分支 `codex/s8-reports` · 前置 [TASK 005](005-S7-EXPERIMENTS.md) 已验收，数据基线 `9cb528b`。
 
 ## 1. 目标和边界
 

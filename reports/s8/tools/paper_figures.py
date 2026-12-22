@@ -18,10 +18,15 @@ from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
-from collect import ARCHIVES, COURSE, EXPANSIONS, GROUPS, REPORT, TOPK, TYPES, check, read
+if __package__:
+    from .collect import COURSE, EXPANSIONS, GROUPS, REPORT, TOPK, TYPES, load_course_metrics, load_metrics
+else:
+    from collect import COURSE, EXPANSIONS, GROUPS, REPORT, TOPK, TYPES, load_course_metrics, load_metrics
+
+__all__ = ["FIGURES", "OUT", "WIDTH", "configure", "main", "room_intervals"]
 
 OUT = REPORT / "figures/paper"
-METRICS = read(REPORT / "data/metrics.json")
+METRICS = load_metrics()
 C = METRICS["groups"][COURSE]
 ROUNDS = (COURSE, *EXPANSIONS)
 ROUND_NAMES = ("课程轮", "扩样 R1", "扩样 R2")
@@ -79,13 +84,14 @@ def bars(ax, pos, values, fmt, dy, colors=None):
 @lru_cache(maxsize=1)
 def room_intervals():
     """Extend the archived paired bootstrap to all six contrasts, using identical draws."""
-    course = read(ARCHIVES / "s7-course-analysis.json")
+    course = load_course_metrics()
     rooms = defaultdict(list)
     for row in course["tasks"]:
         rooms[row["room"]].append([int(row[g]["success"]) for g in GROUPS])
-    check(np.array_equal(np.sum([x for r in rooms.values() for x in r], axis=0),
-                         [C[g]["wins"] for g in GROUPS]), "四组获胜数")
-    check(len(rooms) == 46 and sum(map(len, rooms.values())) == 60, "课程评估房间")
+    if not np.array_equal(np.sum([x for r in rooms.values() for x in r], axis=0), [C[g]["wins"] for g in GROUPS]):
+        raise ValueError("归档不一致：四组获胜数")
+    if len(rooms) != 46 or sum(map(len, rooms.values())) != 60:
+        raise ValueError("归档不一致：课程评估房间")
     # Sampling entire rooms preserves task pairs and within-room dependence.
     totals = np.array([[len(r), *np.sum(r, axis=0)] for r in rooms.values()])
     rng = Random(20261219)
@@ -98,7 +104,8 @@ def room_intervals():
         series = np.sort(100 * (sums[:, j+1] - sums[:, i+1]) / sums[:, 0])
         low, high = series[[249, 9749]]
         contrasts.append((a, b, observed, float(low), float(high)))
-    check(list(contrasts[-1][-2:]) == course["bootstrap"]["success_delta_pp_pct95"], "C2 与 C1 区间")
+    if list(contrasts[-1][-2:]) != course["bootstrap"]["success_delta_pp_pct95"]:
+        raise ValueError("归档不一致：C2 与 C1 区间")
     return contrasts
 
 

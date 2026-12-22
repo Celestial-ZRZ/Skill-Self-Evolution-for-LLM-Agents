@@ -6,7 +6,14 @@ import matplotlib
 from PIL import Image
 
 matplotlib.use("Agg")
-import paper_figures as paper
+from matplotlib import pyplot as plt
+
+if __package__:
+    from . import paper_figures as paper
+    from .collect import COURSE, REPORT, load_metrics
+else:
+    import paper_figures as paper
+    from collect import COURSE, REPORT, load_metrics
 
 
 class PaperFigures(unittest.TestCase):
@@ -19,13 +26,14 @@ class PaperFigures(unittest.TestCase):
         reference = [(20, 5.660377, 32.786885), (18.333333, 5.172414, 31.034483),
                      (18.333333, 3.636364, 31.884058), (-1.666667, -12.903226, 8.955224),
                      (-1.666667, -14.285714, 10.937500), (0, -10.344828, 10.344828)]
-        with (paper.REPORT / "data/paired-room-intervals.csv").open(encoding="utf-8", newline="") as f:
+        groups = load_metrics()["groups"][COURSE]
+        with (REPORT / "data/paired-room-intervals.csv").open(encoding="utf-8", newline="") as f:
             output = list(csv.DictReader(f))
         self.assertEqual(len(output), len(reference))
         self.assertEqual(len(paper.room_intervals()), len(reference))
         for (a, b, obs, lo, hi), row, expected in zip(paper.room_intervals(), output, reference):
             self.assertEqual((row["group"], row["reference"]), (b, a))
-            self.assertEqual(round(100*(paper.C[b]["wins"] - paper.C[a]["wins"])/60, 6), expected[0])
+            self.assertEqual(round(100*(groups[b]["wins"] - groups[a]["wins"])/60, 6), expected[0])
             self.assertEqual(tuple(round(v, 6) for v in (obs, lo, hi)), expected)
             self.assertEqual(tuple(float(row[k]) for k in ("difference_pp", "lower_95_pp", "upper_95_pp")),
                              expected)
@@ -33,7 +41,7 @@ class PaperFigures(unittest.TestCase):
     def test_print_boundaries(self):
         for name, height, draw, _, _ in paper.FIGURES:
             with self.subTest(name=name):
-                fig = paper.plt.figure(figsize=(paper.WIDTH, height/25.4))
+                fig = plt.figure(figsize=(paper.WIDTH, height/25.4))
                 try:
                     draw(fig)
                     fig.canvas.draw()
@@ -41,7 +49,7 @@ class PaperFigures(unittest.TestCase):
                     self.assertGreaterEqual(min(bbox.x0, bbox.y0, paper.WIDTH - bbox.x1,
                                                 height/25.4 - bbox.y1), 0)
                 finally:
-                    paper.plt.close(fig)
+                    plt.close(fig)
 
     def test_png_and_vector_exports(self):
         names = {name for name, *_ in paper.FIGURES}

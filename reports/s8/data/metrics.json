@@ -1494,5 +1494,17 @@
       "requests": 248,
       "unknown": 0
     }
+  },
+  "topk_room_sensitivity": {
+    "rooms": 41,
+    "net_successes": 6,
+    "nonzero_room_deltas": {
+      "14": 1,
+      "16": 2,
+      "26": 1,
+      "310": 1,
+      "419": 1
+    },
+    "room_sign_flip_two_sided_p": 0.0625
   }
 }

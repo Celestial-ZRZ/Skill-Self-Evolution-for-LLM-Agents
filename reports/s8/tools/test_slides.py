@@ -130,6 +130,17 @@ class S8SlidesTest(unittest.TestCase):
         self.assertIn("take plate 3 from diningtable 1", self.notes[8])
         self.assertIn("−10.3 到 +10.3", self.notes[13])
 
+    def test_review_caveats_and_roles(self):
+        self.assertIn("各成功 37/60", self.texts[10])
+        self.assertIn("32 个共同成功关", self.texts[10])
+        self.assertIn("不代表墙钟耗时", self.texts[10])
+        self.assertNotIn("同分下更快更省", self.all_text)
+        for idx in (11, 12):
+            for term in ("任务级", "0.03125", "房间", "0.0625"):
+                self.assertIn(term, self.notes[idx])
+        self.assertIn("TASK 006 统筹：赵睿哲", self.texts[14])
+        self.assertIn("蒋豪（制作）", self.texts[14])
+
     def test_stage_labels_cover_main_slides(self):
         self.assertIn("阶段 1 / 4 · 问题提出", self.texts[1])
         for idx in (2, 3, 4, 5):

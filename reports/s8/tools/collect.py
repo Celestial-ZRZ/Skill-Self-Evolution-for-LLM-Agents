@@ -7,6 +7,9 @@ from math import comb
 from pathlib import Path
 from statistics import mean
 
+__all__ = ["COURSE", "EXPANSIONS", "GROUPS", "REPORT", "TOPK", "TYPES", "collect",
+           "load_course_metrics", "load_metrics", "main", "pair"]
+
 REPORT = Path(__file__).resolve().parents[1]
 ROOT = REPORT.parents[1]
 ARCHIVES = ROOT / "docs/reviews/data"
@@ -30,6 +33,14 @@ def read(path):
 
 def rows(path):
     return [json.loads(line) for line in path.read_bytes().splitlines() if line.strip()]
+
+
+def load_metrics():
+    return read(REPORT / "data/metrics.json")
+
+
+def load_course_metrics():
+    return read(ARCHIVES / "s7-course-analysis.json")
 
 
 def check(ok, what):
@@ -73,13 +84,33 @@ def evaluate(name, group, n):
 
 
 def pair(a, b):
-    check([r["game_id"] for r in a] == [r["game_id"] for r in b], "配对任务顺序")
+    check(len(a) > 0 and [r["game_id"] for r in a] == [r["game_id"] for r in b], "配对任务顺序或空输入")
+    check(all(r["won"] in (0, 1) for group in (a, b) for r in group), "配对获胜值必须为 0 或 1")
     counts = Counter((l["won"], r["won"]) for l, r in zip(a, b))
     x, y = counts[1, 0], counts[0, 1]
     d = x + y
     p = min(1.0, 2 * sum(comb(d, i) for i in range(min(x, y) + 1)) / 2**d)
     return dict(counts=[counts[1, 1], x, y, counts[0, 0]], p=p,
                 success_delta_pp=100 * (y - x) / len(a))
+
+
+def _topk_room_sensitivity(a, b):
+    room_deltas = Counter()
+    for left, right in zip(a, b, strict=True):
+        room = left["game_id"].split("/")[-2].rsplit("-", 1)[-1]
+        room_deltas[room] += right["won"] - left["won"]
+    informative = {room: delta for room, delta in sorted(room_deltas.items()) if delta}
+    observed = sum(informative.values())
+    distribution = Counter({0: 1})
+    for delta in informative.values():
+        updated = Counter()
+        for total, count in distribution.items():
+            updated[total + delta] += count
+            updated[total - delta] += count
+        distribution = updated
+    p = sum(count for value, count in distribution.items() if abs(value) >= abs(observed)) / sum(distribution.values())
+    return {"rooms": len(room_deltas), "net_successes": observed, "nonzero_room_deltas": informative,
+            "room_sign_flip_two_sided_p": p}
 
 
 def versions(group):
@@ -115,13 +146,14 @@ def gates(name):
 
 
 def collect():
-    course = read(ARCHIVES / "s7-course-analysis.json")
+    course = load_course_metrics()
     expansion = read(ARCHIVES / "s7-expansion-analysis.json")["rounds"]
     topk = read(ROOT / "logs" / TOPK / "topk_report.json")
     plans = {COURSE: (GROUPS, 60), **{e: (("C1", "C2"), 48) for e in EXPANSIONS},
              TOPK: (("A", "B", "C-K1", "C-K3", "C-K5"), 60)}
     table, overview, paired, cost, gate = [], {}, {}, {}, {}
     failures = Counter()
+    room_sensitivity = None
     for name, (groups, n) in plans.items():
         traces = {g: evaluate(name, g, n) for g in groups}
         paired[name] = {a + "/" + b: pair(traces[a], traces[b]) for a, b in combinations(groups, 2)}
@@ -150,6 +182,7 @@ def collect():
                 if name in EXPANSIONS:
                     failures.update(reference["comparison"]["all"][g]["failure_stages"])
         if name == TOPK:
+            room_sensitivity = _topk_room_sensitivity(traces["C-K1"], traces["C-K5"])
             continue
         gate[name] = gates(name)
         roles = course["phase_roles"] if name == COURSE else expansion[name]["ledger"]["roles"]
@@ -172,11 +205,11 @@ def collect():
     check(len({r["game_id"] for r in table if r["experiment"] in EXPANSIONS}) == 48, "扩样重复池")
     metrics = dict(groups=overview, paired=paired, costs=cost, gates=gate,
                    versions={g: versions(g) for g in ("C1", "C2")}, failures=dict(failures),
-                   common_wins=course["pairs"]["both_won"]["group"])
+                   common_wins=course["pairs"]["both_won"]["group"], topk_room_sensitivity=room_sensitivity)
     return metrics, table
 
 
-if __name__ == "__main__":
+def main():
     metrics, table = collect()
     out = REPORT / "data"
     out.mkdir(exist_ok=True)
@@ -187,3 +220,7 @@ if __name__ == "__main__":
         writer.writeheader()
         writer.writerows(table)
     print(f"{len(table)} first evaluations verified")
+
+
+if __name__ == "__main__":
+    main()
