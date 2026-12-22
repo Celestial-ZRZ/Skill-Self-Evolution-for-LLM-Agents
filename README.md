@@ -4,6 +4,10 @@
 
 ## 项目当前阶段
 
+[S8 结项材料](reports/s8/README.md)由赵睿哲牵头，[TASK 006](docs/TASKS/006-S8-REPORTS.md) 进行中。可直接查看[技术创新报告](reports/s8/技术创新报告.md)、[实验结果与原因分析](reports/s8/实验结果与原因分析.md)、[结项答辩 PPT 大纲](reports/s8/结项答辩PPT大纲.md)、[论文图集](reports/s8/figures/paper/figures.pdf)、[答辩图](reports/s8/figures/)与[逐关数据](reports/s8/data/first-evaluations.csv)。
+
+[S7 实验](docs/TASKS/005-S7-EXPERIMENTS.md)于 2026-12-20 合并，12 月 21 日登记验收通过，主线版本 `9cb528b`。合并后禁网回归 488 项通过。
+
 [S7 扩样实测](docs/reviews/S7-GATE-EXPANSION-RESULT-2026-12-20.md)已完成两轮 `deepseek-flash` 对照：C1/C2 首评为 32/48 对 29/48、28/48 对 29/48。两轮 C2 冻结评估用量较低，但计入学习后总用量较高。
 
 [S7 课程报告：质量门控的六类任务配对分析](docs/reviews/S7-COURSE-GATE-ANALYSIS-2026-12-19.md)已归档。仅 L0 与加门控的动态组正式首评均为 37/60。另有[历史门控综合分析](docs/reviews/S7-GATE-HISTORY-ANALYSIS-2026-12-19.md)，将实际完成 L2 评审的试跑逐轮纳入，分开报告成功率、步数、执行 Token 与学习成本。S7 仍待项目审查，详见[项目进度](docs/PROGRESS.md)。
@@ -14,9 +18,9 @@ S4 无 Skill Agent Loop 与执行日志已验收并合并 main，TASK 002 为 Do
 
 S5 的 Experience、Skill 快照、确定性检索、静态注入与证据归档已实现，TASK 003 为 **Done**，PR #1 合并提交 `0d8d50c`。功能和调用方式见 [S5 交接单](docs/HANDOFF-S5.md)，历史验证见 [审查记录](docs/reviews/S5-2026-11-09.md#7-后续修复记录)。
 
-S6 动态 Skill 自进化与混合质量门控已完成离线交付、审查和合并，TASK 004 为 **Done**（2026-11-30），主负责人李子坤。PR #3 合并提交 `2d167ea`，包含最终修复 `e023e7d`；历史开发分支已清理。功能、接口与验收见 [TASK 004](docs/TASKS/004-S6-SKILL-EVOLUTION.md)、[实施规格](docs/S6_IMPLEMENTATION_SPEC.md) 和 [合并收尾记录](docs/reviews/S6-MERGE-CLOSEOUT-2026-11-30.md)。
+S6 动态 Skill 自进化与混合质量门控已完成离线交付、审查和合并，TASK 004 为 **Done**（2026-11-30），主负责人李子珅。PR #3 合并提交 `2d167ea`，包含最终修复 `e023e7d`；历史开发分支已清理。功能、接口与验收见 [TASK 004](docs/TASKS/004-S6-SKILL-EVOLUTION.md)、[实施规格](docs/S6_IMPLEMENTATION_SPEC.md) 和 [合并收尾记录](docs/reviews/S6-MERGE-CLOSEOUT-2026-11-30.md)。
 
-最终审查版本禁网全量 **310 项通过，0 失败/跳过**，校准 dry-run 5/5，真实 API 0；合并提交与该测试版本的完整 Git tree 相同。此前真实 Reviewer 小规模校准另行记录，不能据此宣称真实多任务效果已验证。S7/S8 仍待任务安排与预算批准。
+最终审查版本禁网全量 **310 项通过，0 失败/跳过**，校准 dry-run 5/5，真实 API 0；合并提交与该测试版本的完整 Git tree 相同。此前真实 Reviewer 小规模校准另行记录，不能据此宣称真实多任务效果已验证。后续实验按各轮独立授权执行。
 
 ALFWorld Text-only 已在 Linux x86_64 容器中跑通。以下命令从仓库根目录构建镜像、准备一个官方训练关卡，并验证环境反馈。当前进度见 [`docs/PROGRESS.md`](docs/PROGRESS.md)。
 

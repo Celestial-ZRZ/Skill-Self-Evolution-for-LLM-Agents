@@ -10,9 +10,9 @@
 | S3 | ALFWorld Text-only 接入 | 可 reset、step、获得 observation 和成败反馈，冒烟测试通过 | 已验收 | 历史记录未指定 |
 | S4 | 无 Skill Agent Loop | `TaskSpec` / `StepRecord` / `TaskRun`、上下文注入扩展点、Mock 与小规模真实任务日志可用 | TASK 002 Done，已验收并合并 main | 赵睿哲 |
 | S5 | Experience 与静态 Skill | Experience 可追溯、Skill Schema/快照与确定性检索可用 | TASK 003 Done，PR #1 已合并 main（`0d8d50c`） | 蒋豪 |
-| S6 | 动态 Skill 自进化 | 当前/历史 Experience → Proposal → L0/可选 L1+L2 → 不可变 Skill 更新、发布与复用 | TASK 004 Done，PR #3 已合并 main（`2d167ea`）；310 项离线测试通过，2026-11-30 收尾 | 李子坤 |
-| S7 | 实验与分析 | 三组基础实验 + 至少一项控制变量对比，保存日志与统计结果 | [TASK 005](TASKS/005-S7-EXPERIMENTS.md) Draft，[课程四组结果](reviews/S7-COURSE-RESULT-2026-12-15.md)待审查 | 待指定 |
-| S8 | 报告和演示 | 综述、技术创新报告、演示、引用和依赖清单完整 | 仅保留规划，TASK 尚未创建 | 待指定 |
+| S6 | 动态 Skill 自进化 | 当前/历史 Experience → Proposal → L0/可选 L1+L2 → 不可变 Skill 更新、发布与复用 | TASK 004 Done，PR #3 已合并 main（`2d167ea`）；310 项离线测试通过，2026-11-30 收尾 | 李子珅 |
+| S7 | 实验与分析 | 三组基础实验、质量门控与 Top-k 对照、原始轨迹与统计 | [TASK 005](TASKS/005-S7-EXPERIMENTS.md) Done（`9cb528b`，审查人赵睿哲） | 蒋豪 |
+| S8 | 结项报告与答辩 | 综述、技术创新报告、演示、引用和依赖清单完整 | [TASK 006](TASKS/006-S8-REPORTS.md) In Progress，[本批材料](../reports/s8/README.md)待团队复核 | 赵睿哲 |
 
 ## 历史规划缺口（2026-11-23 检查）
 
@@ -23,7 +23,7 @@
 
 ## Top-k 对比（2026-12-20）
 
-无质量门控的[验证与正式实验](reviews/S7-TOPK-V1-RESULT-2026-12-20.md)待审查。与其他实验重合的关卡见[交叉记录](reviews/S7-TOPK-V1-OVERLAP.tsv)。
+无质量门控的[验证与正式实验](reviews/S7-TOPK-V1-RESULT-2026-12-20.md)已验收。与其他实验重合的关卡见[交叉记录](reviews/S7-TOPK-V1-OVERLAP.tsv)。
 
 ## 推荐推进原则
 
@@ -38,11 +38,11 @@
 
 ## 质量门控扩样（2026-12-20）
 
-两次独立学习后复用同一批 48 个评估任务。[实测报告](reviews/S7-GATE-EXPANSION-RESULT-2026-12-20.md)和[原始数据索引](reviews/data/README.md)供复算，TASK 005 待项目负责人审查。
+两次独立学习后复用同一批 48 个评估任务。[实测报告](reviews/S7-GATE-EXPANSION-RESULT-2026-12-20.md)和[原始数据索引](reviews/data/README.md)供复算，TASK 005 已于 2026-12-21 登记验收通过。
 
 ## 课程实验进度（2026-12-15）
 
-S7 已按[计划](reviews/S7-COURSE-PLAN-2026-12-14.md)完成 48 个学习关卡和 60 个项目保留关卡上的四组实验，结果和轨迹见[实验记录](reviews/S7-COURSE-RESULT-2026-12-15.md)。本轮运行结束，S7 尚待审查验收。
+S7 已按[计划](reviews/S7-COURSE-PLAN-2026-12-14.md)完成 48 个学习关卡和 60 个项目保留关卡上的四组实验，结果和轨迹见[实验记录](reviews/S7-COURSE-RESULT-2026-12-15.md)。课程轮为主结果，扩样与 Top-k 分开报告。
 
 ## S6 合并交接（2026-11-30）
 

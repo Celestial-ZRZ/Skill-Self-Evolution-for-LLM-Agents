@@ -1,6 +1,6 @@
 # TASK 005 — S7 实验与分析
 
-> **状态：Draft（待项目负责人确认范围、负责人与预算后转 Ready）**。本文件是 S7 的规划草案，**不构成实验执行授权**。
+> **状态为 Done，项目负责人确认验收通过，2026-12-21 登记。** 主负责人蒋豪，审查人赵睿哲，合并版本 `9cb528b`。第 2 至 6 节保留原设计，实际分组和统计口径以第 8、9 节及关联报告为准。本次验收不授权追加付费运行。
 
 > 2026-12-15 更新。负责人单独授权的 [s7-course-r1 四组运行](../reviews/S7-COURSE-RESULT-2026-12-15.md)已结束。下文的规划和缺口保留起草时口径，实际执行范围、样本及用量见第 8 节。阶段负责人和验收状态未变。
 
@@ -9,15 +9,15 @@
 ## 1. 基本信息（项目负责人维护）
 
 - 对应 ROADMAP 阶段：S7
-- 主负责人：待指定（建议由 S6 之后轮换，或由组长指定）
+- 主负责人：蒋豪
 - 推荐分支：`feat/s7-experiments`
 - 前置依赖：TASK 004（S6）已合并验收（`2d167ea`）；实验数据拆分与真实 API 预算已批准
 - 开始条件：任务池已就绪、运行器与统计脚本可用、真实 API 预算与模型参数获批准
-- 当前状态：Draft
+- 当前状态：Done（2026-12-21）
 
 ## 2. 背景与目标
 
-S6 已交付完整的"动态 Skill 自进化"工程闭环（Proposal → L0/L1/L2 质量门控 → 原子发布 → 后续 Active 检索），但它只证明了**机制可运行、可恢复、可审计**，并未证明"Skill 是否真的让 Agent 从经验中变强"。课程要求的三组基础实验与对比实验尚未执行。
+S6 已交付完整的"动态 Skill 自进化"工程闭环（Proposal → L0/L1/L2 质量门控 → 原子发布 → 后续 Active 检索），但它只证明了**机制可运行、可恢复、可审计**，并未证明"Skill 是否真的让 Agent 从经验中变强"。立项时课程要求的三组基础实验与对比实验尚未执行。
 
 本阶段要回答两个研究问题：
 
@@ -96,13 +96,15 @@ S6 已交付完整的"动态 Skill 自进化"工程闭环（Proposal → L0/L1/L
 
 ## 7. 验收标准
 
-- [ ] 四组实验在保留测试池上有真实运行结果，成功率表格/曲线可复现。
-- [ ] 至少一个可控变量（C1 vs C2 质量门控）有定量对比与原因分析。
-- [ ] 学习/验证/测试三池严格隔离，测试集未被用于演化或调参。
-- [ ] 完整日志与统计脚本归档，注明模型、参数、seed、code_revision、Token/费用。
-- [ ] 相关文档（PROGRESS、ROADMAP、TASK 索引、EXPERIMENT_PLAN）已更新。
-- [ ] 无密钥、数据集、缓存被误提交；`git diff --check` 通过。
-- [ ] 阶段 PR 经审查合并后才标记 Done。
+- [x] 四组实验在保留测试池上有真实运行结果，成功率表格/曲线可复现。
+- [x] 至少一个可控变量（C1 vs C2 质量门控）有定量对比与原因分析。
+- [x] 学习/验证/测试三池严格隔离，测试集未被用于演化或调参。
+- [x] 完整日志与统计脚本归档，注明模型、参数、seed、code_revision、Token/费用。
+- [x] 相关文档（PROGRESS、ROADMAP、TASK 索引、EXPERIMENT_PLAN）已更新。
+- [x] 无密钥、数据集、缓存被误提交；`git diff --check` 通过。
+- [x] 阶段 PR 经审查合并后才标记 Done。
+
+验收按各次冻结实验的学习、验证与首评用途核对。四组课程首评和扩样均不使用评估反馈更新 Skill。Top-k 另设 12 关验证，仅作运行与注入检查。并行实验之间有 4 个相同 trial，另有 6 个相同模板，见[重叠明细](../reviews/S7-TOPK-V1-OVERLAP.tsv)。不同实验不能拼成独立测试集。课程轮两笔 API 用量未知，已单列，按已知用量统计。
 
 ## 8. 开发记录（阶段负责人 / Coding Agent 更新）
 
@@ -158,16 +160,16 @@ S6 已交付完整的"动态 Skill 自进化"工程闭环（Proposal → L0/L1/L
 | T7.3 静态 Skill | 完成 | 同上，冻结 `seed-v1` 快照 | 同上 |
 | T7.4 动态 Skill（Naive/Gated） | 完成 | C1 两轮完成；C2 首轮因提示词缺陷无演化，修复后（v4→v5）第二轮完整跑通（36/36 学习 + 48 评估） | `fe71b3f` `ac35b58` |
 | T7.5 统计与分析 | 完成 | `scripts/analyze_s7.py` 生成成功率/类型分解/演化统计表（已修正 UPDATED 与 ADD/REVISE 混淆） | `aa80bed` `b9f08fd` |
-| T7.6 报告底稿与案例归档 | 部分完成 | 已出两轮结果记录；典型成功/失败案例尚未单独归档 | `f7fa1b7` |
+| T7.6 报告底稿与案例归档 | 完成 | [四组报告](../reviews/S7-COURSE-RESULT-2026-12-15.md)、[六类轨迹分析](../reviews/S7-COURSE-GATE-ANALYSIS-2026-12-19.md)、[反事实回放](../reviews/S7-COURSE-GATE-REPLAY-2026-12-19.md)和[扩样结果](../reviews/S7-GATE-EXPANSION-RESULT-2026-12-20.md) | `b69b696`、`a8a1347` |
 
-### 测试与验证
+### 早期两轮试跑的测试与验证
 
 | 命令或方法 | 实际结果 | 证据 / 限制 |
 |---|---|---|
 | `python -m unittest discover -s tests`（容器内） | 328 项通过，0 失败 | 含新增 `test_taskpool`、`test_alfworld_pool`、`test_experiment` |
 | `scripts/run_s7_experiment.py`（真实 DeepSeek，第二轮） | A 54.2% / B 58.3% / C1 64.6% / C2 52.1%，四组均 48 关 | 原始日志在 gitignore 的 `logs/s7-deepseek-r2`，结论见 [S7 结果记录](../reviews/S7-EXPERIMENT-RESULT-2026-12-08.md) |
 
-### 已知问题 / 阻塞
+### 早期两轮试跑的限制（历史记录）
 
 - 每组仅一轮，未做多次重复；48 关下单次统计噪声约 ±7pp，本轮 +10.4pp（C1 vs A）与 −12.5pp（C2 vs C1）均接近判别边界。
 - 未做显著性检验。
@@ -183,10 +185,14 @@ S6 已交付完整的"动态 Skill 自进化"工程闭环（Proposal → L0/L1/L
 - 当前结论限制、Mock 复现的排序/元数据/汇总问题与原始产物清单见 [独立诊断](../reviews/S7-INDEPENDENT-AUDIT-2026-12-10.md)。本机没有 S7 原始日志，未独立确认成功率或补跑合并结果。
 - 旧测试池已参与诊断和方案修改；最终保留集、技术失败规则、正式门控设置、重复次数及预算需在下次真实实验前明确。本次不调整这些设计、不修改 S6/S7 业务代码。
 
-### 验收登记（仍待负责人确认）
+### 验收登记（2026-12-21）
 
-- PR 链接：待创建
-- 审查者：待指定
-- 验收结论：未验收
-- 合并后的版本：待记录
-- 下一阶段交接：S8 报告与演示
+| 交付 | 进入 main 的提交 | 核对材料 |
+|---|---|---|
+| [PR #5](https://github.com/Celestial-ZRZ/Skill-Self-Evolution-for-LLM-Agents/pull/5) 课程四组 | `b69b696` | [逐关配对](../reviews/S7-COURSE-PAIRS-2026-12-15.md) |
+| [PR #6](https://github.com/Celestial-ZRZ/Skill-Self-Evolution-for-LLM-Agents/pull/6) Top-k | `8e1a8b8` | [结果及离线复现](../reviews/S7-TOPK-V1-RESULT-2026-12-20.md) |
+| [PR #7](https://github.com/Celestial-ZRZ/Skill-Self-Evolution-for-LLM-Agents/pull/7) 门控扩样 | `9cb528b` | [学习、首评、成本与案例](../reviews/S7-GATE-EXPANSION-RESULT-2026-12-20.md) |
+
+- 蒋豪负责，赵睿哲审查。项目负责人在合并后明确验收通过。人员及结论据负责人确认登记，未补写 GitHub Approve 事件。
+- 在实际主线 `9cb528b6668d4f145b664c468c04f180aac7c212` 禁网执行 `python -m unittest discover -s tests -q`，488 项通过，0 失败、0 跳过（128.568 秒）。`git diff --check b69b696..main` 通过。未重新请求模型。缺少两项补充实验的游戏文件，未重新执行其逐关 reset。
+- 交给 S8 的结论边界为静态与动态组在课程首评均高于无 Skill 组，动态组之间持平，扩样一降一升。验收确认实验及归档完成，不预设门控提高成功率。

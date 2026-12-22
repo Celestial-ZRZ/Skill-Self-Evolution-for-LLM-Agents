@@ -2,7 +2,7 @@
 
 ## 1. 合并与状态依据
 
-项目负责人在独立审查 Approve 后手动合并 [PR #3](https://github.com/Celestial-ZRZ/Skill-Self-Evolution-for-LLM-Agents/pull/3)，随后明确要求清理无用分支、同步文档。依据本次合并与收尾授权，TASK 004 / T6.8 归档为 **Done**，主负责人仍为李子坤。
+项目负责人在独立审查 Approve 后手动合并 [PR #3](https://github.com/Celestial-ZRZ/Skill-Self-Evolution-for-LLM-Agents/pull/3)，随后明确要求清理无用分支、同步文档。依据本次合并与收尾授权，TASK 004 / T6.8 归档为 **Done**，主负责人仍为李子珅。
 
 | 项目 | 核实结果 |
 |---|---|
