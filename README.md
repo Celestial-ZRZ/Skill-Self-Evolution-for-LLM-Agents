@@ -4,7 +4,7 @@
 
 ## 项目当前阶段
 
-[S8 结项材料](reports/s8/README.md)由赵睿哲牵头，[TASK 006](docs/TASKS/006-S8-REPORTS.md) 进行中。可直接查看[技术创新报告](reports/s8/技术创新报告.md)、[实验结果与原因分析](reports/s8/实验结果与原因分析.md)、[结项答辩 PPT 大纲](reports/s8/结项答辩PPT大纲.md)、[论文图集](reports/s8/figures/paper/figures.pdf)、[答辩图](reports/s8/figures/)与[逐关数据](reports/s8/data/first-evaluations.csv)。
+[S8 结项材料](reports/s8/README.md)由赵睿哲牵头，[TASK 006](docs/TASKS/006-S8-REPORTS.md) 进行中。可直接查看[系统演示视频](reports/s8/video/alfworld-skill-evolution.mp4)、[技术创新报告](reports/s8/技术创新报告.md)、[实验结果与原因分析](reports/s8/实验结果与原因分析.md)、[结项答辩 PPT 大纲](reports/s8/结项答辩PPT大纲.md)、[论文图集](reports/s8/figures/paper/figures.pdf)、[答辩图](reports/s8/figures/)与[逐关数据](reports/s8/data/first-evaluations.csv)。
 
 [S7 实验](docs/TASKS/005-S7-EXPERIMENTS.md)于 2026-12-20 合并，12 月 21 日登记验收通过，主线版本 `9cb528b`。合并后禁网回归 488 项通过。
 

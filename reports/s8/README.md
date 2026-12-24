@@ -10,6 +10,36 @@
 
 [结项答辩 PPT](slides/结项答辩PPT.pptx) 当前为**用户 2026-12-21 手动修订后的 17 页版本**（16:9）：正文 01–14（封面 → 问题提出 1 页 → 系统设计 4 页 → 实验验证 6 页 → 优势与改进总结 → 不足与局限）→ 备份 B4（实现边界、依赖版本与团队分工）→ 备份 B5（主要参考文献与开源引用）→ 结尾页。**B1 常见追问速查、B2 离线演示 A、B3 离线演示 B 已由用户从 PPT 中删除**；结尾页保留原 `SLIDE 15 / 15` 标签，B4/B5 保留原 `BACKUP B4/B5 / 05` 标签。封面与结尾页已补充“组号：【2】 / 赵睿哲、蒋豪、李子珅”，移除课程占位；第 14 页标题为“不足与局限”；B4 分工更新为 S4 赵睿哲、S5 蒋豪、S6 李子珅、S7 赵睿哲、蒋豪、李子珅、S8 蒋豪（报告与答辩材料制作，TASK 006 由赵睿哲统筹）；B4 顶部副标题、底部旧占位括号与来源行末尾“学号与最终分工待确认”已由用户手动删除；全仓统一将旧名改为“李子珅”。正式页只保留重点，每页页眉标注所属阶段；面向讲述的细节、口径与限制集中写入 [答辩讲稿](slides/答辩讲稿.md)（与幻灯片内备注同步，建议总时长约 10–12 分钟）。正式页内嵌图 01、03、05 的原答辩 PNG；图 08 门控干预、第 8 关改进案例、首评更省、优势总结与局限均为原生可编辑元素，流程图、表格与保留的备份页同样可编辑；图 02、04、06、07、08、09、10 留作备份或讲稿引用。**[PDF 导出](slides/结项答辩PPT.pdf) 已重新导出为 17 页，与当前 PPTX 文本一致。**
 
+## 系统演示
+
+[观看或下载系统演示视频](video/alfworld-skill-evolution.mp4)（MP4，5 分 45.5 秒，无声）。团队在 VS Code 中展示源码、执行命令并核对新生成的日志。模型动作、提案和评审意见来自 S7 归档，环境反馈、门控决策和技能快照均在本机重新计算。
+
+| 大致位置 | 演示内容 |
+|---|---|
+| 00:00 | 仓库结构、Docker 环境、Agent Loop 与技能检索 |
+| 02:00 | [演示入口](tools/live_demo.py)、纸巾关失败、质量门控与快照更新 |
+| 04:00 | 对比两版技能，将报纸关的步数上限从 8 调至 9，再读回三次运行日志 |
+| 05:00 | 查看[分析程序](../../scripts/analyze_s7_course.py)，从 S7 正式记录复算四组成功率 |
+
+<details>
+<summary>在 PowerShell 中复现视频里的三次运行</summary>
+
+从仓库根目录执行。先按[环境说明](../../docs/ENVIRONMENT.md)准备镜像，并确保本机已有[课程学习池](../../data/s7/pool-train-course-48.json)第 15 和第 21 关的训练文件。每次录制使用新编号。下列命令禁网运行，无需模型密钥。
+
+```powershell
+$py = @('compose','-f','docker-compose.yml','-f','docker-compose.offline.yml',
+        'run','--rm','--no-deps','--pull','never','-T','app','python','-B','-u')
+$take = Get-Date -Format 'yyyyMMdd-HHmmss'
+$record = @('--take',$take,'--revision',(git rev-parse HEAD))
+docker @py reports/s8/tools/live_demo.py @record learn
+docker @py reports/s8/tools/live_demo.py @record play --max-steps 8
+docker @py reports/s8/tools/live_demo.py @record play --max-steps 9
+```
+
+输出位于 `artifacts/s8-live/<编号>/demo/`。演示直接将第 15 关发布的快照用于第 21 关。两次报纸关都使用同一版技能，步数对照只用于展示环境判定。这三次运行不计入正式成绩。
+
+</details>
+
 ## 图表索引
 
 [论文版图集（5 页 A4 PDF）](figures/paper/figures.pdf)每页两图，附中文图注。单图按 172 mm 宽设计。[论文版目录](figures/paper/)内的矢量 PDF 可直接用于 LaTeX，600 dpi PNG 适合插入 Word 或 Markdown。两份报告使用论文图，按各自正文出现的顺序编号，下表编号与独立图集和文件名一致。
