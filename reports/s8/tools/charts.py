@@ -347,11 +347,153 @@ def cost():
              "来源   各轮 API 用量账本   /   仅比较 C1 与 C2，剔除补跑   /   课程 C2 学习与首评各有 1 次用量未知   /   条内数字已舍入")
 
 
+# ---------------------------------------------------------------------------
+# 幻灯版插图：与答辩模板配套，无页眉 / 页脚 / 来源注记，直接嵌入 16:9 页面
+# ---------------------------------------------------------------------------
+
+SLIDE_OUT = OUT / "slide"
+SW, SH = 1680, 730
+
+
+class SlideChart:
+    def __init__(self):
+        self.img = Image.new("RGB", (SW * S, SH * S), PAPER)
+        self.d = ImageDraw.Draw(self.img)
+
+    def t(self, x, y, s, size=30, color=INK, bold=False, align="l", limit=None):
+        f = font(size, bold)
+        xy = (int(x * S), int(y * S))
+        s = str(s)
+        kw = dict(font=f, anchor=align + "m")
+        l, top, r, bot = self.d.textbbox(xy, s, **kw)
+        if min(l, top) < 0 or r > self.img.width or bot > self.img.height or (limit and r - l > limit * S):
+            raise ValueError((s, (r - l) / S, limit))
+        self.d.text(xy, s, fill=color, **kw)
+
+    def box(self, x1, y1, x2, y2, color, radius=0):
+        self.d.rounded_rectangle(tuple(round(x * S) for x in (x1, y1, x2, y2)), radius * S, fill=color)
+
+    def line(self, x1, y1, x2, y2, color=RULE, w=2):
+        self.d.line(tuple(round(x * S) for x in (x1, y1, x2, y2)), fill=color, width=w * S)
+
+    def dot(self, x, y, color, radius=9):
+        self.d.ellipse(tuple(round(a * S) for a in (x - radius, y - radius, x + radius, y + radius)),
+                       fill=color, outline=PAPER, width=2 * S)
+
+    def center(self, x, y, s, size=30, color=INK, bold=False):
+        self.t(x, y, s, size, color, bold, "m")
+
+    def group(self, x, y, g, size=31):
+        self.t(x, y, g, size, COL[g], True)
+        self.t(x + 76, y, NAME[g], size - 4, TEXT)
+
+    def key(self, x, y, color, label, size=25):
+        self.box(x, y - 10, x + 20, y + 10, color, 3)
+        self.t(x + 34, y, label, size, TEXT)
+
+    def save(self, stem):
+        SLIDE_OUT.mkdir(parents=True, exist_ok=True)
+        self.img.resize((SW, SH), Image.Resampling.LANCZOS).save(SLIDE_OUT / f"{stem}.png")
+
+
+def slide_success():
+    p = SlideChart()
+    x, w = 360, 1080
+    for i in range(5):
+        xx = x + i * w / 4
+        p.center(xx, 60, f"{i * 25}%", 26, MUTED)
+        p.line(xx, 92, xx, 655)
+    for j, g in enumerate(GROUPS):
+        y = 180 + j * 125
+        p.group(60, y, g)
+        a = C[g]
+        r = a["wins"] / a["n"]
+        p.box(x, y - 36, x + w * r, y + 36, COL[g], 8)
+        p.t(x + w * r + 26, y, f"{r:.1%}", 40, COL[g], True)
+        p.t(1640, y, f"{a['wins']} / {a['n']}", 38, INK, True, "r")
+    p.save("success")
+
+
+def slide_steps():
+    p = SlideChart()
+    p.t(60, 60, "平均决策次数 / 步", 28, INK, True)
+    for i, g in enumerate(GROUPS):
+        y = 175 + i * 120
+        v = C[g]["steps"]
+        p.t(60, y, g, 32, COL[g], True)
+        p.t(118, y, NAME[g], 26, TEXT)
+        p.box(360, y - 24, 360 + 26 * v, y + 24, COL[g], 6)
+        p.t(360 + 26 * v + 22, y, f"{v:.2f}", 32, COL[g], True)
+    for v in (0, 5, 10, 15):
+        p.center(360 + 26 * v, 668, v, 24, MUTED)
+
+    p.t(880, 60, "累计成功数 / 关", 28, INK, True)
+    p.key(1210, 64, ORANGE, "C1 仅 L0", 24)
+    p.key(1420, 64, TEAL, "C2 加门控", 24)
+    X = lambda n: 940 + 33 * n
+    Y = lambda n: 610 - 10.2 * n
+    for v in range(0, 41, 10):
+        p.line(X(0), Y(v), X(20), Y(v))
+        p.t(922, Y(v), v, 24, MUTED, align="r")
+    for n in (0, 5, 10, 15, 20):
+        p.center(X(n), 650, f"{n} 步", 24, MUTED)
+    for g in ("C1", "C2"):
+        a = C[g]["by_step"]
+        for i in range(1, 21):
+            p.line(X(i - 1), Y(a[i - 1]), X(i), Y(a[i]), COL[g], 6)
+        for i in (10, 20):
+            p.dot(X(i), Y(a[i]), COL[g], 12)
+            p.center(X(i), Y(a[i]) + (-36 if g == "C2" else 38), a[i], 28, COL[g], True)
+    p.save("steps")
+
+
+def slide_topk():
+    p = SlideChart()
+    ks = (1, 3, 5)
+    base_y, top = 606, 112
+
+    p.t(60, 60, "成功率", 28, INK, True)
+    for v in (0, .2, .4, .6, .8):
+        yy = base_y - (base_y - top) * v / 0.8
+        p.line(110, yy, 720, yy)
+        p.t(92, yy, f"{v:.0%}", 22, MUTED, align="r")
+    for i, k in enumerate(ks):
+        x = 180 + i * 185
+        a = K[f"C-K{k}"]
+        r = a["wins"] / 60
+        h = (base_y - top) * r / 0.8
+        p.box(x, base_y - h, x + 112, base_y, COL["B"], 6)
+        p.center(x + 56, base_y - h - 34, f"{r:.1%}", 31, COL["B"], True)
+        p.center(x + 56, 642, f"K={k}", 27, INK, True)
+        p.center(x + 56, 686, f"{a['wins']} / 60 关", 23, MUTED)
+
+    p.t(880, 60, "每关累计 Token", 28, INK, True)
+    vals = [(K[f"C-K{k}"]["inputs"] + K[f"C-K{k}"]["outputs"]) / 60 for k in ks]
+    for v in (0, 10000, 20000, 30000):
+        yy = base_y - (base_y - top) * v / 35000
+        p.line(930, yy, 1580, yy)
+        p.t(912, yy, f"{v:,}", 22, MUTED, align="r")
+    for i, k in enumerate(ks):
+        x = 1010 + i * 185
+        v = vals[i]
+        h = (base_y - top) * v / 35000
+        p.box(x, base_y - h, x + 112, base_y, COL["C2"], 6)
+        p.center(x + 56, base_y - h - 34, f"{v:,.0f}", 30, COL["C2"], True)
+        p.center(x + 56, 642, f"K={k}", 27, INK, True)
+        p.center(x + 56, 686, f"注入 {K[f'C-K{k}']['injected']:.2f} 条", 23, MUTED)
+
+    p.line(800, 84, 800, 700)
+    p.save("topk")
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     for draw in (success, categories, steps, tokens, topk, pairs, evolution, review, failures, cost):
         draw()
         print(draw.__name__)
+    for draw in (slide_success, slide_steps, slide_topk):
+        draw()
+        print(draw.__name__ + " (slide)")
 
 
 if __name__ == "__main__":

@@ -17,7 +17,8 @@ S8 = ROOT / "reports" / "s8"
 SLIDES_DIR = Path(os.environ.get("S8_SLIDES_DIR", str(S8 / "slides")))
 PPTX = SLIDES_DIR / "结项答辩PPT.pptx"
 NOTES = SLIDES_DIR / "答辩讲稿.md"
-FIG = S8 / "figures"
+FIG = S8 / "figures" / "slide"
+TEMPLATE = S8 / "assets" / "nju-template.pptx"
 
 
 def slide_text(slide):
@@ -30,6 +31,18 @@ def slide_text(slide):
                 for cell in row.cells:
                     parts.append(cell.text)
     return "\n".join(parts)
+
+
+def header_placeholders(slide):
+    """普通内容版式的两个页眉占位符：页码与小节名。"""
+    out = {}
+    for ph in slide.placeholders:
+        idx = ph.placeholder_format.idx
+        if idx == 12:
+            out["num"] = ph.text_frame.text.strip()
+        elif idx == 13:
+            out["section"] = ph.text_frame.text.strip()
+    return out
 
 
 def notes_text(slide):
@@ -54,15 +67,37 @@ class S8SlidesTest(unittest.TestCase):
         self.assertEqual(self.prs.slide_width, Emu(12192000))
         self.assertEqual(self.prs.slide_height, Emu(6858000))
 
+    def test_uses_nju_template_layouts(self):
+        self.assertTrue(TEMPLATE.exists())
+        self.assertEqual(self.slides[0].slide_layout.name, "封面")
+        self.assertEqual(self.slides[-1].slide_layout.name, "结束页")
+        for slide in self.slides[1:-1]:
+            self.assertEqual(slide.slide_layout.name, "普通内容")
+
+    def test_section_header_numbering(self):
+        expected = [
+            ("1", "研究问题"), ("2", "系统架构"), ("3", "技能演化"),
+            ("4", "质量门控"), ("5", "门控案例"), ("6", "核心代码"),
+            ("7", "核心代码"), ("8", "实验设计"), ("9", "实验结果"),
+            ("10", "结果分析"), ("11", "案例分析"), ("12", "执行效率"),
+            ("13", "Token 成本"), ("14", "检索实验"), ("15", "总结"),
+            ("16", "局限"), ("17", "附录"), ("18", "附录"),
+        ]
+        for page, (num, section) in enumerate(expected, start=2):
+            with self.subTest(page=page):
+                hp = header_placeholders(self.slides[page - 1])
+                self.assertEqual(hp.get("num"), num)
+                self.assertEqual(hp.get("section"), section)
+
     def test_every_slide_has_speaker_notes(self):
         for idx, note in enumerate(self.notes, 1):
             self.assertGreaterEqual(len(note.strip()), 20, f"slide {idx} notes too short")
 
-    def test_embedded_full_bleed_figures_match_sources(self):
+    def test_slide_figures_match_sources(self):
         expected = {
-            10: "01-success.png",
-            13: "03-steps.png",
-            15: "05-topk.png",
+            10: "success.png",
+            13: "steps.png",
+            15: "topk.png",
         }
         for page, filename in expected.items():
             slide = self.slides[page - 1]
@@ -70,10 +105,10 @@ class S8SlidesTest(unittest.TestCase):
             self.assertEqual(len(pics), 1, f"slide {page} should embed exactly one figure")
             pic = pics[0]
             self.assertEqual(pic.image.blob, (FIG / filename).read_bytes())
-            self.assertEqual(pic.left, 0)
-            self.assertEqual(pic.top, 0)
-            self.assertEqual(pic.width, self.prs.slide_width)
-            self.assertEqual(pic.height, self.prs.slide_height)
+            self.assertTrue(0 < pic.left < self.prs.slide_width)
+            self.assertTrue(0 < pic.top < self.prs.slide_height)
+            self.assertLessEqual(pic.left + pic.width, self.prs.slide_width)
+            self.assertLessEqual(pic.top + pic.height, self.prs.slide_height)
 
     def test_required_copy_and_team_info(self):
         # 封面（用户已补组号与成员）
@@ -151,14 +186,13 @@ class S8SlidesTest(unittest.TestCase):
         self.assertIn("TASK 006 统筹：赵睿哲", self.texts[17])
         self.assertIn("蒋豪（制作）", self.texts[17])
 
-    def test_stage_labels_cover_main_slides(self):
-        self.assertIn("阶段 1 / 4 · 问题提出", self.texts[1])
-        for idx in (2, 3, 4, 5, 6, 7):
-            self.assertIn("阶段 2 / 4 · 系统设计", self.texts[idx])
-        for idx in (8, 9, 10, 11, 12, 13, 14):
-            self.assertIn("阶段 3 / 4 · 实验验证", self.texts[idx])
-        for idx in (15, 16):
-            self.assertIn("阶段 4 / 4 · 结论与边界", self.texts[idx])
+    def test_no_source_codes_or_stage_chips(self):
+        # 去来源化：页面正文不再出现归档代号与阶段角标小字
+        for code in ("s7-course-r1", "s7-gate-expansion", "s7-topk-v1", "valid_seen 项目保留集 来源"):
+            self.assertNotIn(code, self.all_text)
+        for chip in ("阶段 1 / 4", "阶段 2 / 4", "阶段 3 / 4", "阶段 4 / 4"):
+            self.assertNotIn(chip, self.all_text)
+        self.assertNotIn("SLIDE 01 /", self.all_text)
 
     def test_no_personal_absolute_paths(self):
         pattern = re.compile(r"(?:[A-Za-z]:\\|/Users/|/home/|C:/Users)")
