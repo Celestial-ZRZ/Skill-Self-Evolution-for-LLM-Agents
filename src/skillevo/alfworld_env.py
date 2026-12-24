@@ -18,6 +18,9 @@ _SPLIT_MAP: dict[str, tuple[str, str]] = {
 }
 
 
+# 开源来源：ALFWorld（https://github.com/alfworld/alfworld）基于
+# TextWorld（https://github.com/microsoft/TextWorld）提供文本环境与状态反馈。
+# 本项目在此适配关卡选择、合法动作和任务结果，供自研 Agent Loop 调用。
 class AlfworldEnvironment:
     def __init__(self, config_path: Path, *, trial: Path | str | None = None,
                  dataset_split: DatasetSplit = "train"):

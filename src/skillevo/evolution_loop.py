@@ -1335,6 +1335,9 @@ def _check_observation(
     )
 
 
+# 本项目创新点 02｜基于历史轨迹与技能版本的确定性事实核验
+# 将提案中的事实追溯到被引用的运行、步骤和当时冻结的 Skill 版本。
+# 区分证据矛盾与无法核验，避免用今天的版本否定历史记录。
 def run_l1(
     proposal: SkillUpdateProposal,
     *,
@@ -1637,6 +1640,9 @@ def run_l2(
     )
 
 
+# 本项目创新点 01｜基于证据的三级混合质量门控
+# L0 核对提案结构与引用，L1 核对运行事实，L2 提供五维评审。
+# 代码先处理不可修复的矛盾和待修订的完成证据，再按配置统计通过维度。
 def decide_gate(
     gate_mode: Literal["naive", "quality_gated"],
     l0: L0Result,
@@ -1814,6 +1820,8 @@ _D2_REWRITE_RULES = (
 )
 
 
+# 本项目创新点 03｜初稿被要求修订时，依据门控反馈生成一次定向修订。
+# 修订稿保留原提案标识作为来源并重新过门控，质量修订与版本冲突恢复分别计数。
 def generate_revision(
     client: LLMClient,
     original: SkillUpdateProposal,
@@ -2099,6 +2107,9 @@ def _updated_snapshot(
     )
 
 
+# 本项目创新点 04｜不可变 Skill 快照与原子发布、异常恢复
+# PREPARE 留存更新意图，COMMIT 在单写者锁内核对基准并切换活动指针。
+# RECOVER 对照待处理记录与活动指针，避免中断后把同一次更新重复发布。
 class SkillUpdater:
     """确定性 Skill 更新与原子快照提交；所有写入遵循单写者锁。"""
 
@@ -3114,6 +3125,8 @@ class LearningSession:
                     experience=experience, history_ids=history_ids,
                     budget=tracker.state, now=now,
                 )
+            # 本项目创新点 05｜单独保留当前经验，再附上相关历史及其原始运行。
+            # 课程配置最多取 5 条历史，和执行动作时检索的 Top-3 Skill 分开计数。
             proposal_context = ProposalContext(
                 session_id=self.store.session_id, current_run=run,
                 current_experience=experience, history=hits, snapshot=frozen_snapshot,

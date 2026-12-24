@@ -274,6 +274,9 @@ def _hit_key(hit: HistoryHit) -> tuple[float, int, str]:
     return (-hit.score, hit.entry.task_sequence, hit.entry.experience_id)
 
 
+# 本项目创新点 05｜当前经验与历史相关经验联合检索
+# 历史候选限于同一会话中截止序号以内的训练记录，排除当前实例。
+# 用注入过的 Skill、任务类型和任务词项计算相关度，按实例去重后取前 K 条。
 def select_history(
     *,
     session_id: str,

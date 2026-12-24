@@ -333,6 +333,8 @@ class SessionStore:
         self._verify_active(active)
         return load_snapshot(self._snapshot_path(active.snapshot_dir))
 
+    # 本项目创新点 02｜沿运行记录中的快照 ID 回查种子库或会话快照。
+    # 这样即使某条 Skill 已被修订或退役，也能按当时的版本核验证据。
     def load_run_snapshot(self, snapshot_id: str) -> SkillSnapshot:
         """恢复已完成运行所冻结的视图，不把最新 Active 当成原运行快照。"""
         metadata = self.metadata()
@@ -559,6 +561,8 @@ class SessionStore:
             raise SessionStoreError("快照侧车与 manifest 的 snapshot_id 不一致")
         return snapshot
 
+    # 本项目创新点 04｜以 active.json 的原子替换作为新快照的可见时刻。
+    # 检查点随后单独写入。两次写入之间若中断，恢复时可按更新标识判定进度。
     def commit_active(self, active: ActivePointer, checkpoint: SessionCheckpoint) -> None:
         """逻辑提交点：先原子写 active，再写 checkpoint；失败可由 RECOVER 判定。"""
         if not isinstance(active, ActivePointer) or not isinstance(checkpoint, SessionCheckpoint):
