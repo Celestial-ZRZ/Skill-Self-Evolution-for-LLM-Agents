@@ -24,10 +24,10 @@ TEMPLATE = S8 / "assets" / "nju-template.pptx"
 CONTENT_SECTIONS = [
     "研究问题", "系统设计", "系统设计", "系统设计", "系统设计",
     "核心代码", "核心代码", "实验验证", "实验结果", "结果分析",
-    "案例分析", "执行效率", "Token 成本", "检索实验", "总结",
+    "案例分析", "执行效率", "Token 成本", "检索实验",
     "局限", "附录", "附录",
 ]
-CONTENT_INDEXES = [3, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23]
+CONTENT_INDEXES = [3, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22]
 DIVIDER_INDEXES = [2, 4, 11, 19]
 
 
@@ -73,7 +73,7 @@ class S8SlidesTest(unittest.TestCase):
         cls.all_text = "\n".join(cls.texts + cls.notes)
 
     def test_slide_count_and_widescreen(self):
-        self.assertEqual(len(self.slides), 25)
+        self.assertEqual(len(self.slides), 24)
         self.assertAlmostEqual(self.prs.slide_width / self.prs.slide_height, 16 / 9, places=2)
         self.assertEqual(self.prs.slide_width, Emu(12192000))
         self.assertEqual(self.prs.slide_height, Emu(6858000))
@@ -143,11 +143,10 @@ class S8SlidesTest(unittest.TestCase):
 
         self.assertEqual(sum(1 for i in range(len(self.slides)) if pics(i)), 3)
         self.assertEqual(len(tables(12)), 1)             # 13 实验设计：表格页
-        self.assertEqual(len(pics(13)), 1)               # 14 总体结果：左图 + 右解读栏
+        self.assertEqual(len(pics(13)), 1)               # 14 总体结果：左图 + 右侧数字
         self.assertIn("63.3%", self.texts[13])
-        self.assertNotIn("Table", "".join(str(s.shape_type) for s in self.slides[13].shapes))
         self.assertEqual(len(tables(13)), 0)
-        self.assertIn("Top-k", self.texts[18])           # 19 图 + 底部结论条
+        self.assertIn("Top-k", self.texts[18])           # 19 图 + 底部结论行
         self.assertIn("0.03125", self.texts[18])
         self.assertGreaterEqual(len(self.slides[13].shapes), 8)
         for idx in (9, 10):                               # 两页核心代码：代码字体
@@ -198,47 +197,47 @@ class S8SlidesTest(unittest.TestCase):
         # 案例 / 效率 / 首评 / Top-k
         for token in ("第 8 关", "9 步", "20 步", "冷却", "第 9 步"):
             self.assertIn(token, self.texts[15])
-        self.assertIn("1.92 步", self.texts[16])
+        self.assertIn("1.92", self.notes[16])
         for token in ("20.5 万", "0.88", "185.4", "165.0"):
             self.assertIn(token, self.texts[17])
-        # 优势总结、局限与结尾
-        for token in ("净增 12 关", "3 份退修", "K=3 · 41/60"):
-            self.assertIn(token, self.texts[20])
+        # 局限、备份页与结尾（「优势与改进」页已删除）
         for token in ("不足与局限", "0、−3、+1 关", "139.3 万", "−10.3 至 +10.3", "打平不等于等效"):
-            self.assertIn(token, self.texts[21])
-        self.assertNotIn("不足与局限（简要）", self.texts[21])
-        # 页序：正文 01–22 → B4 → B5 → 结尾页
-        self.assertIn("实现边界、依赖版本与团队分工", self.texts[22])
-        self.assertIn("主要参考文献与开源引用", self.texts[23])
-        self.assertIn("谢谢聆听", self.texts[24])
-        self.assertIn("2 / 赵睿哲、蒋豪、李子珅", self.texts[24])
-        self.assertIn("9cb528b", self.texts[24])
+            self.assertIn(token, self.texts[20])
+        self.assertNotIn("不足与局限（简要）", self.texts[20])
+        self.assertNotIn("优势与改进", "\n".join(self.texts))
+        self.assertNotIn("净增 12 关", "\n".join(self.texts))
+        # 页序：正文 01–21 → B4 → B5 → 结尾页
+        self.assertIn("实现边界、依赖版本与团队分工", self.texts[21])
+        self.assertIn("主要参考文献与开源引用", self.texts[22])
+        self.assertIn("谢谢聆听", self.texts[23])
+        self.assertIn("2 / 赵睿哲、蒋豪、李子珅", self.texts[23])
+        self.assertIn("9cb528b", self.texts[23])
         # 保留的备份页与讲稿
-        self.assertIn("TASK 006 · In Progress", self.texts[22])
-        self.assertIn("赵睿哲、蒋豪、李子珅", self.texts[22])
-        self.assertIn("仓库现有阶段分工记录", self.texts[22])
-        self.assertNotIn("仓库现有阶段分工记录（组号：【待确认】", self.texts[22])
-        self.assertNotIn("上游能力与团队实现分离", self.texts[22])
-        self.assertNotIn("最终名单待团队确认", self.texts[22])
-        self.assertNotIn("学号与最终分工待确认", self.texts[22])
+        self.assertIn("TASK 006 · In Progress", self.texts[21])
+        self.assertIn("赵睿哲、蒋豪、李子珅", self.texts[21])
+        self.assertIn("仓库现有阶段分工记录", self.texts[21])
+        self.assertNotIn("仓库现有阶段分工记录（组号：【待确认】", self.texts[21])
+        self.assertNotIn("上游能力与团队实现分离", self.texts[21])
+        self.assertNotIn("最终名单待团队确认", self.texts[21])
+        self.assertNotIn("学号与最终分工待确认", self.texts[21])
         self.assertNotIn("常见追问速查", self.all_text)
         self.assertNotIn("离线演示 A", self.all_text)
         self.assertNotIn("离线演示 B", self.all_text)
         self.assertIn("missing_evidence", self.notes[8])
         self.assertIn("第 86、88 行", self.notes[8])
         self.assertIn("take plate 3 from diningtable 1", self.notes[15])
-        self.assertIn("−10.3 到 +10.3", self.notes[21])
+        self.assertIn("−10.3 到 +10.3", self.notes[20])
+        self.assertIn("净增 12 关", self.notes[20])
 
     def test_review_caveats_and_roles(self):
-        self.assertIn("各成功 37/60", self.texts[17])
-        self.assertIn("32 个共同成功关", self.texts[17])
-        self.assertIn("不代表墙钟耗时", self.texts[17])
+        self.assertIn("37/60", self.texts[17])
+        self.assertIn("32 关", self.texts[17])
+        self.assertIn("墙钟耗时", self.notes[17])
         self.assertNotIn("同分下更快更省", self.all_text)
-        for idx in (18, 20):
-            for term in ("任务级", "0.03125", "房间", "0.0625"):
-                self.assertIn(term, self.notes[idx])
-        self.assertIn("TASK 006 统筹：赵睿哲", self.texts[22])
-        self.assertIn("蒋豪（制作）", self.texts[22])
+        for term in ("任务级", "0.03125", "房间", "0.0625"):
+            self.assertIn(term, self.notes[18])
+        self.assertIn("TASK 006 统筹：赵睿哲", self.texts[21])
+        self.assertIn("蒋豪（制作）", self.texts[21])
 
     def test_no_source_codes_or_stage_chips(self):
         # 去来源化：页面正文不再出现归档代号与阶段角标小字
@@ -256,22 +255,24 @@ class S8SlidesTest(unittest.TestCase):
         self.assertTrue(NOTES.exists())
         text = NOTES.read_text(encoding="utf-8")
         headings = re.findall(r"^## ", text, flags=re.M)
-        # 当前 25 页逐页章节 + 1 个结构时序说明
-        self.assertEqual(len(headings), 26)
+        # 当前 24 页逐页章节 + 1 个结构时序说明
+        self.assertEqual(len(headings), 25)
         self.assertIn("## 汇报结构与时序建议", text)
         self.assertIn("## 15 质量门控的作用边界与改进空间", text)
         self.assertNotIn("附加轮实验", text)
-        self.assertIn("## 25 结尾：谢谢聆听", text)
+        self.assertNotIn("## 21 优势与改进", text)
+        self.assertIn("## 24 结尾：谢谢聆听", text)
         self.assertIn("## B4 实现边界、依赖版本与团队分工", text)
         self.assertIn("## B5 主要参考文献与开源引用", text)
         self.assertNotIn("B1 常见追问速查", text)
         self.assertNotIn("B2 离线演示 A", text)
         self.assertNotIn("B3 离线演示 B", text)
         self.assertIn("12–14 分钟", text)
+        self.assertIn("净增 12 关", text)
         # 页面顺序：正文 → B4 → B5 → 结尾
-        self.assertLess(text.index("## 22 不足与局限"), text.index("## B4 "))
+        self.assertLess(text.index("## 21 不足与局限"), text.index("## B4 "))
         self.assertLess(text.index("## B4 "), text.index("## B5 "))
-        self.assertLess(text.index("## B5 "), text.index("## 25 结尾"))
+        self.assertLess(text.index("## B5 "), text.index("## 24 结尾"))
 
     def test_metadata(self):
         cp = self.prs.core_properties
