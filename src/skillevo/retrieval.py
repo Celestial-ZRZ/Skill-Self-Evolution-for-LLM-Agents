@@ -3,6 +3,9 @@
 公开面见 ``docs/modules/retrieval.md``。无网络、无随机数、无 Embedding 依赖。
 """
 
+# 创新点 6（见 reports/s8/技术创新报告.md 第 4.6 节）：确定性关键词检索与上下文渲染。
+# 权重打分、稳定 tie-break、K 上限且命中不足不补齐；渲染前核对快照完整内容与重复命中。
+
 from __future__ import annotations
 
 import re

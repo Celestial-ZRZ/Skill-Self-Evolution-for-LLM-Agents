@@ -1,0 +1,459 @@
+% !TEX program = xelatex
+% 基于证据质量门控的 LLM 智能体 Skill 自进化技术创新报告（LaTeX 精简版）
+% 编译：使用 XeLaTeX 编译本文件两次以生成交叉引用
+\documentclass[UTF8,a4paper,11pt,fontset=windows]{ctexart}
+
+\usepackage{geometry}
+\geometry{left=2.35cm,right=2.35cm,top=2.5cm,bottom=2.5cm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage{fancyhdr}
+\usepackage[hidelinks,bookmarksnumbered]{hyperref}
+
+\linespread{1.25}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0.12em}
+\setlength{\emergencystretch}{3em}
+\captionsetup{font=small,labelfont=bf,labelsep=quad}
+\setlist{nosep,leftmargin=2.2em}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\definecolor{ink}{HTML}{191919}
+\definecolor{cblue}{HTML}{257DE0}
+\definecolor{corange}{HTML}{F47230}
+\definecolor{caqua}{HTML}{00B894}
+\definecolor{cyellow}{HTML}{F2A600}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\small\color{black!55} 基于证据质量门控的 LLM 智能体 Skill 自进化技术创新报告}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\hypersetup{
+  pdftitle={基于证据质量门控的 LLM 智能体 Skill 自进化技术创新报告},
+  pdfsubject={技术创新报告},
+  pdfkeywords={大语言模型智能体, 技能自进化, 证据核验, 质量门控, 配对实验, ALFWorld}
+}
+
+\begin{document}
+
+\begin{center}
+  {\zihao{3}\heiti 基于证据质量门控的 LLM 智能体\\Skill 自进化技术创新报告\par}
+  \vspace{8pt}
+  {\small 专创融合课程项目 · 2026 年 12 月\par}
+  \vspace{4pt}
+  {\small 组号：【2】\quad 赵睿哲\quad 蒋豪\quad 李子珅\par}
+  \vspace{4pt}
+  {\small 研究平台：ALFWorld Text-only\par}
+\end{center}
+
+\vspace{4pt}
+\noindent\textbf{摘要：}语言模型智能体可以把成功和失败经历写成操作建议，供后续任务使用。风险在于，某个房间里行得通的动作序列，换一个房间就可能误导智能体。本项目研究如何把轨迹转化为可追溯、可修订的 Skill，并考察对更新进行质量审查能否改善迁移表现。我们在 ALFWorld 文本环境上实现了模型驱动的交互循环、结构化经验、确定性检索和版本化技能库：更新时先检查提案合法性，再分别核对轨迹事实与评估知识质量，通过后发布不可变快照；执行和更新使用相同的任务身份与证据链，评估期间冻结学习结果。\par
+在六类均衡的 60 个项目保留任务上，无 Skill、静态 Skill、动态仅基础检查和动态加质量门控四组分别成功 26、38、37、37 关：静态 Skill 提升 20 个百分点，增量主要来自清洗、冷却与加热；门控组平均决策步由 12.22 降至 10.30，但两轮重新学习的净变化仅为 $-3$ 与 $+1$ 关，且计入学习后总 Token 分别增加 19.8\%、4.9\% 与 13.8\%。固定库下检索上限为 1、3、5 时分别完成 32、41、38 关。结果表明结构化操作知识有价值，而更新质量、执行效率与任务成功需分别验证。\par
+\vspace{2pt}
+\noindent\textbf{关键词：}大语言模型智能体；技能自进化；证据核验；质量门控；配对实验；ALFWorld
+
+\section{引言}
+
+\subsection{从一次成功到下一次行动}
+
+面向交互任务的智能体需要持续理解当前观察、选择动作并根据环境反馈调整行为。ALFWorld\cite{shridhar2021alfworld} 将家庭物体操作任务抽象为可交互的文本环境，使任务目标、动作和状态反馈能够通过统一接口表达。在一个“将洗净的肥皂放入马桶”的任务中，两个智能体前两步都找到了肥皂：一个直接去交付，随后反复拿起、放下直到用尽预算；另一个先去洗手池清洗，第六步便获得成功。区别在于对“洗净”这一状态约束的处理。下次目标换成黄油刀，清洗后再交付仍有用，肥皂所在的台面编号却很可能失去价值。
+
+本项目关注跨任务的经验积累。智能体一次执行中获得的位置与动作信息，既可能包含可迁移的操作原则，也可能仅适用于当前房间。如果每次从零开始，已有经验无法帮助后续决策；如果不加区分地保存总结，错误经验又可能反复被调用。因此技能库需要同时解决内容表达、来源追踪、适用条件和更新判断问题。围绕课程要求，我们提出三个可用数据检验的问题：人工编写的少量知识能否帮助完成任务？允许跨任务更新后，事实核验和质量审查有多大额外收益？固定技能库时，检索更多内容会如何改变成功率和上下文成本？
+
+\subsection{相关工作与研究定位}
+
+ReAct\cite{yao2023react} 将推理和行动交替组织，为使用环境反馈修正下一步行动提供了思路。本项目保留观察、动作、反馈循环，约束模型每步只返回一个结构化动作，直接以环境状态检验执行结果。Reflexion\cite{shinn2023reflexion} 与 ExpeL\cite{zhao2023expel} 分别从语言反馈、跨任务经验提炼与检索的角度研究模型参数之外的学习；Voyager\cite{wang2023voyager} 在 Minecraft 中积累可复用的程序技能。受这些工作启发，本项目选择带适用条件和来源的自然语言操作规程，以 JSON 组织内容，交由当前模型结合合法动作解释执行。
+
+本项目聚焦“一条自动总结凭什么可以进入下一次决策”：把“轨迹里发生过什么”交给可复核的程序，把“这条建议能否跨实例使用”交给独立的模型评审，再以冻结后的任务结果检验实际表现。三类判断各有证据，任何一项通过都不能替代另外两项。
+
+\section{任务设计与分析}
+
+\subsection{交互任务与成功标准}
+
+系统输入包括任务目标、环境观察、合法动作集合和历史反馈，Agent 每次输出一个动作，环境执行后返回新观察及终止信息。正式实验覆盖普通放置、清洗、冷却、加热、双物体放置与灯光查看，单次任务最多 20 次决策；物体位置并不全部可见，智能体需在探索和完成目标之间分配有限决策次数。成功必须由环境返回的 \texttt{won} 等真实反馈判定：\texttt{done=true} 仅说明回合结束，可能对应成功也可能对应步数上限，模型自称完成不能替代环境判定；项目同时记录 \texttt{done}、\texttt{won}、\texttt{score} 和终止原因。成功率、决策步数与每关累计 Token 分别刻画任务结果、执行长度与多次请求的总开销；非法动作可能提前结束回合，因此步数更短须结合获胜与终止原因解释。
+
+\subsection{学习对象与迁移约束}
+
+一个 Skill 包含 \texttt{skill\_id}、名称、描述、适用条件、操作步骤、易错点、关键词、适配任务类型、来源经验、版本和状态。记录“拿取前核对目标名称，并使用当前合法动作中的物体实例”比记住“到 1 号边桌拿 1 号闹钟”更有迁移潜力。自进化在跨任务的外部技能库中完成，项目不更新基础模型权重。
+
+\subsection{主要困难及设计响应}
+
+\begin{table}[htbp]
+\centering\small
+\caption{主要困难与设计响应}\label{tab:difficulties}
+\begin{tabularx}{\linewidth}{L{3.1cm}L{5.6cm}Y}
+\toprule
+困难 & 可能造成的偏差 & 设计响应 \\
+\midrule
+将推断当作事实 & 把探索失败归因于某条 Skill，实际轨迹却不支持 & 分离原始事实与分析，L1 核对可验证声明 \\
+从单关卡过度泛化 & 保存固定位置、物体编号或无条件操作顺序 & L2 检查可泛化性与适用条件 \\
+技能数量持续膨胀 & 重复条目占用上下文并产生互相矛盾的建议 & 优先 NO\_CHANGE 或最小 REVISE，检查库内一致性 \\
+把重复运行当成独立证据 & 同一关卡多次失败被误作多个任务的支持 & 按任务实例去重，独立退役要求至少两个不同实例 \\
+技术故障污染学习 & API 超时或环境异常被解释成任务策略失败 & 分离任务失败、运行错误和更新错误 \\
+更新后无法复盘 & 旧知识被覆盖，日志无法对应执行时的技能版本 & 不可变快照、来源索引、任务内冻结、原子发布 \\
+评估信息进入学习 & 根据最终测试失败修改 Skill 后再宣称泛化提升 & 学习、验证与保留测试隔离，正式测试使用冻结快照 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+其中，“曾经注入某条 Skill”“Agent 实际按该 Skill 行动”和“该 Skill 导致结果”是不同层次的判断。注入日志只能证明第一项，后两项需要具体轨迹分析，因果贡献还需要控制变量实验。
+
+\section{智能体与经验系统实现}
+
+\subsection{统一的交互接口}
+
+项目复用 ALFWorld 与 TextWorld\cite{alfworldrepo,textworldrepo} 处理文本关卡、动作转换和状态反馈。统一容器采用 Python 3.11.18、ALFWorld 0.4.2 和 TextWorld 1.7.0，环境、关卡及底层模型均为上游能力。团队实现环境适配、模型客户端、Agent Loop、证据存储、技能检索、演化与评估调度；适配器屏蔽 ALFWorld 内部类型，三种实验组复用同一执行内核。
+
+\texttt{LLMClient.complete(messages)} 返回模型文本、实际响应模型 ID、结束原因及可获取的 Token 用量，客户端包括离线测试用 Mock 与显式配置启用的 DeepSeek Client。\texttt{AgentLoop.run\_task} 每步组织消息，模型按 \texttt{\{"action":"look"\}} 返回一个动作，程序校验格式与合法动作列表后再执行并记录观察、错误与终止原因，动作选择仍由模型负责。课程轮与扩样的 v2 提示辅助仅在灯光任务匹配到相应技能时，依据已证实的拾取、开灯反馈和当前位置给出有限建议（如已持有目标、已知唯一亮灯位置且移动合法时提示回到灯旁），建议不会强制执行；因此 A 与带 Skill 组比较的是整套使用方式，无法单独分离文本与辅助提示的效果。
+
+\subsection{从执行事实到可追踪经验}
+
+\begin{table}[htbp]
+\centering\small
+\caption{核心数据结构与分析用途}\label{tab:data}
+\begin{tabularx}{\linewidth}{L{2.9cm}L{7.0cm}Y}
+\toprule
+数据结构 & 已实现的核心信息 & 分析用途 \\
+\midrule
+\texttt{TaskSpec} & 稳定任务 ID、目标文本、环境、数据划分、种子与关卡信息 & 对齐同一任务的不同运行，隔离学习与测试 \\
+\texttt{StepRecord} & 决策序号、动作前后观察、合法动作、实际动作、环境反馈与错误 & 核对动作是否发生及其真实结果 \\
+\texttt{TaskRun} & 唯一运行 ID、TaskSpec、模型与执行配置、步骤序列、终止原因和用量 & 原始执行事实与实验复现入口 \\
+\texttt{Experience} & 来源 Run、任务 ID、划分、成败、摘要、lessons、分析来源和验证状态 & 以明确来源支持后续 Skill 提案 \\
+\texttt{Skill}/\allowbreak\texttt{SkillSnapshot} & 技能内容、适用条件、版本、来源及冻结集合 & 固定执行上下文，追踪知识变化 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+每次尝试有独立 \texttt{run\_id}，同一底层任务的身份保持稳定。JSONL 日志写入时使用检查点和最终发布流程，读取器校验 Schema、步骤顺序和结果一致性；中断恢复只处理已落盘的事实前缀，不补造未知动作及结果。\texttt{build\_experience(run)} 通过规则从 \texttt{TaskRun} 派生摘要和经验，标注 \texttt{rule\_derived} 与 \texttt{unverified}，后续生成器可从中提出解释；事实核验仍要沿来源追溯到原始步骤和执行时的技能版本。网络中断等技术故障与正常探索失败分开记录，以免把系统错误学成策略经验。
+
+\subsection{技能检索与执行注入}
+
+初始五条种子技能由团队整理，覆盖定位、拿取、放置、状态加工和双物体操作。每份冻结快照保留技能内容、版本集合与摘要；静态组只读这五条种子，动态组在各自会话中积累修订，执行单个任务时只读开始时确定的快照。关键词检索统计任务文本在技能名称、关键词、条件和描述中的命中词数，默认权重依次为 2、2、1.5、1，任务类型匹配另加 3 分，同分按技能标识和版本排序。取前 $K$ 条匹配内容注入执行循环，日志保存实际技能列表与快照标识；$K$ 仅限制上限，命中不足时无需补齐。这一区分决定了后续 Top-k 实验的解释方式。
+
+\section{Skill 自进化实现方案：基于证据质量门控}
+
+\subsection{一次学习任务的完整路径}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  box/.style={draw=cblue!70, fill=cblue!5, rounded corners=2pt, align=center,
+              minimum height=0.72cm, text width=6.2cm, inner sep=4pt},
+  side/.style={draw=cblue!70, fill=cblue!5, rounded corners=2pt, align=center,
+              minimum height=0.86cm, text width=3.8cm, inner sep=4pt},
+  dec/.style={draw=corange!80, fill=corange!8, rounded corners=4pt, align=center,
+              minimum height=0.78cm, text width=6.2cm, inner sep=4pt},
+  arr/.style={-{Stealth[length=2.2mm,width=1.6mm]}, draw=ink!65, line width=0.8pt},
+  lab/.style={font=\scriptsize, text=ink!70}
+]
+\node[box] (a) at (0,0) {冻结当前快照并检索 Skill};
+\node[box] (b) at (0,-0.95) {执行任务并保存执行记录};
+\node[box] (c) at (0,-1.90) {当前经验和至多 5 条历史经验};
+\node[box] (d) at (0,-2.85) {生成更新提案};
+\node[dec] (e) at (0,-4.05) {基础检查与所选质量门控};
+\node[box] (f) at (0,-5.35) {接受：发布新快照};
+\node[box] (i) at (0,-6.60) {进入下一学习任务};
+\node[side] (h) at (-5.6,-4.05) {拒绝或无需变更：\\保留当前库};
+\node[side] (g) at (5.6,-4.05) {退修一次：\\根据问题修订};
+\draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e);
+\draw[arr] (e)--(f); \draw[arr] (f)--(i);
+\draw[arr] (e.west)--(h.east);
+\draw[arr] (e.east)--(g.west);
+\draw[arr] (g.north) .. controls (5.6,-2.45) and (3.5,-2.45) .. (e.25)
+   node[pos=0.5, above, lab] {修订稿复检};
+\draw[arr] (h.south) -- ++(0,-0.55) -| (i.west);
+\end{tikzpicture}
+\caption{一次学习任务的更新流程}\label{fig:flow}
+\end{figure}
+
+学习任务结束后才允许修改库（图~\ref{fig:flow}）。当前 \texttt{Experience} 必选，另从本会话已持久化的训练历史中选取最多 5 条；不纳入当前任务实例，不重复计算同一实例的多次尝试。历史相关分由共同注入的技能数乘 3、任务类型匹配加 2、任务文本共有词数乘 1 相加得到，只保留正分候选，按任务实例去重后排序。这里的 5 条是\textbf{更新提案的历史证据}，执行时的 $K$ 条是\textbf{给动作模型的操作建议}。
+
+\subsection{保守更新与版本管理}
+
+\texttt{SkillUpdateProposal} 与正式 Skill 实体分离。提案至少需要描述操作类型、基线快照及摘要、目标技能与版本、拟更新内容、来源经验与 Run、事实声明、推断和理由；正式 Skill ID 与版本由确定性更新器分配，模型不能自由指定并覆盖历史实体。
+
+\begin{table}[htbp]
+\centering\small
+\caption{更新操作及其语义}\label{tab:ops}
+\begin{tabularx}{\linewidth}{L{1.8cm}L{5.9cm}Y}
+\toprule
+操作 & 适用情形 & 更新方式 \\
+\midrule
+\texttt{ADD} & 出现已有库未覆盖、可独立复用的知识 & 生成新技能及合法初始版本，发布为 Active \\
+\texttt{REVISE} & 既有技能需补足条件、步骤或纠正局部问题 & 同一 Skill ID 创建新版本，保留旧版本 \\
+\texttt{RETIRE} & 有充分独立来源指出技能的具体问题 & 在新快照中停用，保留历史与退役理由 \\
+\texttt{NO\_CHANGE} & 现有知识已覆盖，或当前证据不足以支持修改 & 保存决策，不生成新 Active 快照 \\
+原子合并 & 两条技能内容互补且适用条件兼容 & 同一提案执行 \texttt{REVISE+}\allowbreak\texttt{RETIRE}，全部成功或全部失败 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+优先保留仍然成立的知识：局部缺漏优先修订，独立新知识才新增。单独退役要求至少两个不同任务实例的证据并定位具体问题，重复失败本身不足以推断技能有害；合并将一条技能修订为兼容后的版本，同时退役冗余条目，避免两步更新只生效一半。课程轮的实际发布全部为修订，操作接口的覆盖范围与实验中观察到的操作分布需要分别报告。
+
+\subsection{L0 与 L1 分别核对结构和事实}
+
+\textbf{L0 基础合法性。} 两个动态组都检查结构、操作枚举、来源是否存在、数据划分、目标 ID 与版本、基线快照、合并引用及退役证据；合法的 \texttt{NO\_CHANGE} 记为 \texttt{UNCHANGED}，C1 的其他合法提案可进入发布。
+
+\textbf{L1 确定性事实核验。} C2 沿声明指向的原始运行核对任务结果、具体动作、反馈、任务要求和技能引用，结果分为 \texttt{VERIFIED}、\texttt{CONTRADICTED} 与 \texttt{UNVERIFIED}。如果提案声称某次放置完成了任务，程序可以对照该步动作和获胜信号；若声称某条建议必然提高成功率，单条轨迹通常无从证明，核验应保留不确定性。历史任务运行时用的是旧版 Skill，活跃版本可能已不同，因此 S7 修复后先定位来源 Run，再根据运行时的技能快照标识读取历史版本：当前快照用于判断本次能否更新，历史快照用于核对过去实际注入了什么。
+
+\subsection{L2 五维评审与确定性决策}
+
+生成器提出变更，Reviewer 只接收待审材料和允许使用的证据，采用单独的上下文、提示与可替换的模型配置；两者允许使用同一底层模型，因此逻辑隔离仍会保留共同模型偏差。评审输出各维的 \texttt{PASS}、\texttt{PARTIAL} 或 \texttt{FAIL}，以及问题、来源、可修复性和建议。
+
+\begin{table}[htbp]
+\centering\small
+\caption{L2 五维评审维度}\label{tab:l2}
+\begin{tabularx}{\linewidth}{L{2.4cm}Y L{4.2cm}}
+\toprule
+维度 & 核心问题 & 需要识别的风险 \\
+\midrule
+D1 证据一致性 & 关键声明是否受到来源事实支持，是否区分事实与推断 & 虚构动作、结果矛盾、无证据的归因 \\
+D2 可泛化性 & 是否具有跨实例的使用价值 & 把关卡位置或物体编号当通用知识 \\
+D3 可执行性 & 是否能指导可操作的下一步行为 & “更认真探索”等无法落实的建议 \\
+D4 适用条件 & 在什么条件下使用，是否有必要限制 & 忽略物体状态、持有条件或任务类型 \\
+D5 库内一致性 & 是否与现有技能重复、冲突，操作选择是否合适 & 重复新增、不合理替换、条件冲突的合并 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+S7 课程轮和扩样采用 \textbf{3/5 且无指定必过维度}：先处理不可修复的 L1 事实矛盾与 L2 不可修复的 \texttt{FAIL}，直接拒绝；可修复的事实矛盾或完成动作核对问题会触发修订；通过上述条件后再统计 \texttt{PASS} 数量，至少三项才接受。首稿可退回修订一次，修订稿仍需修改时拒绝。\texttt{ACCEPT}、\texttt{REQUEST\_REVISION}、\texttt{REJECT} 是对改动候选的三种决定，未提议修改的 \texttt{UNCHANGED} 单列；不能仅凭五维得分反推出发布结果。
+
+\subsection{不可变快照与异常恢复}
+
+发布流程把准备、提交、恢复分开：\texttt{PREPARE} 检查基线、构建完整快照和摘要并写入提交意图；\texttt{COMMIT} 在单写者保护下再次比对基线，原子切换会话的 Active 引用；\texttt{RECOVER} 检查快照链、更新标识和检查点，识别已经提交、只完成准备或无法确认的状态。未提交快照不会自动激活，退役技能保留审计历史，正常检索只面向活跃条目。
+
+每次学习最多一次质量修订和一次冲突重生成，另设一次格式修复、最多两次技术重试，更新侧所有调用尝试共享每任务 12 次上限；连续 3 次更新错误或 2 次运行错误触发暂停。鉴权、预算、状态无法核验等故障要求先处理再恢复；已落盘运行证据可继续用于后续更新，恢复不重置已消耗额度，无法确认执行状态的环境动作不会盲目重放。课程轮 C2 学习第 45 关在环境获胜后因格式修复额度耗尽暂停，保留了获胜事实，未发布该份提案。
+
+这套设计留下三种可单独检查的证据：来源和历史快照回答一条结论有没有实据，门控日志回答为什么接受或拒绝，冻结评估回答新库有没有让智能体做得更好。
+
+\subsection{创新点与开源项目引用}
+
+本项目业务代码（环境适配、数据契约、经验与技能库、演化门控、存储、预算与实验运行器）均为团队自行实现，未复制外部项目源码；复用的开源项目、外部服务及其使用边界见表~\ref{tab:oss}。上游环境与底层模型提供的能力不计入创新点，本项目的创新点集中在证据约束的 Skill 自进化机制、可追溯发布协议与可复现实验治理，归纳为以下七点：
+
+\begin{enumerate}
+  \item \textbf{分层执行事实与经验证据链。} 原始运行保存动作、观察、反馈与用量；经验由规则派生并标注未经证实，运行记录与执行时的技能快照相互关联，支撑后续事实核验。
+  \item \textbf{保守增量提案与确定性版本更新。} 每个任务最多一份提案，支持新增、修订、退役、不变与原子“修订+退役”；模型只提出草稿，正式标识与版本由确定性更新器分配，退役要求两个不同任务实例的证据。
+  \item \textbf{确定性事实核验与 LLM 五维评审分离的混合门控。} L0 检查结构、来源与版本；L1 沿来源运行与执行时快照核对声明，输出已验证、矛盾或无法核验；L2 在独立上下文中按证据一致性、可泛化性、可执行性、适用条件与库内一致性评审；由确定性代码决策并允许一次不扩大证据集的定向修订。
+  \item \textbf{不可变快照与任务边界原子发布/恢复。} 准备、提交、恢复三阶段分离，单写者保护，稳定更新标识映射快照标识，父链与摘要校验，冲突重生成一次且提交幂等。
+  \item \textbf{持久预算、熔断与暂停恢复。} 每任务更新调用共享 12 次上限，格式修复、修订与冲突重生成分别限次，连续失败熔断；人工恢复不重置额度，共享调用预算先预留后请求。
+  \item \textbf{确定性检索、冻结快照注入与可选执行提示。} 关键词权重打分与稳定的同分排序，检索条数为上限，核对快照完整性与注入内容；灯光任务中仅依据已证实观察给出可被忽略的动作建议。
+  \item \textbf{冻结评估与可复现实验治理。} 学习与保留集房间隔离，首评与故障补跑分离，维护实验身份清单与共享预算账本，分阶段统计用量，按房间成簇重抽样并支持离线复算。
+\end{enumerate}
+
+源码注释以“创新点 N”标记对应上述条目；创新点描述不改变已归档实验事实，所有结果与限制仍以正文及复核材料为准。
+
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{参考的开源项目与外部服务}\label{tab:oss}
+\begin{tabularx}{\linewidth}{L{2.0cm}L{2.7cm}L{3.9cm}Y}
+\toprule
+名称 & 版本/用途 & 项目网址 & 使用边界 \\
+\midrule
+ALFWorld & 0.4.2；文本化家务环境与官方关卡 & \url{https://github.com/alfworld/alfworld} & 上游提供环境、关卡与动作接口；适配器负责屏蔽内部类型 \\
+TextWorld & 1.7.0；文本游戏引擎与 PDDL 后端 & \url{https://github.com/microsoft/TextWorld} & 上游提供底层交互与动作转换；传递依赖 Fast Downward 20.6.4 / Jericho 3.3.1 仅作运行依赖 \\
+pydantic / httpx / PyYAML & 2.14.3 / 0.28.1 / 6.0.3；契约、HTTP、配置 & \url{https://github.com/pydantic/pydantic} · \url{https://github.com/encode/httpx} · \url{https://github.com/yaml/pyyaml} & 数据结构校验、调用 DeepSeek 接口（密钥经环境变量传入）、读取实验配置 \\
+NumPy / Matplotlib / Pillow / fontTools / python-pptx & 版本见仓库说明；离线绘图与 PPT 生成 & \url{https://github.com/numpy/numpy} 等 & 仅用于报告材料生成，不参与实验逻辑 \\
+DeepSeek API & 模型服务 \texttt{deepseek-flash} & \url{https://api-docs.deepseek.com/} & 外部闭源模型服务；API Key 仅通过环境变量传入，不写入仓库、镜像或日志 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+\section{实验设计与结果}
+
+\subsection{早期验证解决了哪些问题}
+
+正式多任务比较前，项目逐层检查环境、动作协议、经验归档与评审行为，各项验证使用的任务、模型和目的不同，不能拼成性能增长曲线。S3 在同一训练关的四步演示成功，环境返回 \texttt{score=1, done=true, won=true}；上限设为一步时返回 \texttt{score=0, done=true, won=false}，验证了文本适配和终止判分。S4（2026-11-06）以种子 0 做两次不同步数预算的运行，共 9 次动作请求，其中一次在 7 步内成功。S5 静态注入沿用该任务，两次 Mock 核对控制流，四步脚本核对成功轨迹和证据存储。
+
+S6 合并验收记录 310 项禁网测试通过；人工案例校准对 5 个合成案例做三轮小规模检查，合计 12 次真实模型请求，每轮有 4 个最终决定符合预期。G04 在 L0 被拒而无需调用 Reviewer；G07 预期接受，实际三轮都要求修订，暴露出预期标签与评审判断的分歧。案例数量较小且重复使用，不能把 12/15 当成独立样本上的准确率，也不能据此估计正式实验误接受率。
+
+\subsection{冻结学习结果，再评估迁移}
+
+正式实验使用 \texttt{deepseek-flash}，温度 0，关闭思考，环境种子 7，单关上限 20 步；种子约束环境初始化，不能保证远端推理与学习路径逐次相同。学习阶段每个动态组从同一份人工库的独立副本开始，评估期间不再生成或更新技能，保留任务的反馈不会回写学习库。
+
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{三组正式实验的安排}\label{tab:exps}
+\begin{tabularx}{\linewidth}{L{1.6cm}L{6.0cm}Y}
+\toprule
+实验 & 变量与样本 & 关键约束 \\
+\midrule
+课程主实验 & A、B、C1、C2；每个动态组学习 48 关，四组各首评 60 关 & 六类各 10 关，\texttt{valid\_seen} 项目留出；动作 v2，生成 v9，评审 v4，Skill $K=3$ \\
+门控扩样 & 两次重新学习，每轮 C1 与 C2 各学习 36 关、首评 48 关 & 两轮复用同一组 39 个 \texttt{valid\_seen} 与 9 个 \texttt{train} 留出关，每类 8 关，轮换运行次序 \\
+Top-k 专项 & 仅 L0 学习 48 关、验证 12 关，固定同一快照比较 $K=1,3,5$，另有 A、B & 动作 v1，正式为 \texttt{train} 来源留出 60 关；学习、验证和测试房间隔离 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+三组实验共有 732 条首评记录，比较按实验内部的相同关卡配对；扩样两轮的 96 对观测只对应 48 个评估关。Top-k 与扩样在并行选择任务时存在清单交叉，其中一个正式评估任务相同。以下按各自研究问题分开报告，均不作为官方未见场景测试成绩。
+
+\subsection{基础对照与门控消融}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/paper/01-success.pdf}
+\caption{课程轮四组成功率及组间配对差异。每组 60 关；右图以 46 个房间为簇重抽 10,000 次，横线表示配对差的 95\% 百分位区间}\label{fig:success}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\caption{课程轮四组首评结果（每组 60 关）}\label{tab:course}
+\begin{tabularx}{\linewidth}{L{0.8cm}L{3.3cm}ccccc}
+\toprule
+组别 & Skill 来源与策略 & 成功/60 & 成功率 & 平均决策步 & 每关已知 Token \\
+\midrule
+A & 无 Skill & 26 & 43.33\% & 13.43 & 11,949 \\
+B & 固定人工种子 & 38 & 63.33\% & 11.60 & 13,920 \\
+C1 & 动态更新，保留 L0 & 37 & 61.67\% & 12.22 & 30,907 \\
+C2 & 动态更新，L0、L1 与 L2 & 37 & 61.67\% & 10.30 & 27,498 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+相对无 Skill，B 净增 12 关，C1 和 C2 各净增 11 关。B 对 A 有 15 关独赢、3 关独失，双侧精确 McNemar 检验的探索性 $p=0.0075$；B 的增量有 11 关来自清洗、冷却和加热，三类合计由 8/30 升至 19/30。第 41 关无 Skill 与静态组轨迹展示了其中一种机制：目标的状态要求容易在长序列中丢失，具体的前置操作可以帮助补齐缺失步骤。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/paper/02-task-types.pdf}
+\caption{六类任务的表现与门控增量。每类各 10 关；左图为成功率，右图为相同任务上 C2 相对 C1 增减的成功关数}\label{fig:tasktypes}
+\end{figure}
+
+课程轮 C2 相对 C1 在冷却多完成 2 关，清洗、灯光各少完成 1 关，另三类总数持平；逐关看，32 关共同成功、18 关共同失败、各有 5 关仅一组成功，双侧精确 McNemar 检验 $p=1.000$。按 46 个房间进行 10,000 次成簇重抽样，成功率差的探索性 95\% 区间约为 $-10.3$ 至 $+10.3$ 个百分点。区间未作多重比较校正，只反映给定技能库在这些房间上的样本波动，无法证明两种策略等效。
+
+\subsection{技能库究竟发生了什么改变}
+
+课程轮 C1 和 C2 在学习期间分别完成 31/48、29/48 个环境任务，发布 27、26 次修订，最终均有 5 条活跃技能；环境获胜与发布更新分别记录，成功后可以无需修改，失败轨迹也可能提供值得修订的证据。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/paper/07-versions.pdf}
+\caption{课程轮活跃技能的版本变化与累计发布。序号 0 为种子；前五图跟踪单条技能版本，末图统计累计修订次数；版本高低不代表质量}\label{fig:versions}
+\end{figure}
+
+以 \texttt{alfworld-locate-object} 为例，人工 v1 要求按顺序检查可能放置物体的地方。C1 的 v9 增加了尽早查看任务指定目的地的建议；C2 的 v12 建议对食物或易冷藏物品优先查看冷藏设备，其他物品优先检查当前房间的开放表面。第 8 关两组检索到的技能 ID 和顺序相同，C2 较早去餐桌拿到盘子，C1 在台面和柜子间反复移动；但两个库多处内容同时变化，不能把单关结果归因于某一句建议。
+
+C2 有 41 份首轮判定：12 份无需更新、2 份在 L0 被拒、27 份进入五维评审；后者 24 份直接通过，3 份修订后 2 份通过、1 份拒绝。这 27 份首稿全部达到 3/5 阈值，三、四、五维通过的分别有 3、11、13 份。原始判定解释了为何仍会退修：学习第 15 关引用的动作没有获胜；第 23 关两稿均为五维 PASS，却都没有给出所称完成动作的证据，程序判定缺少完成动作的证据，先要求修订、随后拒绝；第 39 关由 L1 查出声明与真实反馈矛盾，修订后通过。26 份通过稿中 13 份至少一维非 PASS（12 份涉及泛化性、3 份涉及可执行性、2 份重叠）；规则允许部分保留意见与接受并存，缺少独立人工判定时不能把这些发布直接计为误接受。
+
+\subsection{重复学习与失败诊断}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/paper/06-gate-pairs.pdf}
+\caption{质量门控三轮对照的成败配对。条段内为关数，条宽按各轮任务数归一化；课程轮 60 关，扩样两轮复用同一批 48 关}\label{fig:gatepairs}
+\end{figure}
+
+扩样 R1 的成功数从 32/48 降到 29/48（新增 1 关、丢失 4 关），R2 从 28/48 升到 29/48（新增 5 关、丢失 4 关）。两轮 C2 学习成功数都较高，冻结评估却一降一升；灯光任务在三轮分别净变 $-1$、$-1$、$+2$ 关，清洗为 $-1$、$-1$、0 关，课程轮冷却的优势在扩样中也未重现。
+
+第 11 关 C2 在第 5 步已点亮台灯，却一直没有取得盒子；C1 第 16 步拿盒、第 17 步回到灯旁获胜。清洗第 29 关中两组起初都洗错了物品，C1 及时找到黄油刀，C2 继续搜索抽屉。扩样两轮的 74 次失败中，46 次未能取得第一件目标，15 次已取目标但未观察到开灯；即使操作知识正确，搜索、实体辨认和多子目标追踪仍可能先耗尽预算。作为机制诊断，项目离线回放了四个失败前缀：例如保留第 11 关 C2 前 17 步后，改为去餐桌、取盒、返回灯旁，恰能在第 20 步完成；人根据另一组成功记录事后选择替代动作，说明当时仍存在可行路径，正式成绩始终使用模型首评。
+
+\subsection{固定同一技能库后改变检索条数}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/paper/05-topk.pdf}
+\caption{同一冻结库下检索上限与表现的关系。每个设置各评估 60 关，实际平均注入 1.00、3.00、3.67 条，连线只连接三个已测设置}\label{fig:topk}
+\end{figure}
+
+预先登记的主比较是 $K=1$ 与 $K=5$：两者分别成功 32 和 38 关，成败不一致的 6 关全部由 $K=5$ 获胜，双侧精确 $p=0.03125$。$K=3$ 实测成功 41 关，较 $K=1$ 多 9 关，每关平均累计 Token 则由 16,913.45 增至 30,461.85。该轮 A 与 B 分别成功 24 和 33 关，动态 $K=3$ 高于静态组，说明静态与动态的相对名次也会随实验条件改变。
+
+$K=5$ 的每关平均注入量仅 3.67 条，20 关与 $K=3$ 内容相同，另外 40 关只增加一条。$K=3$ 到 5 在清洗和加热各少 2 关，冷却多 1 关，整体少 3 关，探索性 $p=0.375$。现有五条技能的冻结库不能支持“越多越好”或“$K=3$ 普遍最优”的结论。
+
+\subsection{执行效率与完整成本}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/paper/10-cost.pdf}
+\caption{动态组学习与冻结首评的分阶段用量。仅计已知 Token，不含补跑；课程轮 C2 学习和首评各缺一笔用量，C1 与 C2 仅在同一轮内比较}\label{fig:cost}
+\end{figure}
+
+课程轮 C2 在前 10 步已完成 31 关，C1 完成 25 关，到第 20 步两组达到相同成功数；C2 总计少 115 次决策，其中 55 次来自共同失败。共同成功的 32 关中 C1 与 C2 平均分别为 8.625、7.750 步；例如第 50 关 C1 第 17 步才加热，C2 第 5 步就执行加热，从 19 步缩短到 7 步。C2 首评每次已知输入均值由约 2,520 增为 2,664 Token，累计用量因请求减少而下降约 11.0\%；但 C2 学习多用 1,393,355 个已知 Token，超过首评节省的 204,566，两阶段合计从 5,990,845 增至 7,179,634。扩样 R1、R2 首评用量也分别下降约 12.3\%、5.8\%，计入学习后反而增加 4.9\%、13.8\%。
+
+\begin{table}[htbp]
+\centering\small
+\caption{已归档实验的整项用量与无缓存费用估算}\label{tab:cost}
+\begin{tabularx}{\linewidth}{L{3.6cm}rrrY}
+\toprule
+已归档实验 & 请求次数 & 已知输入 Token & 已知输出 Token & 费用估算 \\
+\midrule
+课程轮，含技术补跑 & 4,157 & 14,436,635 & 348,558 & 约 15.83 元 \\
+门控两轮扩样 & 4,116 & 16,661,766 & 464,298 & 约 18.52 元 \\
+Top-k，含学习与验证 & 4,672 & 11,365,170 & 207,982 & 约 12.20 元 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+上表使用原实验的计价假设，实际扣款以账单为准。课程轮 C2 学习和首评各缺一笔用量；第 1 关首评出现 HTTP 522，仍按失败纳入分母，单独补跑也未成功。上表覆盖整项实验，而图~\ref{fig:cost} 中的成本对照只含两个动态组的学习与首评并排除补跑，两个范围不能直接相减。
+
+\section{讨论与局限}
+
+\textbf{创新与证据边界。} 该系统把可复核的轨迹事实、模型对知识质量的意见和正式任务回报分别保存。遇到失败，可从任务追到当次注入的版本、所依据的经验和发布判断：第 23 个学习任务说明事实核验能拦下评审打高分的提案，第 11 个评估任务说明即使操作提示可用，执行过程仍可能丢失子目标，二者放在同一系统中观察能区分候选质量问题与执行问题。
+
+\textbf{为什么没有稳定提升。} 人工种子已覆盖多类基本操作，后续修订的价值取决于是否弥补当前关卡的关键缺口；课程轮两组修改集中在定位与状态加工，多个版本可能改变搜索顺序，而对历史证据负责的门控并未直接优化新房间中的搜索路径。在决策次数有限的任务里，晚几步纠正目标就可能错过交付时机。上述解释与配对轨迹一致，但现有实验未逐项移除这些因素，不能给出单一因果归因。
+
+\textbf{外推限制。} 本项目只使用文本环境和一种底层模型，重复学习次数少、每类样本有限，同一房间的多个任务可能相关；除预登记主比较外，其他对照主要用于探索，未作多重比较校正。只要更换学习顺序、模型版本、提示或技能库大小，效果就可能变化。后续应独立重复整段学习，在同一中间状态对照不同版本建议，并用盲审标注分开估计评审错误和动作错误。
+
+\section{结论}
+
+本项目建立了从文本任务执行、经验保存、技能提炼、检索使用到版本化更新的完整流程。课程轮的主要收益出现在加入结构化操作知识之后，尤其是有明确状态变换要求的任务；质量门控能够实际干预发布，也在部分共同成功关卡中缩短了执行路径。当前三轮比较尚未显示稳定的任务成功率增益，评估阶段节省的用量也未抵消学习开销；固定库对比显示多条检索能在本轮优于单条，继续提高上限的收益受到实际命中数限制。
+
+因此，本项目能够交付的技术成果包括可审计的技能更新机制，以及一套可追溯到原始动作、区分知识质量与任务表现的评估方法。关于门控是否提高成功率，结论应保留在当前样本和配置所能支持的范围内。
+
+\begin{thebibliography}{9}
+\footnotesize
+\raggedright
+\setlength{\itemsep}{1pt}
+\bibitem{shridhar2021alfworld} Shridhar M, Yuan X, Côté M A, et al. ALFWorld: Aligning Text and Embodied Environments for Interactive Learning. International Conference on Learning Representations, 2021. \url{https://arxiv.org/abs/2010.03768}.
+\bibitem{yao2023react} Yao S, Zhao J, Yu D, et al. ReAct: Synergizing Reasoning and Acting in Language Models. International Conference on Learning Representations, 2023. \url{https://arxiv.org/abs/2210.03629}.
+\bibitem{shinn2023reflexion} Shinn N, Cassano F, Gopinath A, Narasimhan K, Yao S. Reflexion: Language Agents with Verbal Reinforcement Learning. Advances in Neural Information Processing Systems, 36, 2023. \url{https://proceedings.neurips.cc/paper/2023/hash/1b44b878bb782e6954cd888628510e90-Abstract-Conference.html}.
+\bibitem{zhao2023expel} Zhao A, Huang D, Xu Q, Lin M, Liu Y J, Huang G. ExpeL: LLM Agents Are Experiential Learners. Proceedings of the AAAI Conference on Artificial Intelligence, 2024, 38(17): 19632--19642. \url{https://doi.org/10.1609/aaai.v38i17.29936}.
+\bibitem{wang2023voyager} Wang G, Xie Y, Jiang Y, et al. Voyager: An Open-Ended Embodied Agent with Large Language Models. Transactions on Machine Learning Research, 2024. \url{https://arxiv.org/abs/2305.16291}.
+\bibitem{alfworldrepo} ALFWorld contributors. ALFWorld 官方代码仓库（实验使用版本 0.4.2）. \url{https://github.com/alfworld/alfworld}.
+\bibitem{textworldrepo} Microsoft. TextWorld 官方代码仓库（实验使用版本 1.7.0）. \url{https://github.com/microsoft/TextWorld}.
+\bibitem{coursereq} 《专创融合课程项目要求——大模型智能体自进化》（课程项目要求文档）。
+\end{thebibliography}
+
+\clearpage
+\appendix
+\section*{附录　复核材料}
+\addcontentsline{toc}{section}{附录　复核材料}
+
+项目仓库：\par\noindent\url{https://github.com/Celestial-ZRZ/Skill-Self-Evolution-for-LLM-Agents}。
+
+建议复核顺序：先阅读系统架构与重要决策，再核对实验协议和验收记录，最后依据逐关数据与图集复算报告结论。材料索引见表~\ref{tab:appendix}。
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{复核材料索引（路径均相对仓库根目录）}\label{tab:appendix}
+\begin{tabularx}{\linewidth}{L{1.8cm}L{6.1cm}Y}
+\toprule
+类别 & 文件 & 内容与用途 \\
+\midrule
+架构与决策 & \texttt{docs/ARCHITECTURE.md} & 系统架构、模块职责与数据契约 \\
+ & \texttt{docs/DECISIONS.md} & 重要技术决策及理由 \\
+实验与验收 & \texttt{docs/EXPERIMENT\_PLAN.md} & 实验设计、对照设置与数据隔离规则 \\
+ & \texttt{docs/TASKS/\allowbreak 005-S7-\allowbreak EXPERIMENTS.md} & S7 实验任务与验收记录 \\
+报告与数据 & \texttt{reports/s8/\allowbreak 实验结果与原因分析.md} & 逐关案例、失败诊断、门控与成本分析 \\
+ & \texttt{reports/s8/data/\allowbreak first-evaluations.csv} & 732 条正式首评的逐关记录与轨迹路径 \\
+图表与复算 & \texttt{reports/s8/figures/paper/\allowbreak figures.pdf} & 论文版图集 \\
+ & \texttt{reports/s8/README.md} & 图表索引、离线复核与出图方式 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent\textbf{验证记录：}合并基线在禁网环境运行 488 项回归，全部通过；报告另有五项离线数据检查和三项论文图表检查。工程测试核验流程、数据与异常处理，模型表现以本报告的真实任务运行数据为准。
+
+\end{document}

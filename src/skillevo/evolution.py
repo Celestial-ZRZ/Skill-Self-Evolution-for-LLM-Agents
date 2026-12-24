@@ -4,6 +4,11 @@
 不做持久化、不调用模型、不读取环境。
 """
 
+# 创新点 2、3（见 reports/s8/技术创新报告.md 第 4.6 节）：
+# - 创新点 2：定义保守增量 SkillUpdateProposal 契约（ADD/REVISE/RETIRE/NO_CHANGE/原子 REVISE_RETIRE）。
+# - 创新点 3：定义 Observation 事实类型、L0Result/L0Issue、GateResult 与五维评审契约，
+#   使确定性事实核验、LLM 质量评审与最终决策彼此分离。
+
 from __future__ import annotations
 
 from typing import Annotated, Literal

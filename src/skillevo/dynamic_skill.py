@@ -4,6 +4,10 @@
 不构造环境、不读写会话目录、不调用模型。
 """
 
+# 创新点 1、6（见 reports/s8/技术创新报告.md 第 4.6 节）：
+# - 创新点 1：构造 RunProvenance 并关联执行时技能快照，历史检索只读取已持久化记录。
+# - 创新点 6：动态执行只注入快照中的 Active 技能并渲染冻结上下文，不暴露未发布候选。
+
 from __future__ import annotations
 
 import hashlib

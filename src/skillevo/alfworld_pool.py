@@ -4,6 +4,9 @@
 使 Windows 宿主机与离线单测仍能 import 本模块。
 """
 
+# 创新点 7（见 reports/s8/技术创新报告.md 第 4.6 节）：多任务 ALFWorld 关卡发现与按 task_id 调度。
+# 延迟导入 ALFWorld，适配统一 Observation 并保留任务身份，供配对评估使用。
+
 from __future__ import annotations
 
 import os

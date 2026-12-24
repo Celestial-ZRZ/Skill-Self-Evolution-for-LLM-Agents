@@ -1,5 +1,8 @@
 """Offline audit of the frozen S7 Top-k pilot and main archives. No environment or API."""
 
+# 创新点 7（见 reports/s8/技术创新报告.md 第 4.6 节）：S7 Top-k 专项离线复算脚本。
+# 从原始轨迹与冻结快照重新计算验证门槛与五组首评，不调用环境或模型。
+
 from __future__ import annotations
 
 import argparse

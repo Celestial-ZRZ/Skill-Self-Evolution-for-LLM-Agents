@@ -2,6 +2,14 @@
 
 赵睿哲牵头，进度见 [TASK 006](../../docs/TASKS/006-S8-REPORTS.md)。本目录使用已验收的 S7 主线 `9cb528b`。打开报告和图表无需启动实验环境或配置模型密钥。
 
+## 最终提交材料
+
+- [综述报告（PDF，12 页）](综述报告.pdf)，LaTeX 源文件为 [综述报告.tex](综述报告.tex)；文献调研底稿见 [资料整理与文献调研](综述报告-资料整理与文献调研.md)。
+- [技术创新报告（PDF，14 页）](技术创新报告.pdf)，LaTeX 源文件为 [技术创新报告.tex](技术创新报告.tex)；原始 Markdown 稿见 [技术创新报告.md](技术创新报告.md)。
+- [结项答辩 PPT](slides/结项答辩PPT.pptx)，另附 [PDF 版](slides/结项答辩PPT.pdf)与[答辩讲稿](slides/答辩讲稿.md)。
+- [实验结果与原因分析](实验结果与原因分析.md)、[首评逐关表](data/first-evaluations.csv)、[汇总指标](data/metrics.json)。
+- 论文图位于 [figures/paper/](figures/paper/)，答辩图位于 [figures/](figures/)，可选补充图表与数据表位于 [figures/tech-extra/](figures/tech-extra/)。
+
 [技术创新报告](技术创新报告.md)从中期的方案与小规模验证延伸到实际系统、正式实验和结论。
 
 [实验结果与原因分析](实验结果与原因分析.md)按同一关的决策差异解释成功率变化，附全部 10 张图、原始轨迹和方法限制。

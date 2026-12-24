@@ -3,6 +3,10 @@
 公开面见 ``docs/modules/experience.md``；只依赖 pydantic 与 ``skillevo.contracts``。
 """
 
+# 创新点 1（见 reports/s8/技术创新报告.md 第 4.6 节）：分层执行事实与经验证据链。
+# build_experience 仅由规则从 TaskRun 派生摘要与经验，标注 rule_derived / unverified，
+# 不复制完整轨迹，分析性结论与已验证环境事实分开。
+
 from __future__ import annotations
 
 from datetime import datetime, timezone

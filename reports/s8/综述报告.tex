@@ -1,0 +1,341 @@
+% !TEX program = xelatex
+% 大模型智能体 Skill 自进化研究综述（精简版）
+% 编译：cd reports/s8 && xelatex 综述报告.tex （运行两次以生成交叉引用）
+\documentclass[UTF8,a4paper,11pt,fontset=windows]{ctexart}
+
+\usepackage{geometry}
+\geometry{left=2.35cm,right=2.35cm,top=2.5cm,bottom=2.5cm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{fancyhdr}
+\usepackage[hidelinks,bookmarksnumbered]{hyperref}
+
+\linespread{1.28}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0.15em}
+\setlength{\emergencystretch}{3em}
+\captionsetup{font=small,labelfont=bf,labelsep=quad}
+\setlist{nosep,leftmargin=2.2em}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\definecolor{ink}{HTML}{191919}
+\definecolor{cblue}{HTML}{257DE0}
+\definecolor{corange}{HTML}{F47230}
+\definecolor{caqua}{HTML}{00B894}
+\definecolor{cyellow}{HTML}{F2A600}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\small\color{black!55} 大模型智能体 Skill 自进化研究综述}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\hypersetup{
+  pdftitle={大模型智能体 Skill 自进化研究综述},
+  pdfsubject={综述报告},
+  pdfkeywords={大语言模型智能体, 技能自进化, 质量门控, 生命周期治理}
+}
+
+\begin{document}
+
+\begin{center}
+  {\zihao{2}\heiti 大模型智能体 Skill 自进化研究综述\par}
+  \vspace{6pt}
+  {\zihao{4}\heiti ——表示、获取、质量门控与生命周期治理\par}
+  \vspace{10pt}
+  {\small 专创融合课程项目 · 综述报告 · 2026 年 12 月\par}
+\end{center}
+
+\vspace{-2pt}
+\begin{quote}\small
+\textbf{说明：}外部文献依据截至 2026-12-22 的 arXiv 记录与摘要整理，预印本与已发表版本在参考文献中标注；文献调研过程与文献清单见\href{综述报告-资料整理与文献调研.md}{《综述报告---资料整理与文献调研》}。
+\end{quote}
+
+\vspace{4pt}
+\noindent\textbf{摘要：}大语言模型智能体通常静态部署，难以将跨任务经验转化为可复用知识。Skill 自进化主张把程序性知识外置为可检索、可修订、可审计的技能工件，使智能体在不更新基础模型参数的前提下持续改进。本文以技能生命周期为主线，梳理 2023---2026 年的代表性工作，比较技能表示、获取途径、检索注入、质量门控与维护退役机制，并简要对照权重内化、代码自修改与零数据自博弈路线。分析表明：人工整理或经充分验证的结构化技能收益较稳定，但依赖任务相关性、知识稀缺程度与检索质量；自生成技能的效果取决于是否存在独立可信的验证闭环，单纯自反馈易递归漂移，持续整合可能导致记忆退化；准入、退役与库级治理已成为核心问题。文末归纳共识与争议，并指出可控归因、验证器可靠性边界、库级评测、全流程成本核算、跨模型迁移与安全治理等研究空白。\par
+\vspace{3pt}
+\noindent\textbf{关键词：}大语言模型智能体；技能自进化；质量门控；经验学习；生命周期治理
+
+\section{引言}
+
+大语言模型（LLM）智能体通过推理与行动交替、观察环境并修正下一步决策来完成多步任务\cite{yao2023react,wei2022cot}。但多数智能体在部署后保持静态：上一次任务中得到的有效操作顺序、容易混淆的物体名称或任务所需的状态条件，很少被系统性保留。让智能体在不训练基础模型的前提下持续积累能力，主要有两条路线：一是更新模型参数\cite{zweiger2025seal}；二是维护外部经验或技能库，在推理时检索并注入\cite{zhao2023expel,wang2023voyager}。本文综述后一条路线。
+
+把轨迹转化为可复用的技能并不简单。以 ALFWorld 文本任务为例\cite{shridhar2021alfworld}，一条“把洗净的肥皂放入马桶”的轨迹既包含“交付前先检查目标状态并完成清洗”这一可迁移原则，也包含“肥皂在 2 号台面”这类只对当前房间有效的局部信息；前者值得沉淀，后者若被不加区分地保存便会在换房间后误导智能体。此外，“曾注入技能”“模型按技能行动”与“技能导致成功”是三个不同层次的判断，只有受控实验能够区分。因此，技能自进化需要同时回答技能如何表示、从何获取、凭什么进入技能库、如何检索使用、如何修复退役以及如何评价等问题。
+
+近两年已有若干相关综述：Gao 等从“变什么、何时变、怎么变、在哪变”梳理自进化智能体\cite{gao2025survey}，Fang 等以反馈环框架组织相关研究\cite{fang2025survey}；记忆方面，Hu 等\cite{hu2025memory}、Luo 等\cite{luo2026storage}与 Du\cite{du2026memory}分别从形态功能、演化阶段与读写循环加以划分；技能方面，Li 的生命周期综述\cite{li2026lifecycle}、Zhou 等的阶段综述\cite{zhou2026skillsurvey}与 Ding 等的评估综述\cite{ding2026evalsurvey}提供了不同切分。本文的补充在于：把验证准入与维护治理放在同一框架下，结合 2025---2026 年关于技能质量与评判器可靠性的新证据，并如实呈现负结果、成本与评测陷阱。
+
+本文文献检索于 2026-12-22 完成，来源为通用网页检索与 arXiv API，逐条核对题名、第一作者与提交时间，按问题选取代表性工作。第~\ref{sec:status}~章为国内外研究现状，第~\ref{sec:related}~章按主题陈述国内外相关工作，第~\ref{sec:open}~章归纳共识、争议与研究空白，第~\ref{sec:conclusion}~章为结论。
+
+\section{国内外研究现状}\label{sec:status}
+
+\subsection{概念界定与分类框架}
+
+智能体记忆通常指持久保存、组织并选择性召回信息的机制\cite{du2026memory}。Generative Agents 用记忆流与反思支撑长期行为\cite{park2023generative}；Hu 等按形态将记忆分为 token 级、参数级与潜空间记忆，按功能分为事实记忆、经验记忆与工作记忆，并按动态过程分析其形成、演化与检索\cite{hu2025memory}。在终身学习视角下，智能体需要在感知、记忆与行动之间形成持续适应闭环\cite{zheng2025lifelong}，长期记忆也被视为自进化的基础\cite{jiang2024ltm}。Luo 等进一步把记忆机制分为存储（保留轨迹）、反思（提炼与修正）与经验（抽象为启发式、技能或策略）三阶段\cite{luo2026storage}。
+
+技能处于经验抽象的更高层。Zhou 等将 Agent Skill 定义为在任务约束下协调工具、记忆与运行时上下文的可复用程序性工件\cite{zhou2026skillsurvey}；Li 指出文献中的“技能”至少有代码函数、自然语言指令、SKILL.md 技能包、工作流图、结构化技能记录与学习适配器六类形态\cite{li2026lifecycle}。与记忆相比，经验记忆偏重“发生过什么”与“提炼出什么”，技能更强调“如何完成一类任务”，且部分形态可直接执行；与模型权重相比，外部技能可读、可版本化、可回滚，但需占用推理上下文。
+
+已有分类框架各有侧重。Gao 等的框架适合定位单项工作在自进化版图中的位置，但对记忆与工具内部的生命周期操作展开较少\cite{gao2025survey}；Fang 等的反馈环强调“优化器”这一驱动组件，却较少讨论技能工件的准入与退役\cite{fang2025survey}。Li 基于 124 篇文献审计提出六类技能定义、八阶段生命周期、技能记录 Schema 与十种更新操作符，其核心发现是：准入与修复反复被证明重要，验证器质量会实质影响技能感知强化学习，扁平检索可能随库增长而退化，而现有基准普遍少报库轨迹与安全面\cite{li2026lifecycle}。Zhou 等按表示、获取、检索、演化四阶段组织技能研究\cite{zhou2026skillsurvey}；Ding 等把演化范式归为执行反馈、轨迹蒸馏、压缩与强化学习四类\cite{ding2026evalsurvey}。
+
+综合上述工作，本文将生命周期归并为四个环节：\textbf{获取}（证据获取与提案生成）、\textbf{准入}（验证、退修与接受/拒绝）、\textbf{使用}（表示存储、检索注入与执行反馈）与\textbf{治理}（维护退役、内化迁移、溯源与安全），并用三个横向维度贯穿：演化对象（权重、代码/架构、外部记忆/经验、外部技能库）、演化时机（任务内、任务间、离线）与验证方式（标量奖励、文本反馈、程序化验证、LLM 评审、人工审查）。图~\ref{fig:lifecycle} 给出示意。早期工作集中于获取与使用，近期研究表明准入与治理决定技能库能否长期保持有用。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  stage/.style={draw=#1, line width=1pt, fill=#1!7, rounded corners=3pt,
+                text width=2.95cm, minimum height=2.0cm, align=center, inner sep=5pt},
+  arr/.style={-{Stealth[length=2.4mm,width=1.8mm]}, line width=0.9pt, draw=ink!70},
+  note/.style={font=\footnotesize, text=ink!65, align=center}
+]
+\node[stage=cblue]   (s1) at (0,0)     {\textbf{获取}\\[3pt] 证据获取\\ 提案生成};
+\node[stage=corange] (s2) at (4.0,0)   {\textbf{准入}\\[3pt] 验证\\ 退修 / 接受 / 拒绝};
+\node[stage=caqua]   (s3) at (8.0,0)   {\textbf{使用}\\[3pt] 表示与存储\\ 检索注入·执行反馈};
+\node[stage=cyellow] (s4) at (12.0,0)  {\textbf{治理}\\[3pt] 维护与退役\\ 内化迁移·溯源安全};
+\draw[arr] (s1) -- (s2);
+\draw[arr] (s2) -- (s3);
+\draw[arr] (s3) -- (s4);
+\draw[arr, rounded corners=6pt] (s4.south) -- ++(0,-1.15) -| node[pos=0.25, below, note] {执行轨迹与反馈回到证据层（任务间闭环）} (s1.south);
+\node[draw=ink!20, rounded corners=2pt, fill=ink!3, text width=14.0cm, align=center,
+      inner sep=4pt, font=\footnotesize, text=ink!75] at (6.0,-2.55)
+      {横向维度：演化对象（权重 · 代码/架构 · 外部记忆/经验 · 外部技能库）\;|\; 演化时机（任务内 · 任务间 · 离线）\;|\; 验证方式（标量奖励 · 文本反馈 · 程序化 · LLM 评审 · 人工）};
+\end{tikzpicture}
+\caption{Skill 自进化生命周期统一分析框架（综合 Li\cite{li2026lifecycle}、Zhou 等\cite{zhou2026skillsurvey}与 Gao 等\cite{gao2025survey}的分类整理绘制）}\label{fig:lifecycle}
+\end{figure}
+
+\subsection{国外研究现状}
+
+国外研究大致经历了从单任务反思、跨任务经验提炼到技能库生命周期治理的演进。2023 年前后，Reflexion\cite{shinn2023reflexion}、ExpeL\cite{zhao2023expel}与 Voyager\cite{wang2023voyager}分别确立了语言反思、跨任务经验提炼与可执行技能库三条基础路径；2024---2025 年，AWM\cite{wang2024awm}、Dynamic Cheatsheet\cite{suzgun2025dc}、ACE\cite{zhang2025ace}、ReasoningBank\cite{ouyang2025reasoningbank}、EvolveR\cite{wu2025evolver}与 SkillWeaver\cite{zheng2025skillweaver}等工作把工作流、便笺式上下文、推理记忆与可调用 API 纳入可复用工件。2025---2026 年，研究重心转向准入、维护与评测：SkillsBench\cite{li2026skillsbench}、SkillLearnBench\cite{zhong2026skilllearnbench}与“in the wild”研究\cite{liu2026wild}刻画了技能收益的边界；Ratchet\cite{zhang2026ratchet}、SELM\cite{hu2026selm}、SkillSmith\cite{wei2026skillsmith}、CoEvoSkills\cite{zhang2026coevoskills}与 SkillEvolver\cite{zhang2026skillevolver}分别从退役可靠性、库级管理、预算约束、共同演化验证与部署后反馈推进治理机制。同期，权重内化\cite{zweiger2025seal,yang2026engram}、代码自修改\cite{zhang2025dgm}与零数据自博弈\cite{zhao2025absolutezero,xia2025agent0}构成并行的自进化路线。纳入文献的主题与年份分布见图~\ref{fig:literature}。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/survey/fig-literature.pdf}
+\caption{综述纳入文献的主题与提交年份分布（统计截至 2026-12-22；2026 年数值为截至检索日的篇数）}\label{fig:literature}
+\end{figure}
+
+\subsection{国内研究现状与文献覆盖说明}
+
+从公开文献看，国内高校与产业界团队在智能体记忆、工具调用、技能库与评测基准等方向均有活跃参与，2025---2026 年多篇技能生命周期、技能基准与自进化智能体预印本呈现国内外团队并行推进的态势。需要说明的是，本文检索来源为通用网页与 arXiv，以英文预印本和会议论文为主，未系统检索 CNKI、万方等中文数据库，也未按作者机构统计国别；因此“国外/国内”的划分只反映公开英文文献的总体分布，不代表对国内研究的穷尽覆盖。
+
+\section{国内外相关工作陈述}\label{sec:related}
+
+\subsection{技能表示形态}
+
+\textbf{自然语言经验。} Reflexion 把语言反馈写入情景记忆供同一任务的后续尝试参考\cite{shinn2023reflexion}；ExpeL 从多个训练任务中提炼自然语言洞察，推理时召回而不更新参数\cite{zhao2023expel}；ReasoningBank 从自判定的成功与失败轨迹中蒸馏推理策略\cite{ouyang2025reasoningbank}；EvolveR 离线把轨迹蒸馏为结构化的抽象策略原则库\cite{wu2025evolver}。这类表示灵活、可读、迁移成本低，但依赖模型解释，难以直接验证。
+
+\textbf{便笺与 playbook。} Dynamic Cheatsheet 为黑盒模型维护自整理的简洁便笺，只保留可迁移的策略片段与已验证代码；作者报告 Claude 3.5 Sonnet 在 AIME 上准确率翻倍，GPT-4o 在 Game of 24 上由 10\% 升至 99\%，并在 GPQA-Diamond 与 MMLU-Pro 上分别提升约 9\% 与 8\%\cite{suzgun2025dc}。ACE 将上下文视为可演化 playbook，由 Generator、Reflector 与 Curator 协同，用增量 delta 更新而非整体重写\cite{zhang2025ace}。二者介于提示工程与技能库之间：具备“提炼—更新—复用”的循环，但没有显式的技能 ID、版本与生命周期。
+
+\textbf{结构化记录。} 以 JSON、YAML 或 SKILL.md 目录包显式描述名称、适用条件、步骤、来源、版本与状态，是工程实践与近期综述共同关注的形态\cite{li2026lifecycle}。其优点是可检索、可追溯、可版本化与门控，代价是技能内容仍为自然语言，执行时需模型结合当前合法动作解释。
+
+\textbf{可执行代码与 API。} Voyager 在 Minecraft 中维护不断增长的可执行代码技能库，配合自动课程与带自我验证的迭代提示\cite{wang2023voyager}。SkillWeaver 把网页交互技能合成为带类型签名的可调用 API，在 WebArena 与真实网站上分别取得 31.8\% 与 39.8\% 的相对成功率提升，强智能体合成的 API 迁移给弱智能体时最多带来 54.3\% 的提升\cite{zheng2025skillweaver}。可执行表示便于测试与组合，但通常与环境绑定，需要沙箱与接口维护。
+
+\textbf{工作流。} AWM 从经验中归纳可复用工作流，把实例细节抽象为占位符并按需选择性提供；在 Mind2Web 与 WebArena 上分别带来 24.6\% 与 51.1\% 的相对提升\cite{wang2024awm}。工作流适合长程步骤明显的任务，对条件分支与状态约束的表达有限。表~\ref{tab:forms} 汇总了各形态的取舍。
+
+\begin{table}[htbp]
+\centering\small
+\caption{技能表示形态对比}\label{tab:forms}
+\begin{tabularx}{\linewidth}{L{2.3cm}L{2.3cm}L{2.9cm}L{3.0cm}Y}
+\toprule
+形态 & 代表工作 & 主要优点 & 主要局限 & 可验证性 \\
+\midrule
+自然语言经验 & ExpeL、ReasoningBank、EvolveR & 灵活、可读、迁移成本低 & 依赖模型解释 & 低---中（依赖 LLM 评审） \\
+便笺与 Playbook & Dynamic Cheatsheet、ACE & 轻量、可在线增量更新 & 缺版本与来源结构 & 中（可读但难机械核验） \\
+结构化记录 & SKILL.md 类技能包、结构化规程 & 可检索、追溯、版本化与门控 & 内容为自然语言，需解释执行 & 中---高（字段与来源可核验） \\
+代码/API & Voyager、SkillWeaver & 可执行、可组合、可测试 & 环境绑定、需沙箱维护 & 高（执行测试） \\
+工作流 & AWM & 保留长程步骤结构 & 分支与状态约束表达有限 & 中---高 \\
+权重 & SEAL、ENGRAM & 推理无额外上下文开销 & 训练昂贵、难审计回滚 & 低（黑盒参数） \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{获取途径与技能质量证据}\label{sec:acquisition}
+
+经验来源可归为四类。其一是\textbf{探索与练习}：Voyager 以自动课程驱动探索并沉淀代码技能\cite{wang2023voyager}，SkillWeaver 在新网站上反复执行以打磨 API\cite{zheng2025skillweaver}，代价是交互预算高且探索范围受限。其二是\textbf{成功与失败反思}：Reflexion 与 ExpeL 已如前述；Memento 直接保存成功与失败案例，通过可学习的案例选择策略在线适应而不微调基座模型\cite{zhou2025memento}。其三是\textbf{人工整理的种子技能}：SkillsBench 在 87 个任务、8 个领域、18 种模型---框架配置上采用“无技能—人工整理技能”配对评估，人工技能使平均通过率由 33.9\% 升至 50.5\%（$+16.6$ 个百分点），不同配置增益从 $+4.1$ 到 $+25.7$ 个百分点不等；模块数不超过 3 的聚焦型技能包优于更大或更详尽的技能包\cite{li2026skillsbench}。其四是\textbf{模型自动生成与迭代}，其效果争议最大。
+
+SkillLearnBench 用 20 个技能依赖任务（15 个子域）评估持续学习生成技能的方法，从技能质量、执行轨迹与任务结果三层衡量；所有方法都优于无技能基线，但没有方法能在所有任务与 LLM 上领先，更强的基础模型也不一定生成更好的技能；多轮迭代只有在利用外部反馈时才带来真实改进，单独依赖自我反馈会引发递归漂移\cite{zhong2026skilllearnbench}。Ratchet 的审计给出了更直接的对照：LLM 编写的技能相对无技能为 $+0.0$ 个百分点，人工编写的技能为 $+16.2$ 个百分点；缺乏维护时技能库会发生库漂移，直到注入技能比不注入更差\cite{zhang2026ratchet}。与此相对，CoEvoSkills 让技能生成器与共同演化的替代验证器耦合，在没有真值测试内容时为多文件技能包提供反馈，在 SkillsBench 上优于五个基线\cite{zhang2026coevoskills}；SkillEvolver 用元技能在部署后依据其他使用者的失败迭代技能，并以新鲜智能体审计检测泄漏与静默绕过，在 83 个 SkillsBench 任务上报告 56.8\% 的准确率，高于人工整理技能的 43.6\% 与无技能的 29.9\%\cite{zhang2026skillevolver}。此外，EvoAgent 采用离线会话回顾提出技能、由人确认后启用\cite{zhang2026evoagent}，MUSE-Autoskill 与 VISE 分别探索技能创建—记忆—管理—评估一体化与无任务验证器时借助工具实现反馈\cite{lin2026muse,liu2026vise}。
+
+综合来看，影响自生成技能效果的关键不是“是否由模型生成”，而是是否存在独立、可执行的验证闭环，以及学习信号是否来自真实使用而非模型自说自话。一次性、无维护的自动生成容易失败；引入共同演化验证器、部署反馈与过拟合审计后结果显著改善，但 CoEvoSkills 与 SkillEvolver 仍属单篇论文的自报结果，配置与基线各异，稳健性有待独立复现。
+
+与技能提炼相关的警示来自记忆研究。Zhang 等发现，由 LLM 持续整合更新的巩固型记忆效用先升后降，甚至低于无记忆基线；即使从正确解出发整合，GPT-5.4 仍会在 54\% 的此前已解 ARC-AGI 问题上失败；问题出在整合步骤，仅保留原始情节记忆的对照与若干整合器表现相当\cite{zhang2026usefulmemories}。其含义是：原始运行证据不能被技能更新覆盖，技能整合应有显式门控。
+
+\subsection{检索、注入与执行使用}\label{sec:retrieval}
+
+技能库变大后，“拿哪些技能给智能体看”成为独立问题。AWM 只按需选择性提供工作流\cite{wang2024awm}；ReasoningBank 通过记忆检索召回推理策略\cite{ouyang2025reasoningbank}；ACE 以完整 playbook 加增量编辑为主，不强调逐任务检索\cite{zhang2025ace}。Li 的生命周期综述指出，扁平检索可能随技能库增长而退化\cite{li2026lifecycle}。Liu 等在更现实的设置下评估：智能体需从约 3.4 万条真实技能中自行检索，且没有针对当前任务手工定制的技能时，收益随设置趋于现实而持续衰减，最困难设置下通过率接近无技能基线；查询特异性的技能精炼可在初始技能具有一定相关性时显著挽回损失，并在 Terminal-Bench 2.0 上把 Claude Opus 4.6 通过率由 57.7\% 提升到 65.5\%\cite{liu2026wild}。这说明检索质量与检索后的精炼可能比注入条数更重要。
+
+注入方式上，ACE 明确关注两类失败模式：拒绝压缩细节导致的“简洁性偏差”与反复整体重写导致的“上下文坍塌”\cite{zhang2025ace}；SkillsBench 的聚焦型技能包优势与 Dynamic Cheatsheet 只保留简洁可迁移片段的做法\cite{suzgun2025dc}都说明\textbf{价值密度}比文本长度更重要。自然语言规程要求模型结合当前观察与合法动作解释执行；SkillWeaver 式 API 则只需决定是否调用与传参\cite{zheng2025skillweaver}，执行路径更确定但依赖接口支持。即使技能正确注入并被理解，任务仍可能失败于目标搜索、物体辨认与多子目标跟踪等执行瓶颈；Li 把“技能被检索却未转化为成功”称为“使用—效用落差”，并指出其报告不足\cite{li2026lifecycle}。因此技能自进化不能替代执行能力，其收益上限受执行瓶颈约束。
+
+技能演化与提示优化有方法上的亲缘关系。OPRO 用 LLM 迭代优化提示\cite{yang2023opro}，TextGrad 用自然语言反馈优化复合系统的文本组件\cite{yuksekgonul2024textgrad}，ACE 与 Dynamic Cheatsheet 则把优化对象扩展为随任务历史演化的上下文\cite{zhang2025ace,suzgun2025dc}。区别在于，提示优化通常只维护一个面向任务分布的工件，较少处理来源追踪、版本冲突与退役；技能库必须面对多条知识共存、冲突以及随时间膨胀的问题，因此需要生命周期治理。
+
+\subsection{更新、质量门控与生命周期治理}\label{sec:skills}
+
+Li 的生命周期综述把技能库更新归纳为十种操作符\cite{li2026lifecycle}。现有系统的覆盖范围差异很大：Voyager 与 SkillWeaver 主要“只增不减”\cite{wang2023voyager,zheng2025skillweaver}；EvolveR 在离线蒸馏中加入效用评分与剪枝\cite{wu2025evolver}，EvoLib 在即时效用与长期价值之间加权整合\cite{xu2026evolib}；SELM 把演化表述为库级管理，联合考虑检索、更新与生命周期并维护置信度与效用信号\cite{hu2026selm}；SkillSmith 在有限上下文与迭代预算下形式化外部策略演化，引入四类类型化操作，并把失败提案蒸馏为版本范围内的禁则以约束后续修复\cite{wei2026skillsmith}。在退役方面，Ratchet 按每个技能的实测贡献驱逐，给技能库设置容量上限并约束技能合成，在困难的 MBPP+ 切片上把保留集 pass@1 提升 $+0.328$\cite{zhang2026ratchet}。
+
+准入是技能自进化与普通经验检索的分水岭：系统必须在候选技能进入技能库之前决定接受、退修或拒绝。现有验证信号可按确定性到语义性、低成本到高成本排列（表~\ref{tab:gate}）。
+
+\begin{table}[htbp]
+\centering\small
+\caption{常见准入与验证机制对比}\label{tab:gate}
+\begin{tabularx}{\linewidth}{L{2.2cm}L{2.5cm}L{2.7cm}L{2.9cm}Y}
+\toprule
+机制 & 判定依据 & 主要优点 & 主要风险 & 代表工作 \\
+\midrule
+结构与溯源 & Schema、字段、版本、来源存在性 & 低成本、确定性、可复现 & 无法判断语义质量 & 生命周期综述、技能包规范 \\
+执行/测试 & 环境结果、单元测试、可验证奖励 & 客观、直接 & 覆盖域有限，可能奖励投机 & Voyager、DGM、零数据自博弈 \\
+事实核验 & 对照原始运行核对结构化声明 & 可追溯、保守 & 只覆盖可机械核验的事实 & CoVe、CRITIC \\
+LLM 质量评审 & 多维 rubric、PASS/\allowbreak PARTIAL/\allowbreak FAIL & 覆盖泛化性、可执行性等语义维度 & 自偏好、位置/冗长偏差、共同模型盲点 & LLM-as-a-Judge、ACE、SkillEvolver 审计 \\
+替代验证器 & 可学习验证器提供反馈 & 无真值测试时仍可迭代 & 验证器自身漂移或被绕过 & CoEvoSkills、SkillEvolver \\
+人工审查 & 人工标注与规则判断 & 语义判断的黄金标准 & 成本高、规模受限 & EvoAgent \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{（1）结构与溯源校验。} 最基础的一层用确定性规则检查提案结构、操作枚举、目标技能与版本、来源证据是否真实以及基线快照是否匹配。它成本低、可完全复现，能拦住格式错误、越界修改与伪造来源，但无法判断内容价值。
+
+\textbf{（2）执行与测试验证。} 当技能可执行或可在可验证环境中运行时，最直接的验证是执行结果。Voyager 的迭代提示包含自我验证\cite{wang2023voyager}；DGM 用编码基准验证每一次自我修改\cite{zhang2025dgm}；零数据自博弈依赖可验证奖励筛选任务与解答\cite{zhao2025absolutezero}。其客观性最强，但受限于环境是否提供可靠验证器，以及可能的奖励投机。
+
+\textbf{（3）确定性事实核验。} 介于规则与自由评审之间，把提案中的可验证声明逐条对应到原始证据。Chain-of-Verification 通过独立回答验证问题减少幻觉\cite{dhuliawala2023cove}，CRITIC 借助外部工具交互提供批评\cite{gou2023critic}。事实核验能拦住“声称某步完成但该步并未发生”之类的矛盾，但不能判断建议能否跨实例使用。
+
+\textbf{（4）LLM 质量评审。} 对可泛化性、可执行性、适用条件与库内一致性等语义维度，目前普遍借助 LLM 评审。然而其固有风险明显：无外部反馈时模型的内在自我纠错可能降低推理表现\cite{huang2023cannot}；评判者会识别并偏好自身生成\cite{panickssery2024selfpref}，也存在位置、冗长等偏差\cite{zheng2023judge}；过程级验证器优于仅看最终结果的研究\cite{lightman2023verify}则说明验证信号越接近中间事实越可靠。生成器与评审器即使提示独立、共用同一底层模型时仍可能共享偏差。
+
+\textbf{（5）替代与共同演化验证器。} 缺少真值测试时，CoEvoSkills 用与生成器共同演化的替代验证器提供反馈\cite{zhang2026coevoskills}；SkillEvolver 用新鲜智能体做审计以检测泄漏与静默绕过\cite{zhang2026skillevolver}。这类方法试图兼顾无真值与可靠性，但验证器自身也可能漂移或被绕过，需要独立评估。
+
+\textbf{（6）人工审查。} 人工审查是语义质量的黄金标准，但成本高、难规模化；EvoAgent 采用离线回顾提出技能、由人确认后启用即是一例\cite{zhang2026evoagent}。缺少独立人工标注时，LLM 评审的误接受率与误拒绝率无法被可靠估计。
+
+\textbf{（7）评审器可靠性的理论边界。} Ratchet 给出了值得注意的结果：若技能得分来自会把失败误判为成功的 LLM 评判者，那么在给定驱逐阈值下无论样本量多大都不会退役任何技能；把误判分为“漏报失败”与“误报成功”后，后者会系统性移位驱逐统计量且无法在规则内部被修正；端到端任务分数还是糟糕的警报器，其移动幅度小且不单调\cite{zhang2026ratchet}。这意味着准入机制的可靠性不能只靠成功率间接判断，必须直接度量评判器的错误率并据此设计保守规则。
+
+技能库持续演化时，维护与治理的重要性会超过“新增”。现有文献揭示了四类退化机制：\textbf{库漂移与膨胀}，缺乏维护的技能库会增长到注入技能比不注入更差\cite{zhang2026ratchet}，扁平检索随库增长而退化\cite{li2026lifecycle}；\textbf{整合退化}，持续由 LLM 重写的抽象记忆会先升后降\cite{zhang2026usefulmemories}；\textbf{过时与冲突}，环境或底层模型变化后旧技能可能产生负迁移，需要合并、退役与回滚机制\cite{hu2026selm,wei2026skillsmith}；\textbf{安全与治理}，生命周期综述与技能综述均把来源追踪、回滚、安全更新与可验证的安全技能生态列为开放挑战\cite{li2026lifecycle,zhou2026skillsurvey,ding2026evalsurvey}。总之，没有单一完美验证机制——规则与事实核验可靠但覆盖窄，执行验证客观但受限于环境，LLM 评审覆盖广但有偏差风险，替代验证器仍需独立评估，人工审查可靠但昂贵——验证机制本身也需要被评估，应直接度量误接受率、误拒绝率、修订效果与评判器可靠性，而不只看最终任务成功率。
+
+\subsection{其他自进化范式：权重内化、代码自修改与零数据自博弈}\label{sec:paradigms}
+
+\textbf{权重内化。} SEAL 让模型为新输入生成自编辑，经监督微调写入权重，外层再以更新后的下游表现为奖励训练模型产生更有效的自编辑\cite{zweiger2025seal}。其优势是推理时无需额外上下文，代价是梯度更新、可能遗忘且难以逐条审计。ENGRAM 研究从外部经验到权重的“经验证整合”，决定哪些经验值得训练以及何时可让对应外部记录退出检索\cite{yang2026engram}，暗示外部技能库可作为可审计证据层，权重内化可作为通过验证后的压缩层。
+
+\textbf{代码与架构自修改。} STOP 用语言模型驱动的脚手架程序改进自身\cite{zelikman2023stop}；ADAS 用元智能体搜索新的智能体系统设计\cite{hu2024adas}；Gödel Agent 让智能体通过提示动态修改自身逻辑与行为\cite{yin2024godel}；SICA 展示编码智能体可自主编辑自身并提升基准表现\cite{robeyns2025sica}；Darwin Gödel Machine（DGM）维护自修改编码智能体档案，通过开放进化搜索不断生成变体，在 SWE-bench 上由 20.0\% 提升到 50.0\%、Polyglot 上由 14.2\% 提升到 30.7\%，并在沙箱与人工监督下完成实验\cite{zhang2025dgm}。这类方法能改变工具与控制流，但修改范围难以预先约束，可解释性与安全性风险更高。
+
+\textbf{零数据自博弈。} Absolute Zero 在零数据下让模型自提任务并求解，用代码执行等可验证信号作为奖励\cite{zhao2025absolutezero}；R-Zero 让挑战者与求解者协同进化\cite{huang2025rzero}；Agent0 引入课程智能体与执行智能体，通过工具集成推理扩展任务复杂度\cite{xia2025agent0}；AgentEvolver 组合自动任务生成、经验获取与策略优化\cite{zhai2025agentevolver}。这些方法在数学、代码等可验证领域有潜力，但依赖强验证器与较大训练算力，任务空间受可验证性约束。
+
+长期记忆系统为外部路线提供了基础设施：MemGPT 借鉴操作系统分页管理分层记忆\cite{packer2023memgpt}，A-MEM 提供动态组织与更新能力\cite{xu2025amem}，Mem0 面向生产环境做记忆抽取、整合与检索\cite{chhikara2025mem0}，MemoryBank 引入带遗忘机制的长期记忆\cite{zhong2023memorybank}。四条路线并非互斥：权重内化持久而难审计，代码自修改能力上限高但风险大，外部记忆/经验灵活但依赖检索，外部技能库可版本化与回滚但占用上下文；CoEvoSkills、SkillEvolver 与 ENGRAM 已显示不同层次的融合趋势。
+
+\subsection{评测基准与实验方法}\label{sec:evaluation}
+
+ALFWorld 把文本世界与 ALFRED 家务任务对齐，覆盖放置、清洗、冷却、加热、双物体与灯光等任务\cite{shridhar2021alfworld}；WebShop 提供网页购物交互环境\cite{yao2022webshop}；ScienceWorld 提供小学科学实验类文本任务\cite{wang2022scienceworld}。2026 年出现了多项面向技能本身的基准（表~\ref{tab:bench}）：SkillsBench 以确定性验证器和“无技能—人工整理技能”配对评估技能效用\cite{li2026skillsbench}；SkillLearnBench 聚焦持续学习生成技能的方法比较\cite{zhong2026skilllearnbench}；“in the wild”研究把评测推向从大规模真实技能中检索的现实设置\cite{liu2026wild}。Ding 等把现有技能基准归为六类并指出覆盖缺口\cite{ding2026evalsurvey}；Li 等指出基准普遍少报库轨迹、使用—效用落差与安全面\cite{li2026lifecycle}。
+
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{技能相关基准概览}\label{tab:bench}
+\begin{tabularx}{\linewidth}{L{2.9cm}L{3.0cm}L{3.2cm}Y}
+\toprule
+基准/研究 & 任务与环境 & 对照设置 & 评测重点与局限 \\
+\midrule
+SkillsBench\cite{li2026skillsbench} & 87 任务、8 领域；确定性验证器 & 无技能 vs 人工整理技能，18 种模型—框架配置 & 技能效用、聚焦型技能包优势；静态基准，不含演化过程 \\
+SkillLearnBench\cite{zhong2026skilllearnbench} & 20 任务、15 子域 & 多种持续学习生成方法 vs 无技能 & 技能质量、执行轨迹与任务结果；覆盖方法有限 \\
+How Well Do Agentic Skills Work in the Wild\cite{liu2026wild} & 约 3.4 万条真实技能检索；Terminal-Bench 2.0 & 逐步逼近现实的设置 vs 无技能/手工定制技能 & 检索与精炼、收益衰减；非长期库演化 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+综合相关综述\cite{li2026lifecycle,ding2026evalsurvey}，技能自进化应报告四层指标：\textbf{任务层}（成功率、决策步数、终止原因、输入输出 Token 与费用）；\textbf{技能与库层}（技能数与版本变化、注入条数与命中率、新增/修订/合并/退役比例、库规模曲线）；\textbf{门控质量层}（接受率、退修率、修订后再通过率、误接受率与误拒绝率、评审器一致性）；\textbf{学习与成本层}（学习与冻结评估表现、学习各角色用量、评估节省能否摊销学习成本）。方法学上需特别防范几类问题：数据泄漏，即保留测试任务的反馈被用于生成技能或调参；统计单位混用，即同一任务或房间内的观测相关却被当作独立样本；技术失败与补跑未保留在首评分母中；以及只报告评估推理节省而忽略学习阶段总成本。此外，机制证据要区分“注入”“采纳”与“导致”，离线回放或人工挑选后缀不能当作模型成绩。
+
+\section{研究评述与研究空白}\label{sec:open}
+
+本领域已有若干较强共识：外部程序性知识可以有用，但收益依赖技能质量、任务相关性与知识稀缺程度\cite{li2026skillsbench,liu2026wild,zhang2026ratchet}；准入、验证与维护是生命周期关键，缺乏维护的库会漂移或退化\cite{li2026lifecycle,zhang2026ratchet,zhang2026usefulmemories}；自反馈易漂移，外部反馈（执行结果、工具、验证器、人工审查）更可靠\cite{huang2023cannot,zhong2026skilllearnbench,panickssery2024selfpref}；检索更多内容不必然更好\cite{li2026lifecycle,liu2026wild,li2026skillsbench}。
+
+主要争议有三：其一，自生成技能能否超越人工技能——SkillsBench 与 Ratchet 提示一次性或缺乏维护的自动生成效果有限，CoEvoSkills 与 SkillEvolver 则报告通过共同演化验证与部署反馈可以超过人工\cite{li2026skillsbench,zhang2026ratchet,zhang2026coevoskills,zhang2026skillevolver}；其二，持续整合是否值得——经验蒸馏方法主张提炼原则\cite{ouyang2025reasoningbank,zhang2025ace,wu2025evolver}，而 Useful Memories 发现持续整合会退化\cite{zhang2026usefulmemories}；其三，LLM 评审能否作为可靠把关者——LLM-as-a-Judge 已被广泛使用\cite{zheng2023judge}，但自偏好、自我纠错局限与评判器误判率边界说明其可靠性需要直接度量\cite{panickssery2024selfpref,huang2023cannot,zhang2026ratchet}。
+
+结合文献梳理以及对技能库运行过程的观察，本文认为以下空白尤为关键：
+
+\begin{enumerate}
+  \item \textbf{可控归因与组件级消融。} 现有系统常同时改变生成器、评审器、修订与检索，端到端成功率无法说明收益来源；领域内缺少预注册配对实验、组件级消融（如仅规则检查、仅事实核验、仅 LLM 评审的分别贡献）与跨环境重复。
+  \item \textbf{验证器的可靠性理论与实证边界。} 需要研究在评判者会误判时何时接受、退修、拒绝或退役的决策规则，直接估计误接受率与误拒绝率，并设计确定性核验、执行测试、独立评审与人工抽检的多信号融合。Ratchet 是一个起点，但其假设仍需更多任务检验\cite{zhang2026ratchet}。
+  \item \textbf{库级评测与负结果报告。} 现有基准多关注静态技能包或最终成功率，少报技能创建、修订、合并、退役与回滚轨迹，以及被拒绝候选、库规模、冲突率、检索退化与使用—效用落差\cite{li2026lifecycle,ding2026evalsurvey}。
+  \item \textbf{成本—收益的统一核算。} 学习阶段（探索、生成、评审、修订、重试）的消耗常被忽略；评估阶段的上下文节省往往是一次性的，能否摊销、需要多少后续任务才收回学习成本，应成为标准报告项。
+  \item \textbf{跨模型、跨环境迁移与在线持续学习。} SkillWeaver 显示强智能体合成的 API 可迁移给弱智能体\cite{zheng2025skillweaver}，但跨模型版本、跨环境与长期在线演化证据仍有限；测试时持续演化与离线冻结评估的协议也需区分\cite{xu2026evolib,suzgun2025dc}。
+  \item \textbf{安全治理与混合内化。} 技能共享会引入提示注入、数据泄露、过时或恶意技能，需要来源验证、版本回滚、权限隔离与审计，并把安全评估纳入生命周期基准\cite{li2026lifecycle,zhou2026skillsurvey,ding2026evalsurvey}；同时可探索如何把经验证的外部技能选择性内化为权重并保留外部证据层\cite{yang2026engram}。
+\end{enumerate}
+
+\section{结论}\label{sec:conclusion}
+
+本文以技能生命周期为主线综述了大模型智能体 Skill 自进化研究。领域关注点正在从“能否提取技能”转向“哪些技能值得进入库、凭什么进入”，从不断追加转向准入、修复、退役与治理，从单一成功率转向包含库轨迹、验证质量与全流程成本的多维评估。人工整理或经充分验证的结构化技能在合适任务上有稳定收益，而自生成技能的收益取决于是否存在独立可信的验证闭环；LLM 评审与自我反馈存在偏差与退化风险，需要确定性核验、执行测试、独立评审与人工审查等多信号约束，并对验证器本身进行评估。
+
+总体而言，Skill 自进化要从“可以运行”走向“可以信赖”，仍需在可控归因、验证器可靠性度量、库级负结果报告、学习成本摊销、跨模型跨环境验证与安全治理等方面继续推进。
+
+%BEGIN-REFS
+\begin{thebibliography}{99}
+\footnotesize
+\raggedright
+\setlength{\itemsep}{1pt}
+\bibitem{yao2023react} Yao S, et al. ReAct: Synergizing Reasoning and Acting in Language Models. \href{https://arxiv.org/abs/2210.03629}{arXiv:2210.03629}, 2022（ICLR 2023）.
+\bibitem{wei2022cot} Wei J, et al. Chain-of-Thought Prompting Elicits Reasoning in Large Language Models. \href{https://arxiv.org/abs/2201.11903}{arXiv:2201.11903}, 2022.
+\bibitem{zweiger2025seal} Zweiger A, et al. Self-Adapting Language Models. \href{https://arxiv.org/abs/2506.10943}{arXiv:2506.10943}, 2025.
+\bibitem{zhao2023expel} Zhao A, et al. ExpeL: LLM Agents Are Experiential Learners. \href{https://arxiv.org/abs/2308.10144}{arXiv:2308.10144}, 2023（AAAI 2024）.
+\bibitem{wang2023voyager} Wang G, et al. Voyager: An Open-Ended Embodied Agent with Large Language Models. \href{https://arxiv.org/abs/2305.16291}{arXiv:2305.16291}, 2023（TMLR 2024）.
+\bibitem{shridhar2021alfworld} Shridhar M, et al. ALFWorld: Aligning Text and Embodied Environments for Interactive Learning. \href{https://arxiv.org/abs/2010.03768}{arXiv:2010.03768}, 2020（ICLR 2021）.
+\bibitem{gao2025survey} Gao H, et al. A Survey of Self-Evolving Agents: What, When, How, and Where to Evolve on the Path to Artificial Super Intelligence. \href{https://arxiv.org/abs/2507.21046}{arXiv:2507.21046}, 2025（v4 2026；TMLR 2026）.
+\bibitem{fang2025survey} Fang J, et al. A Comprehensive Survey of Self-Evolving AI Agents: A New Paradigm Bridging Foundation Models and Lifelong Agentic Systems. \href{https://arxiv.org/abs/2508.07407}{arXiv:2508.07407}, 2025.
+\bibitem{hu2025memory} Hu Y, et al. Memory in the Age of AI Agents: Forms, Functions and Dynamics. \href{https://arxiv.org/abs/2512.13564}{arXiv:2512.13564}, 2025.
+\bibitem{luo2026storage} Luo J, et al. From Storage to Experience: A Survey on the Evolution of LLM Agent Memory Mechanisms. \href{https://arxiv.org/abs/2605.06716}{arXiv:2605.06716}, 2026（ACL 2026 Findings）.
+\bibitem{du2026memory} Du P. Memory for Autonomous LLM Agents: Mechanisms, Evaluation, and Emerging Frontiers. \href{https://arxiv.org/abs/2603.07670}{arXiv:2603.07670}, 2026.
+\bibitem{li2026lifecycle} Li Y. Dynamic Agent Skills: A Lifecycle Survey and Taxonomy of Evolving Skill Libraries. \href{https://arxiv.org/abs/2607.10113}{arXiv:2607.10113}, 2026（TMLR 2026）.
+\bibitem{zhou2026skillsurvey} Zhou Y, et al. A Comprehensive Survey on Agent Skills: Taxonomy, Techniques, and Applications. \href{https://arxiv.org/abs/2605.07358}{arXiv:2605.07358}, 2026.
+\bibitem{ding2026evalsurvey} Ding K, et al. Agent Skill Evaluation and Evolution: Frameworks and Benchmarks. \href{https://arxiv.org/abs/2606.11435}{arXiv:2606.11435}, 2026.
+\bibitem{park2023generative} Park J S, et al. Generative Agents: Interactive Simulacra of Human Behavior. \href{https://arxiv.org/abs/2304.03442}{arXiv:2304.03442}, 2023.
+\bibitem{zheng2025lifelong} Zheng J, et al. Lifelong Learning of Large Language Model based Agents: A Roadmap. \href{https://arxiv.org/abs/2501.07278}{arXiv:2501.07278}, 2025（IEEE TPAMI accepted）.
+\bibitem{jiang2024ltm} Jiang X, et al. Long Term Memory: The Foundation of AI Self-Evolution. \href{https://arxiv.org/abs/2410.15665}{arXiv:2410.15665}, 2024.
+\bibitem{shinn2023reflexion} Shinn N, et al. Reflexion: Language Agents with Verbal Reinforcement Learning. \href{https://arxiv.org/abs/2303.11366}{arXiv:2303.11366}, 2023（NeurIPS 2023）.
+\bibitem{wang2024awm} Wang Z Z, et al. Agent Workflow Memory. \href{https://arxiv.org/abs/2409.07429}{arXiv:2409.07429}, 2024.
+\bibitem{suzgun2025dc} Suzgun M, et al. Dynamic Cheatsheet: Test-Time Learning with Adaptive Memory. \href{https://arxiv.org/abs/2504.07952}{arXiv:2504.07952}, 2025.
+\bibitem{zhang2025ace} Zhang Q, et al. Agentic Context Engineering: Evolving Contexts for Self-Improving Language Models. \href{https://arxiv.org/abs/2510.04618}{arXiv:2510.04618}, 2025（ICLR 2026）.
+\bibitem{ouyang2025reasoningbank} Ouyang S, et al. ReasoningBank: Scaling Agent Self-Evolving with Reasoning Memory. \href{https://arxiv.org/abs/2509.25140}{arXiv:2509.25140}, 2025（ICLR 2026）.
+\bibitem{wu2025evolver} Wu R, et al. EvolveR: Self-Evolving LLM Agents through an Experience-Driven Lifecycle. \href{https://arxiv.org/abs/2510.16079}{arXiv:2510.16079}, 2025（ICML 2026）.
+\bibitem{zheng2025skillweaver} Zheng B, et al. SkillWeaver: Web Agents can Self-Improve by Discovering and Honing Skills. \href{https://arxiv.org/abs/2504.07079}{arXiv:2504.07079}, 2025.
+\bibitem{li2026skillsbench} Li X, et al. SkillsBench: Benchmarking How Well Agent Skills Work Across Diverse Tasks. \href{https://arxiv.org/abs/2602.12670}{arXiv:2602.12670}, 2026.
+\bibitem{zhong2026skilllearnbench} Zhong S, et al. SkillLearnBench: Benchmarking Continual Learning Methods for Agent Skill Generation on Real-World Tasks. \href{https://arxiv.org/abs/2604.20087}{arXiv:2604.20087}, 2026.
+\bibitem{liu2026wild} Liu Y, et al. How Well Do Agentic Skills Work in the Wild: Benchmarking LLM Skill Usage in Realistic Settings. \href{https://arxiv.org/abs/2604.04323}{arXiv:2604.04323}, 2026.
+\bibitem{zhang2026ratchet} Zhang X, et al. Ratchet: How Reliable Must an LLM Judge Be to Retire a Skill? \href{https://arxiv.org/abs/2605.22148}{arXiv:2605.22148}, 2026.
+\bibitem{hu2026selm} Hu M, et al. SELM: Self-Evolving Library Management for Multi-Skill Agent Optimization. \href{https://arxiv.org/abs/2610.24630}{arXiv:2610.24630}, 2026.
+\bibitem{wei2026skillsmith} Wei Y, et al. SkillSmith: Co-Evolving Skills and Tools for Self-Improving Agent Systems. \href{https://arxiv.org/abs/2606.01314}{arXiv:2606.01314}, 2026.
+\bibitem{zhang2026coevoskills} Zhang H, et al. CoEvoSkills: Self-Evolving Agent Skills via Co-Evolutionary Verification. \href{https://arxiv.org/abs/2604.01687}{arXiv:2604.01687}, 2026（COLM accepted）.
+\bibitem{zhang2026skillevolver} Zhang G, et al. SkillEvolver: Skill Learning as a Meta-Skill. \href{https://arxiv.org/abs/2605.10500}{arXiv:2605.10500}, 2026.
+\bibitem{yang2026engram} Yang R, et al. ENGRAM: From Agent Experience to Weights through Verified Consolidation. \href{https://arxiv.org/abs/2611.09472}{arXiv:2611.09472}, 2026.
+\bibitem{zhang2025dgm} Zhang J, et al. Darwin Gödel Machine: Open-Ended Evolution of Self-Improving Agents. \href{https://arxiv.org/abs/2505.22954}{arXiv:2505.22954}, 2025.
+\bibitem{zhao2025absolutezero} Zhao A, et al. Absolute Zero: Reinforced Self-play Reasoning with Zero Data. \href{https://arxiv.org/abs/2505.03335}{arXiv:2505.03335}, 2025.
+\bibitem{xia2025agent0} Xia P, et al. Agent0: Unleashing Self-Evolving Agents from Zero Data via Tool-Integrated Reasoning. \href{https://arxiv.org/abs/2511.16043}{arXiv:2511.16043}, 2025（COLM 2026）.
+\bibitem{zhou2025memento} Zhou H, et al. Memento: Fine-tuning LLM Agents without Fine-tuning LLMs. \href{https://arxiv.org/abs/2508.16153}{arXiv:2508.16153}, 2025.
+\bibitem{zhang2026evoagent} Zhang A, et al. EvoAgent: An Evolvable Agent Framework with Skill Learning and Multi-Agent Delegation. \href{https://arxiv.org/abs/2604.20133}{arXiv:2604.20133}, 2026.
+\bibitem{lin2026muse} Lin H, et al. MUSE-Autoskill: Self-Evolving Agents via Skill Creation, Memory, Management, and Evaluation. \href{https://arxiv.org/abs/2605.27366}{arXiv:2605.27366}, 2026.
+\bibitem{liu2026vise} Liu Y, et al. VISE: Verifier-Independent Skill Self-Evolution with Feedback from Tool Implementations. \href{https://arxiv.org/abs/2611.32480}{arXiv:2611.32480}, 2026.
+\bibitem{zhang2026usefulmemories} Zhang D, et al. Useful Memories Become Faulty When Continuously Updated by LLMs. \href{https://arxiv.org/abs/2605.12978}{arXiv:2605.12978}, 2026.
+\bibitem{yang2023opro} Yang C, et al. Large Language Models as Optimizers. \href{https://arxiv.org/abs/2309.03409}{arXiv:2309.03409}, 2023（ICLR 2024）.
+\bibitem{yuksekgonul2024textgrad} Yuksekgonul M, et al. TextGrad: Automatic “Differentiation” via Text. \href{https://arxiv.org/abs/2406.07496}{arXiv:2406.07496}, 2024.
+\bibitem{xu2026evolib} Xu W, et al. Test-Time Learning with an Evolving Library. \href{https://arxiv.org/abs/2605.14477}{arXiv:2605.14477}, 2026（NeurIPS 2026）.
+\bibitem{dhuliawala2023cove} Dhuliawala S, et al. Chain-of-Verification Reduces Hallucination in Large Language Models. \href{https://arxiv.org/abs/2309.11495}{arXiv:2309.11495}, 2023.
+\bibitem{gou2023critic} Gou Z, et al. CRITIC: Large Language Models Can Self-Correct with Tool-Interactive Critiquing. \href{https://arxiv.org/abs/2305.11738}{arXiv:2305.11738}, 2023（ICLR 2024）.
+\bibitem{huang2023cannot} Huang J, et al. Large Language Models Cannot Self-Correct Reasoning Yet. \href{https://arxiv.org/abs/2310.01798}{arXiv:2310.01798}, 2023（ICLR 2024）.
+\bibitem{panickssery2024selfpref} Panickssery A, et al. LLM Evaluators Recognize and Favor Their Own Generations. \href{https://arxiv.org/abs/2404.13076}{arXiv:2404.13076}, 2024.
+\bibitem{zheng2023judge} Zheng L, et al. Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena. \href{https://arxiv.org/abs/2306.05685}{arXiv:2306.05685}, 2023（NeurIPS 2023 Datasets and Benchmarks Track）.
+\bibitem{lightman2023verify} Lightman H, et al. Let's Verify Step by Step. \href{https://arxiv.org/abs/2305.20050}{arXiv:2305.20050}, 2023.
+\bibitem{zelikman2023stop} Zelikman E, et al. Self-Taught Optimizer (STOP): Recursively Self-Improving Code Generation. \href{https://arxiv.org/abs/2310.02304}{arXiv:2310.02304}, 2023（COLM 2024）.
+\bibitem{hu2024adas} Hu S, et al. Automated Design of Agentic Systems. \href{https://arxiv.org/abs/2408.08435}{arXiv:2408.08435}, 2024.
+\bibitem{yin2024godel} Yin X, et al. Gödel Agent: A Self-Referential Agent Framework for Recursive Self-Improvement. \href{https://arxiv.org/abs/2410.04444}{arXiv:2410.04444}, 2024（ACL 2025 main）.
+\bibitem{robeyns2025sica} Robeyns M, et al. A Self-Improving Coding Agent. \href{https://arxiv.org/abs/2504.15228}{arXiv:2504.15228}, 2025.
+\bibitem{huang2025rzero} Huang C, et al. R-Zero: Self-Evolving Reasoning LLM from Zero Data. \href{https://arxiv.org/abs/2508.05004}{arXiv:2508.05004}, 2025.
+\bibitem{zhai2025agentevolver} Zhai Y, et al. AgentEvolver: Towards Efficient Self-Evolving Agent System. \href{https://arxiv.org/abs/2511.10395}{arXiv:2511.10395}, 2025.
+\bibitem{packer2023memgpt} Packer C, et al. MemGPT: Towards LLMs as Operating Systems. \href{https://arxiv.org/abs/2310.08560}{arXiv:2310.08560}, 2023.
+\bibitem{xu2025amem} Xu W, et al. A-MEM: Agentic Memory for LLM Agents. \href{https://arxiv.org/abs/2502.12110}{arXiv:2502.12110}, 2025（NeurIPS 2025）.
+\bibitem{chhikara2025mem0} Chhikara P, et al. Mem0: Building Production-Ready AI Agents with Scalable Long-Term Memory. \href{https://arxiv.org/abs/2504.19413}{arXiv:2504.19413}, 2025.
+\bibitem{zhong2023memorybank} Zhong W, et al. MemoryBank: Enhancing Large Language Models with Long-Term Memory. \href{https://arxiv.org/abs/2305.10250}{arXiv:2305.10250}, 2023.
+\bibitem{yao2022webshop} Yao S, et al. WebShop: Towards Scalable Real-World Web Interaction with Grounded Language Agents. \href{https://arxiv.org/abs/2207.01206}{arXiv:2207.01206}, 2022（NeurIPS 2022）.
+\bibitem{wang2022scienceworld} Wang R, et al. ScienceWorld: Is your Agent Smarter than a 5th Grader? \href{https://arxiv.org/abs/2203.07540}{arXiv:2203.07540}, 2022（EMNLP 2022）.
+\end{thebibliography}
+%END-REFS
+
+\end{document}

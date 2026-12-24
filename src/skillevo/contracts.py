@@ -1,5 +1,9 @@
 """Public execution records. Consumers need Pydantic, independently of ALFWorld."""
 
+# 创新点 1（见 reports/s8/技术创新报告.md 第 4.6 节）：分层执行事实与经验证据链。
+# TaskSpec / StepRecord / TaskRun 只记录可核验的原始执行事实；
+# 下游 Experience 与 Skill 通过稳定 task_id、run_id 与快照溯源回这些事实。
+
 from datetime import datetime, timezone
 from typing import Annotated, Literal, Self
 

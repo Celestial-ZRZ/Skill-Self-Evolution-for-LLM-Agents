@@ -6,6 +6,9 @@
 真实任务成功率或阶段验收结论。
 """
 
+# 创新点 3（见 reports/s8/技术创新报告.md 第 4.6 节）：混合质量门控的可选离线/真实校准工具。
+# 默认 dry-run；仅在显式授权时调用真实评审，用于人工审查门控判定而非改变业务规则。
+
 from __future__ import annotations
 
 import json

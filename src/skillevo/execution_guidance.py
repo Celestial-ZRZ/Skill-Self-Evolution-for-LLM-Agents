@@ -1,5 +1,8 @@
 """Advisory ALFWorld actions derived solely from observations within one run."""
 
+# 创新点 6（见 reports/s8/技术创新报告.md 第 4.6 节）：可选的执行提示辅助。
+# 仅依据同一次运行中已确认的观察与合法动作给出 ADVISORY 建议，不强制执行、不替代模型决策。
+
 import re
 
 from skillevo.contracts import InjectedContext, RunTrace
