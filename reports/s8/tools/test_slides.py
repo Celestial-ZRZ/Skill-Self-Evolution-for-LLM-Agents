@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""离线核验 S8 结项答辩 PPT 与答辩讲稿（国际学术风格 · 精简版 24 页）。"""
+"""离线核验 S8 结项答辩 PPT 与答辩讲稿（国际学术风格 · 精简版 25 页）。"""
 
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ class S8SlidesTest(unittest.TestCase):
         cls.all_text = "\n".join(cls.texts + cls.notes)
 
     def test_slide_count_and_widescreen(self):
-        self.assertEqual(len(self.slides), 24)
+        self.assertEqual(len(self.slides), 25)
         self.assertAlmostEqual(self.prs.slide_width / self.prs.slide_height, 16 / 9, places=2)
         self.assertEqual(self.prs.slide_width, Emu(12192000))
         self.assertEqual(self.prs.slide_height, Emu(6858000))
@@ -60,9 +60,9 @@ class S8SlidesTest(unittest.TestCase):
 
     def test_page_numbers_and_title_style(self):
         for i, text in enumerate(self.texts, start=1):
-            if i in (1, 24):                      # 封面与致谢不显示页码
+            if i in (1, 25):                      # 封面与致谢不显示页码
                 continue
-            self.assertIn(f"{i:02d} / 24", text, f"slide {i} missing page number")
+            self.assertIn(f"{i:02d} / 25", text, f"slide {i} missing page number")
 
     def test_toc_has_four_chapters(self):
         toc = self.texts[1]
@@ -70,7 +70,7 @@ class S8SlidesTest(unittest.TestCase):
                       "研究背景与科学问题", "系统设计与方法", "实验设计与结果", "讨论与结论"):
             self.assertIn(token, toc)
         self.assertIn("参考文献与附录", toc)       # 附录弱化为脚注，不占正式章节权重
-        self.assertNotIn("05", toc.replace("01–23", ""))
+        self.assertIn("P.21 – 24", toc)
 
     def test_slide_figures_and_tables(self):
         expected = {13: "success.png", 15: "steps.png", 16: "topk.png"}
@@ -117,8 +117,9 @@ class S8SlidesTest(unittest.TestCase):
             self.assertIn(token, self.texts[2])
         # 04 研究现状
         for token in ("ReAct", "Reflexion", "ExpeL", "Voyager", "本工作",
-                      "L0 / L1 / L2 三层证据门控", "不可变快照 + 原子发布"):
+                      "L0 / L1 / L2 三层证据门控", "不可变快照 + 原子发布", "未设置"):
             self.assertIn(token, self.texts[3])
+        self.assertNotIn("\n无\n", self.texts[3])
         # 05 现有研究存在的问题（三个关键词）
         for token in ("经验可信性", "更新可控性", "版本可追溯性",
                       "核心需求：建立受控、可审计的 Skill 更新机制。"):
@@ -138,7 +139,7 @@ class S8SlidesTest(unittest.TestCase):
             self.assertIn(token, self.texts[8])
         self.assertNotIn("SHA-256", self.texts[8])   # 细节在讲稿备注
         # 10 三层门控
-        for token in ("L0", "L1", "L2", "3/5", "接受", "退回修订一次", "保留当前库"):
+        for token in ("L0", "L1", "L2", "3/5", "无必过维度失败", "接受", "退回修订一次", "保留当前库"):
             self.assertIn(token, self.texts[9])
         # 11 三个实现模块
         for token in ("关键实现：从经验提案到可信发布", "Skill 契约与快照管理",
@@ -147,37 +148,46 @@ class S8SlidesTest(unittest.TestCase):
         # 12 实验设计
         for token in ("60 关", "C1", "C2", "冻结快照", "McNemar", "48 关"):
             self.assertIn(token, self.texts[11])
-        # 13 结果一：只留关键数字与结论
-        for token in ("+18.3pp", "p=0.0075", "37 = 37", "p=1.000",
+        # 13 结果一：口径修正为 +20.0pp（38/60 vs 26/60）
+        for token in ("+20.0pp", "p=0.0075", "37 = 37", "p=1.000",
+                      "配对 32 / 5 / 5 / 18",
                       "结论：外部技能库有效，但门控尚未带来稳定的总体成功率提升。"):
             self.assertIn(token, self.texts[12])
+        self.assertNotIn("+18.3pp", self.texts[12])
         self.assertNotIn("第 8 关", self.texts[12])   # 第 8 关案例移到口播
-        # 14 结果二
+        # 14 结果二（标题口径改为"改变审查与发布决策"）
+        self.assertIn("结果二：证据门控改变提案的审查与发布决策", self.texts[13])
         for token in ("27 份", "3 份", "2 份修订后发布 · 1 份拒绝", "13 / 26"):
             self.assertIn(token, self.texts[13])
         self.assertNotIn("第 23 关", self.texts[13])  # 第 23 关证据链移到口播
+        self.assertNotIn("拦下", self.texts[13])
         # 15 结果三
         for token in ("12.22 → 10.30", "8.63 → 7.75", "185.4 → 165.0 万", "−20.5 万"):
             self.assertIn(token, self.texts[14])
         self.assertNotIn("第 9 步", self.texts[14])
         # 16 结果四
-        for token in ("Top-k", "K=3", "0.03125"):
+        for token in ("Top-k", "K=3", "0.03125", "train 来源", "与扩样池存在交叉",
+                      "专项评估采用独立检索设置，结果尚不能确定普遍最优 K。"):
             self.assertIn(token, self.texts[15])
         self.assertNotIn("0.0625", self.texts[15])    # 房间级检验移到口播
-        # 17 综合讨论（三个讨论 + 底部结论）
+        # 17 综合讨论（三个讨论 + 底部结论；阈值表述谨慎）
         for token in ("讨论一", "讨论二", "讨论三", "证据质量", "行为转化", "系统瓶颈",
+                      "现有阈值仍存在优化空间，部分发布稿件未获得全部维度 PASS。",
                       "门控解决的是经验能否可信写入的问题"):
             self.assertIn(token, self.texts[16])
+        self.assertNotIn("偏宽松", self.texts[16])
         self.assertNotIn("62.2%", self.texts[16])
-        # 18 研究创新点（三项）
+        # 18 研究创新与主要贡献（三项）
+        self.assertIn("研究创新与主要贡献", self.texts[17])
         for token in ("创新一", "创新二", "创新三", "三层证据质量门控",
                       "确定性裁决与可信发布", "分离技能增益与门控作用"):
             self.assertIn(token, self.texts[17])
         # 19 主要研究结论（三条）
         for token in ("结论一", "结论二", "结论三", "外部 Skill 库能够提升任务表现",
-                      "18.3 个百分点", "27 份提案进入 L2", "0、−3、+1 关",
+                      "20.0 个百分点", "27 份提案进入 L2", "0、−3、+1 关",
                       "让智能体不仅能够积累经验，更能够判断经验是否值得被记住。"):
             self.assertIn(token, self.texts[18])
+        self.assertNotIn("18.3 个百分点", self.texts[18])
         # 20 不足与未来展望（左右两栏）
         for token in ("研究局限", "未来工作", "139.3 万", "单一模型", "联合优化检索策略与执行规划"):
             self.assertIn(token, self.texts[19])
@@ -196,32 +206,55 @@ class S8SlidesTest(unittest.TestCase):
         for token in ("附录：核心代码节选", "frozen=True", "extra=\"forbid\"", "digest",
                       "decide_gate", "REQUEST_REVISION", "no_win", "prepare", "commit"):
             self.assertIn(token, self.texts[22])
-        # 24 致谢（保留用户手动修订：去掉数据版本）
-        for token in ("谢谢聆听", "敬请各位老师批评指正", "2 / 赵睿哲、蒋豪、李子珅"):
+        # 24 附录：扩样实验与补充统计（备用）
+        for token in ("附录：扩样实验与补充统计", "扩样两轮", "74 次", "62.2%",
+                      "29% → 58%", "23/3/15/19", "−10.3 至 +10.3", "0.0625",
+                      "139.3 万", "take plate 3 from diningtable 1", "missing_evidence"):
             self.assertIn(token, self.texts[23])
-        self.assertNotIn("数据版本 9cb528b", self.texts[23])
+        # 25 致谢（保留用户手动修订：去掉数据版本与仓库名）
+        for token in ("谢谢聆听", "敬请各位老师批评指正", "2 / 赵睿哲、蒋豪、李子珅"):
+            self.assertIn(token, self.texts[24])
+        self.assertNotIn("数据版本 9cb528b", self.texts[24])
+        self.assertNotIn("Skill-Self-Evolution", self.texts[24])
         # 已删除的旧页面
         for gone in ("优势与改进", "常见追问速查", "离线演示 A", "离线演示 B"):
             self.assertNotIn(gone, "\n".join(self.texts))
 
     def test_notes_hold_the_details_moved_from_slides(self):
-        self.assertIn("take plate 3 from diningtable 1", self.notes[12])   # P13 讲稿
+        # P9 讲稿：When/Do 注入与 L0 校验的准确表述
+        self.assertIn("不直接写入具体实例命令", self.notes[8])
+        self.assertIn("SHA-256", self.notes[8])
+        # P13 讲稿：口径解释（20.0pp 与配对四格），第 8 关案例简化
+        self.assertIn("20.0 个百分点", self.notes[12])
+        self.assertIn("共同成功 23", self.notes[12])
         self.assertIn("第 8 关", self.notes[12])
-        self.assertIn("共同成功 32", self.notes[12])
-        self.assertIn("共同失败 18", self.notes[12])
-        self.assertIn("missing_evidence", self.notes[13])                  # P14 讲稿
-        self.assertIn("第 86、88 行", self.notes[13])
+        self.assertIn("9 步", self.notes[12])
+        self.assertNotIn("take plate 3 from diningtable 1", self.notes[12])
+        self.assertIn("18.3 个百分点", self.notes[12])  # 补充说明 A/C1、A/C2
+        # P14 讲稿：保留第 23 关案例，日志行号移入附录
         self.assertIn("第 23 关", self.notes[13])
-        self.assertIn("115 步", self.notes[14])                            # P15 讲稿
+        self.assertNotIn("第 86、88 行", self.notes[13])
+        self.assertNotIn("missing_evidence", self.notes[13])
+        # P15 讲稿：共同成功 32 关的口径与墙钟耗时
+        self.assertIn("115 步", self.notes[14])
         self.assertIn("墙钟耗时", self.notes[14])
         self.assertIn("第 9 步", self.notes[14])
-        for term in ("任务级", "0.03125", "房间", "0.0625"):                # P16 讲稿
+        # P16 讲稿：Top-k 主比较与房间级检验
+        for term in ("任务级", "0.03125", "房间", "0.0625"):
             self.assertIn(term, self.notes[15])
-        for term in ("62.2%", "±10.3", "29%", "63.3%", "deepseek-flash"):  # P17 讲稿
-            self.assertIn(term, self.notes[16])
-        self.assertIn("SHA-256", self.notes[8])                            # P9 讲稿
-        for term in ("−10.3 到 +10.3", "118.9 万", "19.8%"):                # P20 讲稿
+        # P17 讲稿：阈值表述谨慎、扩样数据不再展开
+        self.assertIn("优化空间", self.notes[16])
+        self.assertIn("不能直接", self.notes[16])
+        self.assertIn("错误发布", self.notes[16])
+        self.assertNotIn("62.2%", self.notes[16])
+        self.assertNotIn("29%", self.notes[16])
+        # P20 讲稿：成本细节
+        for term in ("92.9 万", "118.9 万", "复用次数"):
             self.assertIn(term, self.notes[19])
+        # P24 附录讲稿：扩样数据、第 8/23 关追溯信息
+        for term in ("take plate 3 from diningtable 1", "missing_evidence",
+                     "第 86、88 行", "62.2%", "29%", "0.0625"):
+            self.assertIn(term, self.notes[23])
         self.assertNotIn("同分下更快更省", self.all_text)
 
     def test_timing_is_consistent(self):
@@ -237,7 +270,8 @@ class S8SlidesTest(unittest.TestCase):
         md = NOTES.read_text(encoding="utf-8")
         self.assertIn("正式讲解约 13 分钟", md)
         self.assertIn("12–14 分钟", md)
-        self.assertEqual(len(re.findall(r"【备用页，不计入讲解时间】", md)), 3)
+        self.assertIn("共 25 页", md)
+        self.assertEqual(len(re.findall(r"【备用页，不计入讲解时间】", md)), 4)
 
     def test_no_source_codes_or_stage_chips(self):
         for code in ("s7-course-r1", "s7-gate-expansion", "s7-topk-v1"):
@@ -254,12 +288,13 @@ class S8SlidesTest(unittest.TestCase):
         self.assertTrue(NOTES.exists())
         text = NOTES.read_text(encoding="utf-8")
         headings = re.findall(r"^## ", text, flags=re.M)
-        # 当前 24 页逐页章节 + 1 个结构时序说明
-        self.assertEqual(len(headings), 25)
+        # 当前 25 页逐页章节 + 1 个结构时序说明
+        self.assertEqual(len(headings), 26)
         self.assertIn("## 汇报结构与时序建议", text)
         self.assertIn("## 17 综合讨论：门控有效性与作用边界", text)
         self.assertIn("## 23 附录：核心代码节选", text)
-        self.assertIn("## 24 致谢", text)
+        self.assertIn("## 24 附录：扩样实验与补充统计", text)
+        self.assertIn("## 25 致谢", text)
         self.assertIn("## 22 附录：实现边界、依赖版本与团队分工", text)
         self.assertIn("## 21 参考文献", text)
         self.assertNotIn("优势与改进", text)
@@ -269,7 +304,8 @@ class S8SlidesTest(unittest.TestCase):
         self.assertNotIn("B3 离线演示 B", text)
         self.assertLess(text.index("## 20 不足与未来展望"), text.index("## 21 参考文献"))
         self.assertLess(text.index("## 22 附录"), text.index("## 23 附录：核心代码节选"))
-        self.assertLess(text.index("## 23 附录：核心代码节选"), text.index("## 24 致谢"))
+        self.assertLess(text.index("## 23 附录：核心代码节选"), text.index("## 24 附录：扩样实验与补充统计"))
+        self.assertLess(text.index("## 24 附录：扩样实验与补充统计"), text.index("## 25 致谢"))
 
     def test_metadata(self):
         cp = self.prs.core_properties
