@@ -6,7 +6,7 @@
 
 # 创新点 1、6（见 reports/s8/技术创新报告.md 第 4.6 节）：
 # - 创新点 1：构造 RunProvenance 并关联执行时技能快照，历史检索只读取已持久化记录。
-# - 创新点 6：动态执行只注入快照中的 Active 技能并渲染冻结上下文，不暴露未发布候选。
+# - 创新点 6：执行时只注入冻结快照中的 Active 技能，生成提案时另行筛选已提交的训练经验。
 
 from __future__ import annotations
 
@@ -278,7 +278,7 @@ def _hit_key(hit: HistoryHit) -> tuple[float, int, str]:
     return (-hit.score, hit.entry.task_sequence, hit.entry.experience_id)
 
 
-# 本项目创新点 05｜当前经验与历史相关经验联合检索
+# 创新点 6｜当前经验与历史相关经验联合检索
 # 历史候选限于同一会话中截止序号以内的训练记录，排除当前实例。
 # 用注入过的 Skill、任务类型和任务词项计算相关度，按实例去重后取前 K 条。
 def select_history(

@@ -4,11 +4,12 @@
 可替换的模型；默认离线 Mock，不导入 ALFWorld 实现，也不构造环境。
 """
 
-# 创新点 2、3、4、5（见 reports/s8/技术创新报告.md 第 4.6 节）：
+# 创新点 2、3、4、5、6（见 reports/s8/技术创新报告.md 第 4.6 节）：
 # - 创新点 2：Proposal 生成、共同 L0 校验与确定性更新器（模型不分配正式 ID/版本）。
 # - 创新点 3：L1 确定性事实核验、L2 五维质量评审、decide_gate 确定性决策与一次定向修订。
 # - 创新点 4：PREPARE/COMMIT/RECOVER 更新器、冲突检测/重生成与不可变快照发布。
 # - 创新点 5：UpdateBudget 持久计数、熔断、暂停恢复与 LearningSession 闭环。
+# - 创新点 6：为当前提案选择同类历史参照，并将命中的经验与原始运行一起传入上下文。
 
 from __future__ import annotations
 
@@ -1341,7 +1342,7 @@ def _check_observation(
     )
 
 
-# 本项目创新点 02｜基于历史轨迹与技能版本的确定性事实核验
+# 创新点 3｜基于历史轨迹与技能版本的确定性事实核验
 # 将提案中的事实追溯到被引用的运行、步骤和当时冻结的 Skill 版本。
 # 区分证据矛盾与无法核验，避免用今天的版本否定历史记录。
 def run_l1(
@@ -1646,7 +1647,7 @@ def run_l2(
     )
 
 
-# 本项目创新点 01｜基于证据的三级混合质量门控
+# 创新点 3｜基于证据的三级混合质量门控
 # L0 核对提案结构与引用，L1 核对运行事实，L2 提供五维评审。
 # 代码先处理不可修复的矛盾和待修订的完成证据，再按配置统计通过维度。
 def decide_gate(
@@ -1826,7 +1827,7 @@ _D2_REWRITE_RULES = (
 )
 
 
-# 本项目创新点 03｜初稿被要求修订时，依据门控反馈生成一次定向修订。
+# 创新点 3｜初稿被要求修订时，依据门控反馈生成一次定向修订。
 # 修订稿保留原提案标识作为来源并重新过门控，质量修订与版本冲突恢复分别计数。
 def generate_revision(
     client: LLMClient,
@@ -2113,7 +2114,7 @@ def _updated_snapshot(
     )
 
 
-# 本项目创新点 04｜不可变 Skill 快照与原子发布、异常恢复
+# 创新点 4｜不可变 Skill 快照与原子发布、异常恢复
 # PREPARE 留存更新意图，COMMIT 在单写者锁内核对基准并切换活动指针。
 # RECOVER 对照待处理记录与活动指针，避免中断后把同一次更新重复发布。
 class SkillUpdater:
@@ -3131,7 +3132,7 @@ class LearningSession:
                     experience=experience, history_ids=history_ids,
                     budget=tracker.state, now=now,
                 )
-            # 本项目创新点 05｜单独保留当前经验，再附上相关历史及其原始运行。
+            # 创新点 6｜单独保留当前经验，再附上相关历史及其原始运行。
             # 课程配置最多取 5 条历史，和执行动作时检索的 Top-3 Skill 分开计数。
             proposal_context = ProposalContext(
                 session_id=self.store.session_id, current_run=run,

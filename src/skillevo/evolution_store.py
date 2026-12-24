@@ -4,7 +4,8 @@
 PREPARE/COMMIT/RECOVER 由 T6.5/T6.7 继续实现。
 """
 
-# 创新点 4、5（见 reports/s8/技术创新报告.md 第 4.6 节）：
+# 创新点 3、4、5（见 reports/s8/技术创新报告.md 第 4.6 节）：
+# - 创新点 3：按被引用运行的快照 ID 还原当时的技能版本，供 L1 核验。
 # - 创新点 4：会话快照、Active 指针、历史索引、单写者锁、阶段记录与恢复所需状态。
 # - 创新点 5：预算/暂停状态的持久化，使跨调用、跨重启的额度与熔断计数不丢失。
 
@@ -337,7 +338,7 @@ class SessionStore:
         self._verify_active(active)
         return load_snapshot(self._snapshot_path(active.snapshot_dir))
 
-    # 本项目创新点 02｜沿运行记录中的快照 ID 回查种子库或会话快照。
+    # 创新点 3｜沿运行记录中的快照 ID 回查种子库或会话快照。
     # 这样即使某条 Skill 已被修订或退役，也能按当时的版本核验证据。
     def load_run_snapshot(self, snapshot_id: str) -> SkillSnapshot:
         """恢复已完成运行所冻结的视图，不把最新 Active 当成原运行快照。"""
@@ -565,7 +566,7 @@ class SessionStore:
             raise SessionStoreError("快照侧车与 manifest 的 snapshot_id 不一致")
         return snapshot
 
-    # 本项目创新点 04｜以 active.json 的原子替换作为新快照的可见时刻。
+    # 创新点 4｜以 active.json 的原子替换作为新快照的可见时刻。
     # 检查点随后单独写入。两次写入之间若中断，恢复时可按更新标识判定进度。
     def commit_active(self, active: ActivePointer, checkpoint: SessionCheckpoint) -> None:
         """逻辑提交点：先原子写 active，再写 checkpoint；失败可由 RECOVER 判定。"""

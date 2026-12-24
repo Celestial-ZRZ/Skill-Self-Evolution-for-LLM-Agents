@@ -135,7 +135,7 @@ class Inference(BaseModel):
         return self
 
 
-# 本项目创新点 03｜保守增量式 Skill 演化与有限修订机制
+# 创新点 2｜保守增量提案与确定性版本更新
 # 每份提案绑定基准快照，基本操作为 ADD、REVISE、RETIRE、NO_CHANGE。
 # 合并用 REVISE_RETIRE 表达，保留项的修订和重复项的退役在同一快照生效。
 class SkillUpdateProposal(BaseModel):
