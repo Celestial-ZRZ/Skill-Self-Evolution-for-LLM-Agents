@@ -4,6 +4,12 @@
 可替换的模型；默认离线 Mock，不导入 ALFWorld 实现，也不构造环境。
 """
 
+# 创新点 2、3、4、5（见 reports/s8/技术创新报告.md 第 4.6 节）：
+# - 创新点 2：Proposal 生成、共同 L0 校验与确定性更新器（模型不分配正式 ID/版本）。
+# - 创新点 3：L1 确定性事实核验、L2 五维质量评审、decide_gate 确定性决策与一次定向修订。
+# - 创新点 4：PREPARE/COMMIT/RECOVER 更新器、冲突检测/重生成与不可变快照发布。
+# - 创新点 5：UpdateBudget 持久计数、熔断、暂停恢复与 LearningSession 闭环。
+
 from __future__ import annotations
 
 import hashlib

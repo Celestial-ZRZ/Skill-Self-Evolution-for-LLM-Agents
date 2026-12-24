@@ -4,6 +4,9 @@
 公开面见 ``docs/modules/taskpool.md``。
 """
 
+# 创新点 7（见 reports/s8/技术创新报告.md 第 4.6 节）：任务池数据契约与学习/评估划分。
+# 每个 ALFWorld 关卡映射为可复现 TaskSpec，记录来源划分与磁盘位置用于数据隔离。
+
 from __future__ import annotations
 
 from pathlib import Path

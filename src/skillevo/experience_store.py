@@ -3,6 +3,9 @@
 公开面见 ``docs/modules/experience_store.md``。
 """
 
+# 创新点 1（见 reports/s8/技术创新报告.md 第 4.6 节）：分层执行事实与经验证据链。
+# 经验以 JSONL 原子追加并去重，保留来源关联与损坏行诊断，供来源追踪和复算。
+
 from __future__ import annotations
 
 import json

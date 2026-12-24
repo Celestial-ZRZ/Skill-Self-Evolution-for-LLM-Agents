@@ -1,5 +1,8 @@
 """Audit archived S7 C2 runs and reconstruct within-round comparisons offline."""
 
+# 创新点 7（见 reports/s8/技术创新报告.md 第 4.6 节）：S7 历史门控试跑离线审计脚本。
+# 按轮分别复算 C1/C2 配对结果，不合并不同配置或重复任务的分母。
+
 from __future__ import annotations
 
 import argparse

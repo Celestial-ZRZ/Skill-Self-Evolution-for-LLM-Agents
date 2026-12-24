@@ -1,5 +1,8 @@
 """Verify both completed S7 expansion rounds and export descriptive metrics offline."""
 
+# 创新点 7（见 reports/s8/技术创新报告.md 第 4.6 节）：S7 门控扩样离线复算脚本。
+# 只读归档，复核两轮门控对照的逐关配对、失败阶段与分角色用量。
+
 from __future__ import annotations
 
 import argparse

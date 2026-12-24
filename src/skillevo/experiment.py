@@ -3,6 +3,9 @@
 本模块不 import ALFWorld；环境、客户端由调用方构造后传入，便于离线单测与复用。
 """
 
+# 创新点 7（见 reports/s8/技术创新报告.md 第 4.6 节）：冻结评估与可复现实验治理。
+# 统一执行无 Skill / 静态 / 动态（Naive/Gated）四组并汇总配对结果，不在此构造环境。
+
 from __future__ import annotations
 
 import json

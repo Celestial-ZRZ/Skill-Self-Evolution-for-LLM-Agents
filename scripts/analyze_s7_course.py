@@ -1,5 +1,8 @@
 """Offline descriptive analysis of the frozen s7-course-r1 archive."""
 
+# 创新点 7（见 reports/s8/技术创新报告.md 第 4.6 节）：S7 课程轮离线复算脚本。
+# 只读原始日志与快照，复算配对成功率、成簇区间与分阶段用量，不调用环境或模型。
+
 from __future__ import annotations
 
 import argparse

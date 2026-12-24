@@ -3,6 +3,9 @@
 公开面见 ``docs/modules/static_skill.md``。本模块不构造环境、不实现 Agent 循环。
 """
 
+# 创新点 6（见 reports/s8/技术创新报告.md 第 4.6 节）：静态模式加载冻结快照、检索并注入只读上下文。
+# 评价期间快照不更新；零命中时仍记录注入模式，避免与无 Skill 组混淆。
+
 from __future__ import annotations
 
 import argparse

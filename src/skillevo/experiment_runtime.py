@@ -5,6 +5,9 @@ client is constructed here. Historical directories without a manifest are read
 only; they cannot silently acquire a fresh budget or new evaluation runs.
 """
 
+# 创新点 7（见 reports/s8/技术创新报告.md 第 4.6 节）：实验身份清单、冻结评估快照与共享预算账本。
+# 记录配置、代码与任务池摘要，拒绝混用版本；历史目录只读，不能静默追加预算或新评估。
+
 from __future__ import annotations
 
 import hashlib

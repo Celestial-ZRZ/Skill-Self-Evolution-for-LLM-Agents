@@ -4,6 +4,10 @@
 PREPARE/COMMIT/RECOVER 由 T6.5/T6.7 继续实现。
 """
 
+# 创新点 4、5（见 reports/s8/技术创新报告.md 第 4.6 节）：
+# - 创新点 4：会话快照、Active 指针、历史索引、单写者锁、阶段记录与恢复所需状态。
+# - 创新点 5：预算/暂停状态的持久化，使跨调用、跨重启的额度与熔断计数不丢失。
+
 from __future__ import annotations
 
 import json

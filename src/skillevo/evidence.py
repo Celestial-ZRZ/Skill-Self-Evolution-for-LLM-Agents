@@ -3,6 +3,10 @@
 公开面见 ``docs/modules/evidence.md``。不访问网络、不写密钥、不修改原始日志。
 """
 
+# 创新点 1、7（见 reports/s8/技术创新报告.md 第 4.6 节）：
+# - 创新点 1：把运行日志、Experience 与快照汇总为可追溯的只读证据包，校验来源事实与重复 ID。
+# - 创新点 7：证据包整批写入后发布、拒绝覆盖，用于离线复核与复算。
+
 from __future__ import annotations
 
 import argparse

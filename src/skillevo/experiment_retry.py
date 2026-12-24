@@ -1,5 +1,8 @@
 """Audit and reconcile a single technical-failure retry without editing raw logs."""
 
+# 创新点 7（见 reports/s8/技术创新报告.md 第 4.6 节）：技术失败补跑审计与对账。
+# 保留原始首评不变，单独记录补跑映射与原/新 run ID 及摘要，支持离线复算。
+
 from __future__ import annotations
 
 from collections import Counter
