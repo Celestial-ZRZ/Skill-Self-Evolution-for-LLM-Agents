@@ -2,7 +2,7 @@
 """生成 S8 结项答辩 PPT 与答辩讲稿（南京大学模板版）。
 
 依据 reports/s8/结项答辩PPT大纲.md、figures/ 与 data/ 下的冻结数据。
-使用 reports/s8/assets/nju-template.pptx 的封面 / 普通内容 / 结束页三个版式。
+使用 reports/s8/assets/nju-template.pptx 的封面 / 目录 / 1_节标题 / 普通内容 / 结束页版式。
 输出：
   reports/s8/slides/结项答辩PPT.pptx
   reports/s8/slides/答辩讲稿.md
@@ -53,11 +53,12 @@ SOFT_ORANGE = RGBColor(0xFB, 0xF0, 0xE6)
 WHITE = RGBColor(0xFF, 0xFF, 0xFF)
 
 W, H = 13.333, 7.5
-MAIN_COUNT = 17
 
 NOTES: dict[int, tuple[str, str]] = {}
 prs = None
 LAYOUT_COVER = None
+LAYOUT_TOC = None
+LAYOUT_SECTION = None
 LAYOUT_CONTENT = None
 LAYOUT_END = None
 
@@ -191,19 +192,14 @@ def page_title(slide, title, subtitle=None):
             anchor=MSO_ANCHOR.TOP)
 
 
-def bullets(slide, x, y, w, h, items, size=21, gap=14, line_spacing=1.32):
-    paras = []
-    for color, lead, body in items:
-        runs = [R("• ", size, color, bold=True), R(lead, size, color, bold=True)]
-        if body:
-            runs.append(R("  " + body, size, BODY))
-        paras.append(P(*runs, line_spacing=line_spacing, space_after=gap))
-    return textbox(slide, x, y, w, h, paras)
-
-
 def content_slide(num, section):
     """新建一页「普通内容」版式，并填入左上角的序号与小节名。"""
     slide = prs.slides.add_slide(LAYOUT_CONTENT)
+    put_header(slide, num, section)
+    return slide
+
+
+def put_header(slide, num, section):
     for ph in slide.placeholders:
         idx = ph.placeholder_format.idx
         if idx == 12:
@@ -217,7 +213,6 @@ def content_slide(num, section):
                     run.font.size = Pt(12.5 if num >= 10 else 16)
         elif idx == 13:
             ph.text_frame.text = section
-    return slide
 
 
 def set_notes(slide, key, title, text):
@@ -271,7 +266,7 @@ def add_slide_figure(slide, filename, x, y, w):
 # 01 封面
 # ---------------------------------------------------------------------------
 
-def slide_01():
+def slide_cover():
     slide = prs.slides.add_slide(LAYOUT_COVER)
     for ph in slide.placeholders:
         idx = ph.placeholder_format.idx
@@ -279,16 +274,16 @@ def slide_01():
             ph.text_frame.text = "经验怎样成为可靠的技能？"
             ph.left, ph.top = Inches(0.98), Inches(2.62)
             ph.width, ph.height = Inches(10.4), Inches(1.05)
-            for p in ph.text_frame.paragraphs:
-                for r in p.runs:
-                    r.font.size = Pt(40)
+            for para in ph.text_frame.paragraphs:
+                for run in para.runs:
+                    run.font.size = Pt(40)
         elif idx == 13:
             ph.text_frame.text = "基于证据质量门控的 LLM 智能体 Skill 自进化"
             ph.left, ph.top = Inches(0.98), Inches(3.80)
             ph.width, ph.height = Inches(9.6), Inches(0.48)
-            for p in ph.text_frame.paragraphs:
-                for r in p.runs:
-                    r.font.size = Pt(19)
+            for para in ph.text_frame.paragraphs:
+                for run in para.runs:
+                    run.font.size = Pt(19)
         elif idx == 14:
             ph.text_frame.text = "汇报人：赵睿哲"
     txt(slide, 1.05, 5.46, 6.0, 0.36, "小组成员：赵睿哲、蒋豪、李子珅",
@@ -303,15 +298,61 @@ def slide_01():
 
 各位老师好。我们的项目题目是《经验怎样成为可靠的技能？——基于证据质量门控的 LLM 智能体 Skill 自进化》。
 
-我们想回答一个具体的问题：智能体怎样把一次任务里的成功或失败，沉淀成下一次可用的经验，同时又避免把一次巧合写成通用规则。接下来我会按“问题提出、系统设计、实验验证、结论边界”四个阶段汇报。
+我们想回答一个具体的问题：智能体怎样把一次任务里的成功或失败，沉淀成下一次可用的经验，同时又避免把一次巧合写成通用规则。接下来按“问题提出、系统设计、实验验证、结论边界”四部分汇报。
 """)
 
 
 # ---------------------------------------------------------------------------
-# 02 问题提出
+# 02 内容大纲（目录）
 # ---------------------------------------------------------------------------
 
-def slide_02():
+TOC_ITEMS = [
+    ("01", "问题提出", "同一个任务，两种结果", PURPLE),
+    ("02", "系统设计", "门控、版本与核心代码", TEAL),
+    ("03", "实验验证", "四组对照与作用边界", BLUE),
+    ("04", "结论与边界", "优势、局限与下一步", ORANGE),
+]
+
+
+def slide_toc():
+    slide = prs.slides.add_slide(LAYOUT_TOC)
+    for i, (num, title, sub, accent) in enumerate(TOC_ITEMS):
+        cx = 1.10 + i * 2.95
+        txt(slide, cx, 4.05, 1.8, 0.75, num, size=36, color=accent, bold=True)
+        line(slide, cx, 4.86, cx + 0.62, 4.86, color=accent, w=2.2)
+        txt(slide, cx, 4.99, 2.55, 0.5, title, size=22, color=INK, bold=True)
+        txt(slide, cx, 5.55, 2.6, 0.7, sub, size=13.5, color=MUTED, line_spacing=1.25,
+            anchor=MSO_ANCHOR.TOP)
+
+    set_notes(slide, 2, "02 内容大纲", """
+【建议用时】约 20 秒
+
+汇报分四部分：先用一个 ALFWorld 任务说明为什么需要“可迁移、可审查的经验”；第二部分讲系统设计，重点是证据质量门控、版本化快照和两页核心代码；第三部分是实验验证，包括四组对照、总体结果、门控的作用边界与检索上限；最后是结论与边界。
+""")
+
+
+# ---------------------------------------------------------------------------
+# 章节页
+# ---------------------------------------------------------------------------
+
+def slide_section(num, title, en, key, note, title_text):
+    slide = prs.slides.add_slide(LAYOUT_SECTION)
+    for ph in slide.placeholders:
+        idx = ph.placeholder_format.idx
+        if idx == 10:
+            ph.text_frame.text = num
+        elif idx == 11:
+            ph.text_frame.text = title
+        elif idx == 12:
+            ph.text_frame.text = en
+    set_notes(slide, key, title_text, note)
+
+
+# ---------------------------------------------------------------------------
+# 04 问题提出
+# ---------------------------------------------------------------------------
+
+def slide_problem():
     slide = content_slide(1, "研究问题")
     page_title(slide, "同样放对位置，为什么结果不同？",
                "同一关任务，两次执行：差别不在最后那个动作。")
@@ -324,30 +365,32 @@ def slide_02():
           R(" soapbar in toilet.", 24, INK, bold=True, font=CODE_FONT)),
     ], anchor=MSO_ANCHOR.MIDDLE)
 
-    # A 无 Skill
-    rect(slide, 0.65, 2.95, 5.85, 2.55, fill=WHITE, line=MUTED, line_w=1.2, adj=0.06)
-    txt(slide, 0.92, 3.10, 3.6, 0.42, "A  无 Skill", size=21, color=MUTED, bold=True)
-    txt(slide, 0.92, 4.98, 5.3, 0.34, "20 步仍未获胜", size=16, color=MUTED,
+    # A 无 Skill（左侧色条 + 浅底，不用重边框）
+    rect(slide, 0.65, 2.95, 5.85, 2.55, fill=SOFT, line=None, adj=0.05)
+    rect(slide, 0.65, 3.2, 0.08, 2.05, fill=MUTED, adj=0.5)
+    txt(slide, 1.0, 3.10, 3.6, 0.42, "A  无 Skill", size=21, color=MUTED, bold=True)
+    txt(slide, 1.0, 4.98, 5.2, 0.34, "20 步仍未获胜", size=16, color=MUTED,
         align=PP_ALIGN.CENTER)
-    rect(slide, 0.95, 3.68, 5.25, 0.62, fill=SOFT, line=LINE, line_w=0.9, adj=0.12)
-    txt(slide, 1.05, 3.68, 4.95, 0.62, "move soapbar 1 to toilet 1", size=15,
+    rect(slide, 1.0, 3.68, 5.2, 0.62, fill=WHITE, line=LINE, line_w=0.9, adj=0.12)
+    txt(slide, 1.05, 3.68, 5.1, 0.62, "move soapbar 1 to toilet 1", size=15,
         color=INK, bold=True, font=CODE_FONT, align=PP_ALIGN.CENTER)
-    txt(slide, 0.95, 4.38, 5.25, 0.56, "won = false", size=28, color=MUTED,
+    txt(slide, 1.0, 4.38, 5.2, 0.56, "won = false", size=28, color=MUTED,
         bold=True, font=CODE_FONT, align=PP_ALIGN.CENTER)
 
     # B 静态 Skill
-    rect(slide, 6.83, 2.95, 5.85, 2.55, fill=SOFT_BLUE, line=BLUE, line_w=1.2, adj=0.06)
-    txt(slide, 7.10, 3.10, 3.6, 0.42, "B  静态 Skill", size=21, color=BLUE, bold=True)
-    txt(slide, 7.10, 4.98, 5.3, 0.34, "第 6 步获胜", size=16, color=MUTED,
+    rect(slide, 6.83, 2.95, 5.85, 2.55, fill=SOFT_BLUE, line=None, adj=0.05)
+    rect(slide, 6.83, 3.2, 0.08, 2.05, fill=BLUE, adj=0.5)
+    txt(slide, 7.18, 3.10, 3.6, 0.42, "B  静态 Skill", size=21, color=BLUE, bold=True)
+    txt(slide, 7.18, 4.98, 5.2, 0.34, "第 6 步获胜", size=16, color=MUTED,
         align=PP_ALIGN.CENTER)
-    rect(slide, 7.10, 3.68, 2.55, 0.62, fill=WHITE, line=LINE, line_w=0.9, adj=0.12)
-    txt(slide, 7.15, 3.68, 2.45, 0.62, "clean soapbar 1", size=13, color=INK,
+    rect(slide, 7.18, 3.68, 2.52, 0.62, fill=WHITE, line=LINE, line_w=0.9, adj=0.12)
+    txt(slide, 7.23, 3.68, 2.42, 0.62, "clean soapbar 1", size=13, color=INK,
         bold=True, font=CODE_FONT, align=PP_ALIGN.CENTER)
-    line(slide, 9.72, 3.99, 9.95, 3.99, color=MUTED, w=1.4, arrow=True)
-    rect(slide, 9.98, 3.68, 2.52, 0.62, fill=WHITE, line=LINE, line_w=0.9, adj=0.12)
-    txt(slide, 10.02, 3.68, 2.44, 0.62, "move to toilet 1", size=13, color=INK,
+    line(slide, 9.78, 3.99, 10.0, 3.99, color=MUTED, w=1.4, arrow=True)
+    rect(slide, 10.02, 3.68, 2.42, 0.62, fill=WHITE, line=LINE, line_w=0.9, adj=0.12)
+    txt(slide, 10.06, 3.68, 2.34, 0.62, "move to toilet 1", size=13, color=INK,
         bold=True, font=CODE_FONT, align=PP_ALIGN.CENTER)
-    txt(slide, 7.10, 4.38, 5.25, 0.56, "won = true", size=28, color=TEAL,
+    txt(slide, 7.18, 4.38, 5.2, 0.56, "won = true", size=28, color=TEAL,
         bold=True, font=CODE_FONT, align=PP_ALIGN.CENTER)
 
     rect(slide, 0.65, 5.72, 12.03, 0.66, fill=INK, line=None, adj=0.12)
@@ -359,7 +402,7 @@ def slide_02():
         "核心问题：怎样把一次经历，变成可迁移、可审查的 Skill？",
         size=19, color=PURPLE, bold=True, align=PP_ALIGN.CENTER)
 
-    set_notes(slide, 2, "02 问题提出：同样放对位置，为什么结果不同？", """
+    set_notes(slide, 4, "04 问题提出：同样放对位置，为什么结果不同？", """
 【建议用时】约 1 分钟
 
 先看 ALFWorld 第 41 关。任务原文是 put a clean soapbar in toilet，注意其中一个词：clean。
@@ -375,11 +418,11 @@ B 组使用静态 Skill：同样先拿到肥皂，但它第 3 步去了洗手池
 
 
 # ---------------------------------------------------------------------------
-# 03 系统总览
+# 06 系统总览（两条横向流程 + 右侧只读栏）
 # ---------------------------------------------------------------------------
 
-def slide_03():
-    slide = content_slide(2, "系统架构")
+def slide_overview():
+    slide = content_slide(2, "系统设计")
     page_title(slide, "系统总览：让技能在任务之间更新",
                "模型参数固定；经历存入外部技能库，一关结束后才更新。")
 
@@ -423,7 +466,7 @@ def slide_03():
     txt(slide, 9.86, 4.80, 2.6, 0.8, "只读使用\n不回流更新", size=16.5, color=MUTED,
         line_spacing=1.25)
 
-    set_notes(slide, 3, "03 系统总览：让技能在任务之间更新", """
+    set_notes(slide, 6, "06 系统总览：让技能在任务之间更新", """
 【建议用时】约 1 分 15 秒
 
 系统分成两条闭环。上面是单关执行：每一步，智能体拿到任务目标和当前观察，从技能库检索 Top-k 条 Skill 注入上下文，模型选择一个合法动作，环境返回新的观察和 won 等反馈，反馈进入下一步。这里模型参数保持固定，学习发生在外部技能库里。
@@ -437,40 +480,41 @@ def slide_03():
 
 
 # ---------------------------------------------------------------------------
-# 04 Skill 版本演化
+# 07 版本演化（分支图）
 # ---------------------------------------------------------------------------
 
-def slide_04():
-    slide = content_slide(3, "技能演化")
+def slide_evolution():
+    slide = content_slide(3, "系统设计")
     page_title(slide, "同一个技能，两组演化出两个版本", "以「定位目标」技能为例（中文意译）")
 
-    rect(slide, 0.65, 2.02, 3.05, 3.72, fill=SOFT, line=MUTED, line_w=1.2, adj=0.07)
-    txt(slide, 0.92, 2.22, 2.5, 0.32, "种子 v1", size=14, color=MUTED, bold=True)
-    txt(slide, 0.92, 2.60, 2.5, 0.5, "定位目标", size=25, color=INK, bold=True)
-    line(slide, 0.92, 3.18, 3.42, 3.18, color=LINE, w=1.0)
-    txt(slide, 0.92, 3.48, 2.52, 1.6, "逐个检查可能放置物体的位置",
+    rect(slide, 0.65, 2.02, 3.05, 3.72, fill=SOFT, line=None, adj=0.05)
+    rect(slide, 0.65, 2.26, 0.08, 3.2, fill=MUTED, adj=0.5)
+    txt(slide, 0.98, 2.22, 2.5, 0.32, "种子 v1", size=14, color=MUTED, bold=True)
+    txt(slide, 0.98, 2.60, 2.5, 0.5, "定位目标", size=25, color=INK, bold=True)
+    line(slide, 0.98, 3.18, 3.42, 3.18, color=LINE, w=1.0)
+    txt(slide, 0.98, 3.48, 2.4, 1.6, "逐个检查可能放置物体的位置",
         size=22, color=INK, bold=True, line_spacing=1.2)
 
     line(slide, 3.70, 3.55, 4.55, 2.98, color=ORANGE, w=1.8, arrow=True)
     line(slide, 3.70, 4.35, 4.55, 4.95, color=TEAL, w=1.8, arrow=True)
 
-    rect(slide, 4.65, 1.98, 8.03, 1.95, fill=SOFT_ORANGE, line=ORANGE, line_w=1.4, adj=0.07)
-    rect(slide, 4.84, 2.22, 0.09, 1.46, fill=ORANGE, adj=0.5)
-    txt(slide, 5.12, 2.14, 7.3, 0.36, "C1 · 仅 L0   ｜   定位目标 v9", size=18, color=ORANGE, bold=True)
-    txt(slide, 5.12, 2.62, 7.3, 1.1, "建议尽早检查任务指定的目的地",
+    rect(slide, 4.65, 1.98, 8.03, 1.95, fill=SOFT_ORANGE, line=None, adj=0.05)
+    rect(slide, 4.65, 2.26, 0.09, 3.2 if False else 1.4, fill=ORANGE, adj=0.5)
+    txt(slide, 5.05, 2.16, 7.3, 0.36, "C1 · 仅 L0   ｜   定位目标 v9", size=18, color=ORANGE, bold=True)
+    txt(slide, 5.05, 2.66, 7.3, 1.1, "建议尽早检查任务指定的目的地",
         size=22, color=INK, bold=True)
 
-    rect(slide, 4.65, 4.10, 8.03, 1.95, fill=SOFT_TEAL, line=TEAL, line_w=1.4, adj=0.07)
-    rect(slide, 4.84, 4.34, 0.09, 1.46, fill=TEAL, adj=0.5)
-    txt(slide, 5.12, 4.26, 7.3, 0.36, "C2 · 加门控   ｜   定位目标 v12", size=18, color=TEAL, bold=True)
-    txt(slide, 5.12, 4.74, 7.3, 1.1, "优先检查可能冷藏食物的设备；其他情形先查看开放表面",
+    rect(slide, 4.65, 4.10, 8.03, 1.95, fill=SOFT_TEAL, line=None, adj=0.05)
+    rect(slide, 4.65, 4.38, 0.09, 1.4, fill=TEAL, adj=0.5)
+    txt(slide, 5.05, 4.28, 7.3, 0.36, "C2 · 加门控   ｜   定位目标 v12", size=18, color=TEAL, bold=True)
+    txt(slide, 5.05, 4.78, 7.3, 1.1, "优先检查可能冷藏食物的设备；其他情形先查看开放表面",
         size=20, color=INK, bold=True, line_spacing=1.2)
 
     txt(slide, 0.65, 6.24, 12.03, 0.42,
         "两组最终各 5 条 Skill · 版本号反映修订频率，不代表质量。",
         size=16.5, color=INK, bold=True, align=PP_ALIGN.CENTER)
 
-    set_notes(slide, 4, "04 Skill 真的会变化：同一个技能长出两个版本", """
+    set_notes(slide, 7, "07 Skill 真的会变化：同一个技能长出两个版本", """
 【建议用时】约 50 秒
 
 左边是人工种子 v1 的「定位目标」技能，意思是在房间里逐个检查可能放置物体的位置。经过 48 个学习任务，两组从同一份种子副本出发，但走成了两个版本。
@@ -484,65 +528,66 @@ C1 只做 L0 合法性检查，它的 v9 更强调尽早检查任务指定的目
 
 
 # ---------------------------------------------------------------------------
-# 05 证据质量门控
+# 08 证据质量门控（纵向三层，与前两页的横向流程区分）
 # ---------------------------------------------------------------------------
 
-def slide_05():
-    slide = content_slide(4, "质量门控")
+def slide_gate():
+    slide = content_slide(4, "系统设计")
     page_title(slide, "证据质量门控：什么样的经验值得写入？",
                "Generator 提案 → 独立 Reviewer 评审 → 程序按规则裁决。")
 
-    rect(slide, 0.65, 1.98, 3.05, 0.86, fill=WHITE, line=INK, line_w=1.1, adj=0.12)
-    txt(slide, 0.65, 1.98, 3.05, 0.86, "当前经验", size=17, color=INK, bold=True,
+    # 顶部：输入与提案
+    rect(slide, 0.65, 1.90, 2.25, 0.78, fill=WHITE, line=INK, line_w=1.1, adj=0.12)
+    txt(slide, 0.65, 1.90, 2.25, 0.78, "当前经验", size=16.5, color=INK, bold=True,
         align=PP_ALIGN.CENTER)
-    txt(slide, 3.74, 2.18, 0.4, 0.42, "+", size=24, color=MUTED, bold=True, align=PP_ALIGN.CENTER)
-    rect(slide, 4.14, 1.98, 3.35, 0.86, fill=WHITE, line=INK, line_w=1.1, adj=0.12)
-    txt(slide, 4.14, 1.98, 3.35, 0.86, "历史经验（最多 5 条）", size=16.5, color=INK,
-        bold=True, align=PP_ALIGN.CENTER)
-    line(slide, 7.54, 2.41, 7.86, 2.41, color=MUTED, w=1.5, arrow=True)
-    rect(slide, 7.90, 1.98, 2.25, 0.86, fill=SOFT_BLUE, line=BLUE, line_w=1.2, adj=0.12)
-    txt(slide, 7.90, 1.98, 2.25, 0.86, "Generator\n生成提案", size=16.5, color=BLUE,
-        bold=True, align=PP_ALIGN.CENTER, line_spacing=1.05)
-    line(slide, 10.20, 2.41, 10.46, 2.41, color=MUTED, w=1.5, arrow=True)
-    rect(slide, 10.50, 1.98, 2.18, 0.86, fill=WHITE, line=BLUE, line_w=1.1, adj=0.12)
-    txt(slide, 10.50, 1.98, 2.18, 0.86, "更新提案", size=17, color=INK, bold=True,
+    txt(slide, 2.96, 2.08, 0.34, 0.42, "+", size=24, color=MUTED, bold=True, align=PP_ALIGN.CENTER)
+    rect(slide, 3.35, 1.90, 2.75, 0.78, fill=WHITE, line=INK, line_w=1.1, adj=0.12)
+    txt(slide, 3.35, 1.90, 2.75, 0.78, "历史经验（最多 5 条）", size=16, color=INK, bold=True,
+        align=PP_ALIGN.CENTER)
+    line(slide, 6.14, 2.29, 6.42, 2.29, color=MUTED, w=1.5, arrow=True)
+    rect(slide, 6.46, 1.90, 2.2, 0.78, fill=SOFT_BLUE, line=BLUE, line_w=1.2, adj=0.12)
+    txt(slide, 6.46, 1.90, 2.2, 0.78, "Generator\n生成提案", size=16, color=BLUE, bold=True,
+        align=PP_ALIGN.CENTER, line_spacing=1.05)
+    line(slide, 8.70, 2.29, 8.98, 2.29, color=MUTED, w=1.5, arrow=True)
+    rect(slide, 9.02, 1.90, 1.95, 0.78, fill=WHITE, line=BLUE, line_w=1.1, adj=0.12)
+    txt(slide, 9.02, 1.90, 1.95, 0.78, "更新提案", size=16.5, color=INK, bold=True,
+        align=PP_ALIGN.CENTER)
+    line(slide, 11.35, 2.29, 11.6, 2.29, color=MUTED, w=1.5, arrow=True)
+    txt(slide, 11.64, 1.90, 1.04, 0.78, "送审", size=16, color=MUTED, bold=True,
         align=PP_ALIGN.CENTER)
 
-    line(slide, 6.6, 2.86, 6.6, 3.22, color=BLUE, w=1.3)
-    line(slide, 2.2, 3.22, 11.6, 3.22, color=BLUE, w=1.3)
-    for cx in (2.2, 6.6, 11.0):
-        line(slide, cx, 3.22, cx, 3.50, color=BLUE, w=1.3, arrow=True)
-
-    checks = [
-        (0.65, 3.92, "L0  基础合法性", "格式 · 来源 · 版本", MUTED, SOFT),
-        (4.68, 3.92, "L1  事实核验", "动作 · 反馈 · 任务要求", ORANGE, SOFT_ORANGE),
-        (8.92, 4.00, "L2  五维评审", "证据 · 泛化 · 执行 · 条件 · 一致性\n至少 3/5 通过", TEAL, SOFT_TEAL),
+    # 三层检查：纵向堆叠
+    layers = [
+        (2.96, "L0  基础合法性", "格式 · 来源 · 版本 · 操作枚举", MUTED, SOFT),
+        (4.04, "L1  事实核验", "动作 · 反馈 · 任务要求（回看原始运行）", ORANGE, SOFT_ORANGE),
+        (5.12, "L2  五维评审", "证据一致性 · 可泛化性 · 可执行性 · 适用条件 · 库内一致性（≥ 3/5）", TEAL, SOFT_TEAL),
     ]
-    for cx, cw, title, body, accent, fill in checks:
-        rect(slide, cx, 3.58, cw, 1.62, fill=fill, line=accent, line_w=1.25, adj=0.08)
-        rect(slide, cx + 0.16, 3.80, 0.09, 1.2, fill=accent, adj=0.5)
-        txt(slide, cx + 0.42, 3.72, cw - 0.58, 0.4, title, size=18, color=accent, bold=True)
-        txt(slide, cx + 0.42, 4.24, cw - 0.58, 0.85, body, size=15, color=INK, bold=True,
-            line_spacing=1.2)
-    line(slide, 4.44, 4.4, 4.64, 4.4, color=MUTED, w=1.3, arrow=True)
-    line(slide, 8.46, 4.4, 8.88, 4.4, color=MUTED, w=1.3, arrow=True)
+    for ly, label, desc, accent, fill in layers:
+        rect(slide, 0.65, ly, 12.03, 0.86, fill=fill, line=None, adj=0.08)
+        rect(slide, 0.65, ly, 2.55, 0.86, fill=accent, line=None, adj=0.08)
+        txt(slide, 0.72, ly, 2.42, 0.86, label, size=18, color=WHITE, bold=True,
+            align=PP_ALIGN.CENTER)
+        txt(slide, 3.40, ly, 9.1, 0.86, desc, size=16.5, color=INK, bold=True)
 
-    line(slide, 2.2, 5.22, 2.2, 5.44, color=MUTED, w=1.3)
-    line(slide, 2.2, 5.44, 11.6, 5.44, color=MUTED, w=1.3)
-    for dx in (2.2, 6.6, 11.0):
-        line(slide, dx, 5.44, dx, 5.68, color=MUTED, w=1.3, arrow=True)
+    for ay in (3.82, 4.90):
+        line(slide, 1.92, ay, 1.92, ay + 0.22, color=MUTED, w=1.3, arrow=True)
 
-    decisions = [
+    # 出口
+    line(slide, 1.92, 5.98, 1.92, 6.20, color=MUTED, w=1.3)
+    line(slide, 1.92, 6.20, 10.7, 6.20, color=MUTED, w=1.3)
+    for dx in (1.92, 6.65, 10.7):
+        line(slide, dx, 6.20, dx, 6.40, color=MUTED, w=1.3, arrow=True)
+    exits = [
         (0.65, 3.95, "接受 → 发布新快照", TEAL, SOFT_TEAL),
         (4.68, 3.95, "退回修订一次", ORANGE, SOFT_ORANGE),
-        (8.92, 3.95, "拒绝 → 保留当前库", MUTED, SOFT),
+        (8.71, 3.97, "拒绝 → 保留当前库", MUTED, SOFT),
     ]
-    for dx, dw, label, accent, fill in decisions:
-        rect(slide, dx, 5.72, dw, 0.86, fill=fill, line=accent, line_w=1.15, adj=0.12)
-        txt(slide, dx + 0.15, 5.72, dw - 0.3, 0.86, label, size=17.5, color=accent, bold=True,
+    for ex, ew, label, accent, fill in exits:
+        rect(slide, ex, 6.42, ew, 0.66, fill=fill, line=accent, line_w=1.15, adj=0.12)
+        txt(slide, ex + 0.15, 6.42, ew - 0.3, 0.66, label, size=16.5, color=accent, bold=True,
             align=PP_ALIGN.CENTER)
 
-    set_notes(slide, 5, "05 证据质量门控：什么样的经验值得写入？", """
+    set_notes(slide, 8, "08 证据质量门控：什么样的经验值得写入？", """
 【建议用时】约 1 分 20 秒
 
 更新提案的输入是当前任务的经验，加上从本会话已持久化训练历史里选出的最多 5 条相关经验；注意这个 Top-5 是给提案用的历史证据，和执行时注入的 Top-k 条 Skill 是两回事。Generator 只负责提出修改建议。
@@ -556,11 +601,11 @@ L2 由独立 Reviewer 从五个维度评审：证据一致性、可泛化性、�
 
 
 # ---------------------------------------------------------------------------
-# 06 门控干预：真实审查案例
+# 09 门控干预：真实审查案例（大数字 + 案例条）
 # ---------------------------------------------------------------------------
 
-def slide_06():
-    slide = content_slide(5, "门控案例")
+def slide_gate_case():
+    slide = content_slide(5, "系统设计")
     page_title(slide, "门控干预：五维都通过，为什么还会拒绝？",
                "课程轮 C2：27 份首稿进入 L2 五维评审。")
 
@@ -570,12 +615,13 @@ def slide_06():
         (8.71, "发布稿仍有非 PASS", "13 / 26", [P(R("至少一个维度未获 PASS", 15, MUTED))], BLUE, SOFT_BLUE),
     ]
     for cx, tag, big, sub, accent, fill in cards:
-        rect(slide, cx, 1.98, 3.97, 1.72, fill=fill, line=accent, line_w=1.2, adj=0.07)
-        txt(slide, cx + 0.26, 2.12, 3.45, 0.32, tag, size=15, color=accent, bold=True)
-        txt(slide, cx + 0.26, 2.46, 3.45, 0.62, big, size=34, color=accent, bold=True)
-        textbox(slide, cx + 0.26, 3.12, 3.45, 0.36, sub)
+        rect(slide, cx, 1.98, 3.97, 1.72, fill=fill, line=None, adj=0.07)
+        rect(slide, cx, 1.98, 3.97, 0.09, fill=accent)
+        txt(slide, cx + 0.26, 2.18, 3.45, 0.32, tag, size=15, color=accent, bold=True)
+        txt(slide, cx + 0.26, 2.52, 3.45, 0.62, big, size=34, color=accent, bold=True)
+        textbox(slide, cx + 0.26, 3.18, 3.45, 0.36, sub)
 
-    rect(slide, 0.65, 4.00, 12.03, 1.62, fill=SOFT_ORANGE, line=ORANGE, line_w=1.3, adj=0.06)
+    rect(slide, 0.65, 4.00, 12.03, 1.62, fill=SOFT_ORANGE, line=None, adj=0.06)
     rect(slide, 0.65, 4.24, 0.09, 1.14, fill=ORANGE, adj=0.5)
     txt(slide, 0.98, 4.16, 8.0, 0.34, "真实案例｜学习第 23 关", size=16, color=ORANGE, bold=True)
     txt(slide, 0.98, 4.60, 11.4, 0.86,
@@ -588,7 +634,7 @@ def slide_06():
           R("门控能拦住证据不足的提案；是否提升新任务成功率，进入实验验证。", 17.5, WHITE, bold=True)),
     ], anchor=MSO_ANCHOR.MIDDLE)
 
-    set_notes(slide, 6, "06 门控干预：五维都通过，为什么还会拒绝？", """
+    set_notes(slide, 9, "09 门控干预：五维都通过，为什么还会拒绝？", """
 【建议用时】约 1 分钟
 
 课程轮 C2 的 48 个学习任务形成 41 份有判定的首稿：12 份无需更新，2 份在 L0 被拒，剩下 27 份进入 L2 五维评审。这 27 份首稿全部达到 3/5；首轮 24 份接受、3 份被要求修订。3 份退修稿里，2 份修订后发布，1 份被拒绝。最终 26 份发布、1 份拒绝。
@@ -600,7 +646,7 @@ def slide_06():
 
 
 # ---------------------------------------------------------------------------
-# 07 核心代码 ①：Skill 契约与检索注入
+# 10 / 11 核心代码
 # ---------------------------------------------------------------------------
 
 def code_panel(slide, x, y, w, h, title, lines, *, size=10.0, title_color=BLUE):
@@ -655,16 +701,12 @@ def slide_code_contract():
         "        mode=\"static_skill\")",
     ], size=10.6, title_color=TEAL)
 
-    set_notes(slide, 7, "07 核心代码 ①：Skill 契约与检索注入", """
+    set_notes(slide, 10, "10 核心代码 ①：Skill 契约与检索注入", """
 【建议用时】约 50 秒
 
 这一页给老师看两个最关键的数据结构。左边是 Skill 与 SkillSnapshot：Skill 是固定 Schema 的 Pydantic 模型，frozen 且 extra=forbid——模型生成的提案如果多了字段或格式不对，校验会直接拒绝；每条技能带 version 和 status，快照每次加载都校验 SHA-256 digest，并保留父链。右边是执行期的检索与注入渲染：命中的技能会被渲染成 When / Do / Avoid 三段原则文本，装进 InjectedContext 交给 Agent Loop；文本里不含任何具体实例命令，这类写法在 L0 校验里会被拒绝。
 """)
 
-
-# ---------------------------------------------------------------------------
-# 08 核心代码 ②：门控决策表与原子提交
-# ---------------------------------------------------------------------------
 
 def slide_code_gate():
     slide = content_slide(7, "核心代码")
@@ -709,7 +751,7 @@ def slide_code_gate():
         "                              # base_digest → 切换 Active",
     ], size=9.8, title_color=TEAL)
 
-    set_notes(slide, 8, "08 核心代码 ②：门控决策表与原子提交", """
+    set_notes(slide, 11, "11 核心代码 ②：门控决策表与原子提交", """
 【建议用时】约 1 分钟
 
 这一页是门控的核心代码。左边 decide_gate 是纯函数：输入是 L0 结果、L1 检查列表、L2 五维状态，输出只有 ACCEPT / REQUEST_REVISION / REJECT / UNCHANGED。注意所有中止与修订条件都是代码算的，LLM 只负责给出维度状态，不能直接决定通过。右上角是 L1 对完成动作证据的确定性核验：引用的动作必须在合法动作表里、与执行记录逐字一致，并且真的触发了 won=true，否则记 action_not_admissible / action_not_executed / no_win 并要求修订。右下角是发布：prepare 写不可变快照和 pending_prepare，commit 在单写者锁内复核基线摘要后原子切换 Active，重复提交幂等，父链可回溯。
@@ -717,11 +759,11 @@ def slide_code_gate():
 
 
 # ---------------------------------------------------------------------------
-# 09 实验设计
+# 13 实验设计（表格 + 右侧卡）
 # ---------------------------------------------------------------------------
 
-def slide_07():
-    slide = content_slide(8, "实验设计")
+def slide_design():
+    slide = content_slide(8, "实验验证")
     page_title(slide, "实验设计：把「加了技能」和「加了门控」分开",
                "四组共用同一批 60 关；门控的增量只在 C1 与 C2 之间看。")
 
@@ -748,21 +790,22 @@ def slide_07():
     add_table(slide, 0.65, 1.98, 8.60, 3.9, [2.40, 1.95, 2.15, 2.10],
               [0.62, 0.82, 0.82, 0.82, 0.82], specs)
 
-    rect(slide, 9.48, 1.98, 3.20, 3.9, fill=SOFT_TEAL, line=TEAL, line_w=1.4, adj=0.06)
-    txt(slide, 9.74, 2.20, 2.7, 0.32, "共同评估集", size=15, color=TEAL, bold=True)
-    txt(slide, 9.74, 2.56, 2.7, 0.52, "同一批 60 关", size=25, color=INK, bold=True)
-    txt(slide, 9.74, 3.10, 2.7, 0.36, "六类任务 · 每类 10 关", size=16, color=INK, bold=True)
-    line(slide, 9.74, 3.58, 12.44, 3.58, color=TEAL, w=0.9)
-    txt(slide, 9.74, 3.78, 2.7, 0.34, "valid_seen 项目保留集", size=14, color=BODY)
-    txt(slide, 9.74, 4.28, 2.7, 0.34, "首次评估，按关配对", size=14, color=BODY)
-    txt(slide, 9.74, 4.78, 2.7, 0.34, "成功 = 环境 won=true", size=14, color=BODY)
-    txt(slide, 9.74, 5.28, 2.7, 0.34, "评估冻结，不回流更新", size=14, color=MUTED)
+    rect(slide, 9.48, 1.98, 3.20, 3.9, fill=SOFT_TEAL, line=None, adj=0.05)
+    rect(slide, 9.48, 2.22, 0.09, 3.4, fill=TEAL, adj=0.5)
+    txt(slide, 9.78, 2.18, 2.7, 0.32, "共同评估集", size=15, color=TEAL, bold=True)
+    txt(slide, 9.78, 2.54, 2.7, 0.52, "同一批 60 关", size=25, color=INK, bold=True)
+    txt(slide, 9.78, 3.08, 2.7, 0.36, "六类任务 · 每类 10 关", size=16, color=INK, bold=True)
+    line(slide, 9.78, 3.56, 12.44, 3.56, color=TEAL, w=0.9)
+    txt(slide, 9.78, 3.76, 2.7, 0.34, "valid_seen 项目保留集", size=14, color=BODY)
+    txt(slide, 9.78, 4.26, 2.7, 0.34, "首次评估，按关配对", size=14, color=BODY)
+    txt(slide, 9.78, 4.76, 2.7, 0.34, "成功 = 环境 won=true", size=14, color=BODY)
+    txt(slide, 9.78, 5.26, 2.7, 0.34, "评估冻结，不回流更新", size=14, color=MUTED)
 
     txt(slide, 0.65, 6.12, 12.03, 0.46,
         "学习池 48 关 · 评估池 60 关 · 房间互斥 · 评估冻结快照",
         size=17, color=INK, bold=True, align=PP_ALIGN.CENTER)
 
-    set_notes(slide, 9, "09 实验设计：把「加了技能」和「加了门控」分开", """
+    set_notes(slide, 13, "13 实验设计：把「加了技能」和「加了门控」分开", """
 【建议用时】约 1 分钟
 
 实验在同一批 60 个 ALFWorld valid_seen 项目保留关卡上评估，六类任务各 10 关；学习池是另外 48 关，六类各 8 关，学习池与评估池房间互斥，避免直接背下评估关。按真实来源报告，这是项目保留集，不能当作官方 valid_unseen 成绩。
@@ -774,17 +817,38 @@ def slide_07():
 
 
 # ---------------------------------------------------------------------------
-# 10 总体结果
+# 14 总体结果（左图 + 右侧解读栏）
 # ---------------------------------------------------------------------------
 
-def slide_08():
+def slide_result():
     slide = content_slide(9, "实验结果")
     page_title(slide, "总体结果：静态组 38 关，动态两组各 37 关",
-               "60 关项目保留集 · 首次评估 · 成功以环境 won=true 为准")
+               "同一批 60 关项目保留集，只统计首次评估。")
 
-    add_slide_figure(slide, "success.png", 0.65, 1.96, 12.03)
+    add_slide_figure(slide, "success.png", 0.65, 1.95, 8.55)
+    txt(slide, 0.65, 5.74, 8.55, 0.34,
+        "分母含技术失败；四组使用同一批任务，按关配对。", size=13, color=MUTED)
 
-    set_notes(slide, 10, "10 总体结果：静态 Skill 多完成 12 关，动态两组各 37 关", """
+    # 右侧解读栏
+    line(slide, 9.5, 1.95, 9.5, 6.3, color=LINE, w=1.0)
+    txt(slide, 9.78, 1.95, 3.0, 0.3, "固定技能 vs 无技能", size=14, color=MUTED, bold=True)
+    txt(slide, 9.78, 2.26, 3.0, 0.34, "26 / 60  →  38 / 60", size=18, color=INK, bold=True)
+    txt(slide, 9.78, 2.66, 3.0, 0.62, "63.3%", size=36, color=BLUE, bold=True)
+    txt(slide, 9.78, 3.28, 3.0, 0.34, "+18.3 个百分点 · p=0.0075", size=13.5, color=MUTED)
+
+    line(slide, 9.78, 3.86, 12.55, 3.86, color=LINE, w=1.0)
+    txt(slide, 9.78, 3.98, 3.0, 0.3, "两个动态组（课程轮）", size=14, color=MUTED, bold=True)
+    txt(slide, 9.78, 4.30, 3.0, 0.7, "37 = 37", size=36, color=TEAL, bold=True)
+    txt(slide, 9.78, 5.04, 3.0, 0.34, "与静态组仅差 1 关", size=15, color=BODY)
+    txt(slide, 9.78, 5.44, 3.0, 0.62, "总分持平，逐关差异见下页。", size=13.5, color=MUTED,
+        line_spacing=1.2, anchor=MSO_ANCHOR.TOP)
+
+    rect(slide, 0.65, 6.42, 12.03, 0.55, fill=SOFT, line=None, adj=0.14)
+    txt(slide, 0.85, 6.42, 11.65, 0.55,
+        "技能库有效：相对无 Skill，固定技能多完成 12 关；门控的增量要看 C1 对 C2。",
+        size=15, color=INK, bold=True, align=PP_ALIGN.CENTER)
+
+    set_notes(slide, 14, "14 总体结果：静态 Skill 多完成 12 关，动态两组各 37 关", """
 【建议用时】约 45 秒
 
 课程轮首次评估：A 无 Skill 成功 26/60，B 静态 Skill 38/60，C1 和 C2 都是 37/60。相对 A，固定技能多完成 12 关，配对差值约 +20 个百分点、p=0.0075；净增主要来自清洗、冷却和加热这三类，它们都要求先把物体变成指定状态，正好呼应开头那块肥皂。
@@ -794,7 +858,7 @@ def slide_08():
 
 
 # ---------------------------------------------------------------------------
-# 11 质量门控的作用边界与改进空间
+# 15 质量门控的作用边界与改进空间（文字清单页）
 # ---------------------------------------------------------------------------
 
 def slide_gate_analysis():
@@ -814,7 +878,7 @@ def slide_gate_analysis():
     ]
     y = 1.94
     for accent, lead, body in rows:
-        rect(slide, 0.65, y, 12.03, 1.02, fill=SOFT, line=LINE, line_w=0.9, adj=0.08)
+        rect(slide, 0.65, y, 12.03, 1.02, fill=SOFT, line=None, adj=0.08)
         rect(slide, 0.65, y + 0.16, 0.09, 0.70, fill=accent, adj=0.5)
         txt(slide, 0.96, y + 0.12, 11.5, 0.36, lead, size=16.5, color=accent, bold=True)
         txt(slide, 0.96, y + 0.52, 11.5, 0.40, body, size=14.5, color=BODY)
@@ -825,7 +889,7 @@ def slide_gate_analysis():
         "结论：门控的价值是证据把关与可审计；进一步提分需要「更严阈值 + 更充分证据 + 执行期优化」。",
         size=15, color=WHITE, bold=True, align=PP_ALIGN.CENTER)
 
-    set_notes(slide, 11, "11 质量门控的作用边界与改进空间", """
+    set_notes(slide, 15, "15 质量门控的作用边界与改进空间", """
 【建议用时】约 1 分 30 秒
 
 这一页把「门控自身」和「门控之外」放在一起看。
@@ -843,43 +907,45 @@ def slide_gate_analysis():
 
 
 # ---------------------------------------------------------------------------
-# 12 改进案例：第 8 关
+# 16 改进案例：第 8 关（左右对照 + 步骤链）
 # ---------------------------------------------------------------------------
 
-def slide_09():
+def slide_case():
     slide = content_slide(11, "案例分析")
     page_title(slide, "改进案例：加门控组 9 步完成，仅 L0 组 20 步未完成",
                "课程轮第 8 关：cool some plate and put it in cabinet.")
 
-    rect(slide, 0.65, 1.98, 4.15, 3.5, fill=SOFT_ORANGE, line=ORANGE, line_w=1.3, adj=0.06)
-    txt(slide, 0.92, 2.14, 3.5, 0.36, "C1 · 仅 L0", size=17, color=ORANGE, bold=True)
-    txt(slide, 0.92, 2.58, 3.6, 0.62, "20 步 · 未完成", size=29, color=ORANGE, bold=True)
-    line(slide, 0.92, 3.38, 4.50, 3.38, color=ORANGE, w=0.9)
-    txt(slide, 0.92, 3.60, 3.6, 1.3,
-        "反复搜索台面与柜子\n未能完成「拿盘 → 冷却 → 交付」",
-        size=17, color=INK, line_spacing=1.35)
-    txt(slide, 0.92, 4.94, 3.6, 0.32, "终止原因：step_limit", size=14, color=MUTED)
+    rect(slide, 0.65, 1.98, 4.15, 3.5, fill=SOFT_ORANGE, line=None, adj=0.06)
+    rect(slide, 0.65, 2.22, 0.09, 3.0, fill=ORANGE, adj=0.5)
+    txt(slide, 0.98, 2.14, 3.5, 0.36, "C1 · 仅 L0", size=17, color=ORANGE, bold=True)
+    txt(slide, 0.98, 2.58, 3.6, 0.62, "20 步 · 未完成", size=29, color=ORANGE, bold=True)
+    line(slide, 0.98, 3.38, 4.50, 3.38, color=ORANGE, w=0.9)
+    txt(slide, 0.98, 3.60, 3.6, 1.3,
+        "反复搜索台面与柜子\n未完成「拿盘 → 冷却 → 交付」",
+        size=15.5, color=INK, line_spacing=1.35)
+    txt(slide, 0.98, 4.94, 3.5, 0.32, "终止原因：step_limit", size=14, color=MUTED)
 
-    rect(slide, 5.02, 1.98, 7.66, 3.5, fill=SOFT_TEAL, line=TEAL, line_w=1.3, adj=0.06)
-    txt(slide, 5.30, 2.14, 4.0, 0.36, "C2 · 加门控", size=17, color=TEAL, bold=True)
-    txt(slide, 5.30, 2.58, 4.0, 0.62, "9 步 · 成功", size=29, color=TEAL, bold=True)
+    rect(slide, 5.02, 1.98, 7.66, 3.5, fill=SOFT_TEAL, line=None, adj=0.06)
+    rect(slide, 5.02, 2.22, 0.09, 3.0, fill=TEAL, adj=0.5)
+    txt(slide, 5.35, 2.14, 4.0, 0.36, "C2 · 加门控", size=17, color=TEAL, bold=True)
+    txt(slide, 5.35, 2.58, 4.0, 0.62, "9 步 · 成功", size=29, color=TEAL, bold=True)
 
     steps = [
-        (5.30, "第 4 步", "从餐桌拿盘"),
-        (7.70, "第 6 步", "用冰箱冷却"),
-        (10.10, "第 9 步", "放入柜子 → won=true"),
+        (5.35, "第 4 步", "从餐桌拿盘"),
+        (7.75, "第 6 步", "用冰箱冷却"),
+        (10.15, "第 9 步", "放入柜子 → won=true"),
     ]
     for i, (sx, tag, label) in enumerate(steps):
-        rect(slide, sx, 3.60, 2.22, 1.15, fill=WHITE, line=TEAL, line_w=1.0, adj=0.12)
-        txt(slide, sx + 0.10, 3.72, 2.02, 0.30, tag, size=14, color=TEAL, bold=True,
+        rect(slide, sx, 3.60, 2.18, 1.15, fill=WHITE, line=TEAL, line_w=1.0, adj=0.12)
+        txt(slide, sx + 0.08, 3.72, 2.02, 0.30, tag, size=14, color=TEAL, bold=True,
             align=PP_ALIGN.CENTER)
-        txt(slide, sx + 0.10, 4.08, 2.02, 0.46, label, size=14.5, color=INK, bold=True,
+        txt(slide, sx + 0.08, 4.08, 2.02, 0.46, label, size=14.5, color=INK, bold=True,
             align=PP_ALIGN.CENTER)
         if i < 2:
-            line(slide, sx + 2.24, 4.17, sx + 2.36, 4.17, color=MUTED, w=1.4, arrow=True)
-    txt(slide, 5.30, 4.92, 7.1, 0.34,
+            line(slide, sx + 2.20, 4.17, sx + 2.38, 4.17, color=MUTED, w=1.4, arrow=True)
+    txt(slide, 5.35, 4.92, 6.9, 0.34,
         "take plate 3 → cool plate 3 with fridge 1 → move plate 3 to cabinet 1",
-        size=12.5, color=MUTED, font=CODE_FONT, align=PP_ALIGN.CENTER)
+        size=12, color=MUTED, font=CODE_FONT, align=PP_ALIGN.CENTER)
 
     rect(slide, 0.65, 5.68, 12.03, 0.66, fill=INK, line=None, adj=0.12)
     textbox(slide, 0.90, 5.68, 11.6, 0.66, [
@@ -887,7 +953,7 @@ def slide_09():
           R("门控组冷却类多完成 2 关 · 另有 5 关仅门控组成功。", 17, WHITE, bold=True)),
     ], anchor=MSO_ANCHOR.MIDDLE)
 
-    set_notes(slide, 12, "12 改进案例：加门控组 9 步完成，仅 L0 组 20 步未完成", """
+    set_notes(slide, 16, "16 改进案例：加门控组 9 步完成，仅 L0 组 20 步未完成", """
 【建议用时】约 1 分钟
 
 看课程轮第 8 关，任务是把一个盘子冷却后放进柜子：cool some plate and put it in cabinet。
@@ -901,17 +967,17 @@ C2 加了证据质量门控，9 步就完成了：第 4 步 take plate 3 from di
 
 
 # ---------------------------------------------------------------------------
-# 13 效率：步数曲线
+# 17 效率（通栏图 + 副标题给结论）
 # ---------------------------------------------------------------------------
 
-def slide_10():
+def slide_efficiency():
     slide = content_slide(12, "执行效率")
     page_title(slide, "效率：门控组更早完成一批任务，最终成功数持平",
-               "左：每关平均决策步数（含失败终止）；右：不同步数上限内的累计成功数。")
+               "C2 比 C1 平均少 1.92 步；共同成功 32 关少 0.88 步，第 9 步最多领先 7 关。")
 
-    add_slide_figure(slide, "steps.png", 0.65, 1.96, 12.03)
+    add_slide_figure(slide, "steps.png", 0.65, 1.95, 12.03)
 
-    set_notes(slide, 13, "13 效率：课程轮共同成功关的平均决策步数更少", """
+    set_notes(slide, 17, "17 效率：课程轮共同成功关的平均决策步数更少", """
 【建议用时】约 45 秒
 
 效率方面，课程轮平均决策步数 A 13.43、B 11.60、C1 12.22、C2 10.30，C2 比 C1 平均少约 1.92 步。要说明口径：失败得早也会让平均值更低，总少掉的 115 步里有 55 步来自双方都失败的关；只看共同成功的 32 关，C1 平均 8.63 步、C2 平均 7.75 步，门控组依然每关平均少约 0.88 步。
@@ -921,27 +987,29 @@ def slide_10():
 
 
 # ---------------------------------------------------------------------------
-# 14 首评更省
+# 18 首评更省（两个大数字）
 # ---------------------------------------------------------------------------
 
-def slide_11():
+def slide_cost():
     slide = content_slide(13, "Token 成本")
     page_title(slide, "首评更省：门控组少用约 20.5 万 Token",
                "课程轮 C1 与 C2 均为 37/60；比较首评阶段的已知 Token 与共同成功关步数。")
 
-    rect(slide, 0.65, 2.00, 5.95, 2.95, fill=SOFT_TEAL, line=TEAL, line_w=1.2, adj=0.06)
-    txt(slide, 0.94, 2.18, 5.3, 0.34, "课程轮首评已知 Token", size=16, color=TEAL, bold=True)
-    txt(slide, 0.94, 2.62, 5.3, 0.85, "−20.5 万", size=42, color=TEAL, bold=True)
-    txt(slide, 0.94, 3.62, 5.3, 0.4, "C1 185.4 万  →  C2 165.0 万（约 −11.0%）",
+    rect(slide, 0.65, 2.00, 5.95, 2.95, fill=SOFT_TEAL, line=None, adj=0.06)
+    rect(slide, 0.65, 2.24, 0.09, 2.45, fill=TEAL, adj=0.5)
+    txt(slide, 0.98, 2.16, 5.2, 0.34, "课程轮首评已知 Token", size=16, color=TEAL, bold=True)
+    txt(slide, 0.98, 2.60, 5.2, 0.85, "−20.5 万", size=42, color=TEAL, bold=True)
+    txt(slide, 0.98, 3.60, 5.2, 0.4, "C1 185.4 万  →  C2 165.0 万（约 −11.0%）",
         size=17, color=INK, bold=True)
-    txt(slide, 0.94, 4.12, 5.3, 0.34, "请求更少，累计首评用量更低", size=15, color=MUTED)
+    txt(slide, 0.98, 4.10, 5.2, 0.34, "请求更少，累计首评用量更低", size=15, color=MUTED)
 
-    rect(slide, 6.73, 2.00, 5.95, 2.95, fill=SOFT_BLUE, line=BLUE, line_w=1.2, adj=0.06)
-    txt(slide, 7.02, 2.18, 5.3, 0.34, "共同成功 32 关的平均决策数", size=16, color=BLUE, bold=True)
-    txt(slide, 7.02, 2.62, 5.3, 0.85, "−0.88 步", size=42, color=BLUE, bold=True)
-    txt(slide, 7.02, 3.62, 5.3, 0.4, "C1 8.63 步  →  C2 7.75 步", size=17, color=INK,
+    rect(slide, 6.73, 2.00, 5.95, 2.95, fill=SOFT_BLUE, line=None, adj=0.06)
+    rect(slide, 6.73, 2.24, 0.09, 2.45, fill=BLUE, adj=0.5)
+    txt(slide, 7.06, 2.16, 5.2, 0.34, "共同成功 32 关的平均决策数", size=16, color=BLUE, bold=True)
+    txt(slide, 7.06, 2.60, 5.2, 0.85, "−0.88 步", size=42, color=BLUE, bold=True)
+    txt(slide, 7.06, 3.60, 5.2, 0.4, "C1 8.63 步  →  C2 7.75 步", size=17, color=INK,
         bold=True)
-    txt(slide, 7.02, 4.12, 5.3, 0.34, "仅比较决策步数，不代表墙钟耗时", size=15, color=MUTED)
+    txt(slide, 7.06, 4.10, 5.2, 0.34, "仅比较决策步数，不代表墙钟耗时", size=15, color=MUTED)
 
     rect(slide, 0.65, 5.35, 12.03, 0.62, fill=SOFT, line=None, adj=0.12)
     txt(slide, 0.85, 5.35, 11.65, 0.62,
@@ -951,7 +1019,7 @@ def slide_11():
         "口径：仅首评阶段；学习阶段用量更高，见「不足与局限」。",
         size=14.5, color=MUTED, align=PP_ALIGN.CENTER)
 
-    set_notes(slide, 14, "14 首评更省：门控组少用约 20.5 万 Token", """
+    set_notes(slide, 18, "18 首评更省：门控组少用约 20.5 万 Token", """
 【建议用时】约 45 秒
 
 在课程轮成功率持平、同为 37/60 的前提下，门控组首评更省。按已归档 API 账本，C1 首评已知 Token 合计约 185.4 万，C2 约 165.0 万，C2 少用约 20.5 万，约少 11.0%。输入从约 184.7 万降到 164.3 万，输出从 7,475 降到 6,401。C2 单次请求的输入其实更长，但请求次数更少，累计用量更低。
@@ -963,17 +1031,22 @@ def slide_11():
 
 
 # ---------------------------------------------------------------------------
-# 15 Top-k 专项
+# 19 Top-k（缩进通栏图 + 底部结论条）
 # ---------------------------------------------------------------------------
 
-def slide_12():
+def slide_topk():
     slide = content_slide(14, "检索实验")
     page_title(slide, "Top-k：K=3 观察最高，K=5 比 K=1 多成功 6 关",
                "同一份 5 条 Skill 的冻结快照；每个 K 评估同样的 60 关（train 来源任务池）。")
 
-    add_slide_figure(slide, "topk.png", 0.65, 1.96, 12.03)
+    add_slide_figure(slide, "topk.png", 1.0, 1.86, 11.3)
 
-    set_notes(slide, 15, "15 Top-k：K=3 观察最高，K=5 比 K=1 多成功 6 关", """
+    rect(slide, 0.65, 6.86, 12.03, 0.5, fill=INK, line=None, adj=0.16)
+    txt(slide, 0.85, 6.86, 11.65, 0.5,
+        "主比较 K=1 对 K=5：6 个不一致对全部由 K=5 获胜（任务级 p=0.03125，房间级探索性 p=0.0625）",
+        size=13.5, color=WHITE, bold=True, align=PP_ALIGN.CENTER)
+
+    set_notes(slide, 19, "19 Top-k：K=3 观察最高，K=5 比 K=1 多成功 6 关", """
 【建议用时】约 1 分钟
 
 第三个问题只看检索条数。在同一个冻结的 5 条 Skill 库上，使用官方 train 来源的 60 关任务池，动作提示 v1，只改变检索上限 K，分别评估 K=1、3、5。成功率分别是 32/60、41/60、38/60，K=3 是观察值最高的一档。
@@ -983,39 +1056,40 @@ def slide_12():
 
 
 # ---------------------------------------------------------------------------
-# 16 优势与改进总结
+# 21 优势与改进（三栏大字报，无卡片）
 # ---------------------------------------------------------------------------
 
-def slide_13():
+def slide_summary():
     slide = content_slide(15, "总结")
     page_title(slide, "优势与改进：技能有效、门控可拦截、检索可调",
                "三条主张均有已归档实验数据支撑；适用边界与未证实部分集中在下一页。")
 
-    cards = [
-        (0.65, "技能收益", "固定 Skill 补齐前置动作", "净增 12 关",
-         "B 38/60 vs A 26/60；三类任务 +11 关", TEAL, SOFT_TEAL),
-        (4.68, "质量门控", "拦截证据不足的提案", "3 份退修",
-         "课程轮各赢 37 关；首评 −20.5 万 Token", ORANGE, SOFT_ORANGE),
-        (8.71, "检索上限", "同一冻结库对比 K", "K=3 · 41/60",
-         "K=5 对 K=1：38 vs 32（单轮观察）", BLUE, SOFT_BLUE),
+    cols = [
+        (TEAL, "技能收益", "固定 Skill 补齐前置动作", "净增 12 关",
+         "B 38/60 vs A 26/60；三类任务 +11 关"),
+        (ORANGE, "质量门控", "拦截证据不足的提案", "3 份退修",
+         "课程轮各赢 37 关；首评 −20.5 万 Token"),
+        (BLUE, "检索上限", "同一冻结库对比 K", "K=3 · 41/60",
+         "K=5 对 K=1：38 vs 32（单轮观察）"),
     ]
-    for cx, tag, lead, big, sub, accent, fill in cards:
-        rect(slide, cx, 1.98, 3.97, 2.72, fill=fill, line=accent, line_w=1.2, adj=0.07)
-        txt(slide, cx + 0.26, 2.16, 3.5, 0.32, tag, size=15, color=accent, bold=True)
-        txt(slide, cx + 0.26, 2.54, 3.5, 0.62, lead, size=17, color=INK, bold=True,
-            line_spacing=1.12)
-        txt(slide, cx + 0.26, 3.22, 3.5, 0.62, big, size=29 if len(big) < 9 else 24,
+    for i, (accent, tag, lead, big, sub) in enumerate(cols):
+        cx = 0.65 + i * 4.06
+        line(slide, cx, 1.98, cx + 0.95, 1.98, color=accent, w=3.2)
+        txt(slide, cx, 2.12, 3.65, 0.32, tag, size=14.5, color=accent, bold=True)
+        txt(slide, cx, 2.48, 3.72, 0.62, lead, size=17.5, color=INK, bold=True,
+            line_spacing=1.15)
+        txt(slide, cx, 3.20, 3.72, 0.8, big, size=32 if len(big) < 9 else 27,
             color=accent, bold=True)
-        txt(slide, cx + 0.26, 3.98, 3.55, 0.5, sub, size=12.5, color=MUTED, line_spacing=1.15)
+        txt(slide, cx, 4.10, 3.75, 0.7, sub, size=13, color=MUTED, line_spacing=1.2,
+            anchor=MSO_ANCHOR.TOP)
 
-    rect(slide, 0.65, 5.10, 12.03, 1.15, fill=WHITE, line=LINE, line_w=1.0, adj=0.05)
-    rect(slide, 0.65, 5.28, 0.09, 0.79, fill=TEAL, adj=0.5)
-    textbox(slide, 0.98, 5.10, 11.5, 1.15, [
-        P(R("可追溯、可审查、可复现：让每一次更新都能解释，也让每一点改进都能复核。",
-            19, INK, bold=True), line_spacing=1.15),
-    ], anchor=MSO_ANCHOR.MIDDLE)
+    rect(slide, 0.65, 5.20, 12.03, 0.98, fill=SOFT, line=None, adj=0.1)
+    rect(slide, 0.65, 5.42, 0.09, 0.54, fill=TEAL, adj=0.5)
+    txt(slide, 0.98, 5.20, 11.5, 0.98,
+        "可追溯、可审查、可复现：让每一次更新都能解释，也让每一点改进都能复核。",
+        size=19, color=INK, bold=True)
 
-    set_notes(slide, 16, "16 优势与改进：技能有效、门控可拦截、检索可调", """
+    set_notes(slide, 21, "21 优势与改进：技能有效、门控可拦截、检索可调", """
 【建议用时】约 1 分钟
 
 把前面的结果收束为三条优势和改进。
@@ -1031,10 +1105,10 @@ def slide_13():
 
 
 # ---------------------------------------------------------------------------
-# 17 不足与局限
+# 22 不足与局限
 # ---------------------------------------------------------------------------
 
-def slide_14():
+def slide_limits():
     slide = content_slide(16, "局限")
     page_title(slide, "不足与局限",
                "结论只在当前样本与配置内成立；以下边界不改变已验证的优势，但决定它们能走多远。")
@@ -1059,7 +1133,7 @@ def slide_14():
         "边界不等于否定：已验证的收益仍可复核；下一步需要更大独立样本、阈值对照与成本分摊评估。",
         size=15, color=MUTED, align=PP_ALIGN.CENTER)
 
-    set_notes(slide, 17, "17 不足与局限", """
+    set_notes(slide, 22, "22 不足与局限", """
 【建议用时】约 45 秒
 
 最后简要说明三点不足和局限。
@@ -1073,49 +1147,24 @@ def slide_14():
 
 
 # ---------------------------------------------------------------------------
-# 18 结尾页
+# 23 备份页 B4：实现边界、依赖版本与团队分工
 # ---------------------------------------------------------------------------
 
-def slide_ending():
-    slide = prs.slides.add_slide(LAYOUT_END)
-    values = {
-        0: "谢谢聆听",
-        13: "THANK YOU.",
-        15: "敬请各位老师批评指正",
-        16: "2 / 赵睿哲、蒋豪、李子珅",
-    }
-    for ph in slide.placeholders:
-        idx = ph.placeholder_format.idx
-        if idx in values:
-            ph.text_frame.text = values[idx]
-    txt(slide, 1.05, 5.98, 6.0, 0.32,
-        "Skill-Self-Evolution-for-LLM-Agents · 数据版本 9cb528b",
-        size=11, color=MUTED)
-
-    set_notes(slide, 18, "18 结尾：谢谢聆听", """
-【建议用时】约 15 秒
-
-我的汇报到这里结束，谢谢各位老师，欢迎批评指正和提问。
-""")
-
-
-# ---------------------------------------------------------------------------
-# 备份页 B4：实现边界、依赖版本与团队分工
-# ---------------------------------------------------------------------------
-
-def backup_04():
+def backup_b4():
     slide = content_slide(17, "附录")
     page_title(slide, "实现边界、依赖版本与团队分工")
 
-    rect(slide, 0.65, 1.72, 6.0, 1.45, fill=SOFT_BLUE, line=BLUE, line_w=1.2, adj=0.06)
-    txt(slide, 0.90, 1.84, 5.5, 0.32, "上游提供", size=14.5, color=BLUE, bold=True)
-    txt(slide, 0.90, 2.20, 5.52, 0.86,
+    rect(slide, 0.65, 1.72, 6.0, 1.45, fill=SOFT_BLUE, line=None, adj=0.05)
+    rect(slide, 0.65, 1.94, 0.08, 1.0, fill=BLUE, adj=0.5)
+    txt(slide, 0.98, 1.82, 5.4, 0.32, "上游提供", size=14.5, color=BLUE, bold=True)
+    txt(slide, 0.98, 2.18, 5.45, 0.86,
         "ALFWorld / TextWorld：文本关卡、动作转换与状态反馈\nDeepSeek 模型服务：动作决策与生成 / 评审",
         size=13, color=BODY, line_spacing=1.28)
 
-    rect(slide, 0.65, 3.30, 6.0, 1.62, fill=SOFT_TEAL, line=TEAL, line_w=1.2, adj=0.06)
-    txt(slide, 0.90, 3.42, 5.5, 0.32, "团队实现", size=14.5, color=TEAL, bold=True)
-    txt(slide, 0.90, 3.78, 5.52, 1.0,
+    rect(slide, 0.65, 3.30, 6.0, 1.62, fill=SOFT_TEAL, line=None, adj=0.05)
+    rect(slide, 0.65, 3.52, 0.08, 1.18, fill=TEAL, adj=0.5)
+    txt(slide, 0.98, 3.40, 5.4, 0.32, "团队实现", size=14.5, color=TEAL, bold=True)
+    txt(slide, 0.98, 3.76, 5.45, 1.0,
         "环境适配 · 模型客户端 · Agent Loop · 任务日志与 Reader\n"
         "Experience / Skill 库与检索 · 证据质量门控与版本更新\n评估调度与配对统计",
         size=12.5, color=BODY, line_spacing=1.28)
@@ -1156,7 +1205,7 @@ def backup_04():
             txt(slide, bx + 4.30, yy, 1.95, 0.3, status, size=10.5,
                 color=TEAL if "Done" in status else ORANGE, bold=True)
 
-    set_notes(slide, 91, "B4 实现边界、依赖版本与团队分工", """
+    set_notes(slide, 23, "B4 实现边界、依赖版本与团队分工", """
 【用法】
 被问到“哪些是团队做的”时使用：上游负责文本环境与模型；团队实现执行循环、证据与版本管理、分层审查、异常恢复和配对评估。
 版本口径：Python 3.11.18、ALFWorld 0.4.2、TextWorld 1.7.0、Fast Downward 20.6.4、Jericho 3.3.1、PyYAML 6.0.3；实验模型 deepseek-flash。
@@ -1165,10 +1214,10 @@ def backup_04():
 
 
 # ---------------------------------------------------------------------------
-# 备份页 B5：主要参考文献
+# 24 备份页 B5：主要参考文献
 # ---------------------------------------------------------------------------
 
-def backup_05():
+def backup_b5():
     slide = content_slide(18, "附录")
     page_title(slide, "主要参考文献与开源引用")
 
@@ -1194,16 +1243,44 @@ def backup_05():
             txt(slide, bx + 0.78, yy, 5.0, 0.78, text, size=11.5, color=BODY, line_spacing=1.15,
                 anchor=MSO_ANCHOR.TOP)
 
-    rect(slide, 0.65, 5.62, 12.03, 0.88, fill=SOFT_TEAL, line=TEAL, line_w=1.1, adj=0.08)
-    txt(slide, 0.92, 5.72, 11.5, 0.3, "开源引用与创新点边界", size=14, color=TEAL, bold=True)
-    txt(slide, 0.92, 6.04, 11.5, 0.4,
+    rect(slide, 0.65, 5.62, 12.03, 0.88, fill=SOFT_TEAL, line=None, adj=0.08)
+    rect(slide, 0.65, 5.80, 0.08, 0.52, fill=TEAL, adj=0.5)
+    txt(slide, 0.96, 5.70, 11.5, 0.3, "开源引用与创新点边界", size=14, color=TEAL, bold=True)
+    txt(slide, 0.96, 6.02, 11.5, 0.4,
         "上游负责文本环境、关卡与模型服务；本项目的创新点集中在证据质量门控、版本化 Skill 快照与配对评估方法。",
         size=13, color=BODY)
 
-    set_notes(slide, 92, "B5 主要参考文献与开源引用", """
+    set_notes(slide, 24, "B5 主要参考文献与开源引用", """
 【用法】
 被问及引用或相关工作边界时展示。强调上游（ALFWorld、TextWorld、DeepSeek）负责文本环境和模型服务；
 本项目的创新点是证据质量门控、版本化 Skill 快照与配对评估。
+""")
+
+
+# ---------------------------------------------------------------------------
+# 25 结束页
+# ---------------------------------------------------------------------------
+
+def slide_ending():
+    slide = prs.slides.add_slide(LAYOUT_END)
+    values = {
+        0: "谢谢聆听",
+        13: "THANK YOU.",
+        15: "敬请各位老师批评指正",
+        16: "2 / 赵睿哲、蒋豪、李子珅",
+    }
+    for ph in slide.placeholders:
+        idx = ph.placeholder_format.idx
+        if idx in values:
+            ph.text_frame.text = values[idx]
+    txt(slide, 1.05, 5.98, 6.0, 0.32,
+        "Skill-Self-Evolution-for-LLM-Agents · 数据版本 9cb528b",
+        size=11, color=MUTED)
+
+    set_notes(slide, 25, "25 结尾：谢谢聆听", """
+【建议用时】约 15 秒
+
+我的汇报到这里结束，谢谢各位老师，欢迎批评指正和提问。
 """)
 
 
@@ -1212,40 +1289,7 @@ def backup_05():
 # ---------------------------------------------------------------------------
 
 def build():
-    global prs, LAYOUT_COVER, LAYOUT_CONTENT, LAYOUT_END
-    prs = Presentation(str(TEMPLATE_PATH))
-    prs.slide_width = Emu(12192000)
-    prs.slide_height = Emu(6858000)
-    by_name = {layout.name: layout for layout in prs.slide_layouts}
-    LAYOUT_COVER = by_name["封面"]
-    LAYOUT_CONTENT = by_name["普通内容"]
-    LAYOUT_END = by_name["结束页"]
-    NOTES.clear()
-
-    # 封面与问题提出
-    slide_01()
-    slide_02()
-    # 系统设计
-    slide_03()
-    slide_04()
-    slide_05()
-    slide_06()
-    slide_code_contract()
-    slide_code_gate()
-    # 实验验证
-    slide_07()
-    slide_08()
-    slide_gate_analysis()
-    slide_09()
-    slide_10()
-    slide_11()
-    slide_12()
-    slide_13()
-    # 结论、保留的备份页与结尾页（B1–B3 已由用户删除，不再生成）
-    slide_14()
-    backup_04()
-    backup_05()
-    slide_ending()
+    _rebuild_in_order()
 
     cp = prs.core_properties
     cp.title = "经验怎样成为可靠的技能？——基于证据质量门控的 LLM 智能体 Skill 自进化"
@@ -1265,18 +1309,18 @@ def build():
         "",
         "| 阶段 | 页码 | 建议用时 | 讲述重点 |",
         "|---|---|---|---|",
-        "| 封面与问题提出 | 01–02 | 约 1.5 分钟 | 用第 41 关引出“可迁移、可审查的经验” |",
-        "| 系统设计 | 03–08 | 约 5.5 分钟 | 两条闭环、版本演化、三层证据门控、真实审查干预与两页核心代码 |",
-        "| 实验验证 | 09–15 | 约 5.5 分钟 | 四组对照、门控的作用边界与改进空间、改进案例、效率与首评用量、Top-k |",
-        "| 优势总结与局限 | 16–18 | 约 2 分钟 | 三条优势与改进、最后的不足与边界、收束 |",
+        "| 封面与目录 | 01–02 | 约 1 分钟 | 题目、团队与四部分的路线图 |",
+        "| 一 · 问题提出 | 03–04 | 约 1 分 30 秒 | 第 41 关肥皂案例，引出核心问题 |",
+        "| 二 · 系统设计 | 05–11 | 约 5 分钟 | 两条闭环、版本演化、三层门控、真实审查与两页核心代码 |",
+        "| 三 · 实验验证 | 12–19 | 约 5 分钟 | 四组对照、总体结果、作用边界、案例、效率与 Top-k |",
+        "| 四 · 结论与边界 | 20–25 | 约 1 分 30 秒 | 三条优势、局限、备份页与收束 |",
         "",
-        "当前 PPT 保留备份页 B4–B5；B1–B3 已由用户从 PPT 中删除。讲稿中的数字均来自仓库已归档的逐关轨迹、快照与账本。",
+        "当前 PPT 共 25 页，含目录页与 4 个章节页，保留备份页 B4–B5；B1–B3 已由用户删除。讲稿中的数字均来自仓库已归档的逐关轨迹、快照与账本。",
         "",
         "---",
         "",
     ]
-    active_keys = [i for i in range(1, 18)] + [91, 92, 18]
-    ordered = [(i, NOTES[i]) for i in active_keys]
+    ordered = [(key, NOTES[key]) for key in range(1, 26)]
     for key, (title, text) in ordered:
         lines.append(f"## {title}")
         lines.append("")
@@ -1286,6 +1330,55 @@ def build():
 
     print(f"已生成：{PPTX_PATH.relative_to(ROOT)} ({len(prs.slides)} 页)")
     print(f"已生成：{SCRIPT_PATH.relative_to(ROOT)}")
+
+
+def _rebuild_in_order():
+    """按最终页面顺序逐页生成（章节页需精确插在对应位置）。"""
+    global prs, LAYOUT_COVER, LAYOUT_TOC, LAYOUT_SECTION, LAYOUT_CONTENT, LAYOUT_END
+    prs = Presentation(str(TEMPLATE_PATH))
+    prs.slide_width = Emu(12192000)
+    prs.slide_height = Emu(6858000)
+    by_name = {layout.name: layout for layout in prs.slide_layouts}
+    LAYOUT_COVER = by_name["封面"]
+    LAYOUT_TOC = by_name["目录"]
+    LAYOUT_SECTION = by_name["1_节标题"]
+    LAYOUT_CONTENT = by_name["普通内容"]
+    LAYOUT_END = by_name["结束页"]
+    NOTES.clear()
+
+    slide_cover()                                   # 01
+    slide_toc()                                     # 02
+    slide_section("01", "问题提出", "PROBLEM STATEMENT", 3,
+                  "【建议用时】约 10 秒\n\n先看一个具体任务：同样的动作，为什么结果不同？",
+                  "03 章节页 01｜问题提出")
+    slide_problem()                                 # 04
+    slide_section("02", "系统设计", "SYSTEM DESIGN", 5,
+                  "【建议用时】约 10 秒\n\n第二部分：系统如何生成、审查并版本化 Skill。",
+                  "05 章节页 02｜系统设计")
+    slide_overview()                                # 06
+    slide_evolution()                               # 07
+    slide_gate()                                    # 08
+    slide_gate_case()                               # 09
+    slide_code_contract()                           # 10
+    slide_code_gate()                               # 11
+    slide_section("03", "实验验证", "EXPERIMENTS", 12,
+                  "【建议用时】约 10 秒\n\n第三部分：四组对照实验与门控的作用边界。",
+                  "12 章节页 03｜实验验证")
+    slide_design()                                  # 13
+    slide_result()                                  # 14
+    slide_gate_analysis()                           # 15
+    slide_case()                                    # 16
+    slide_efficiency()                              # 17
+    slide_cost()                                    # 18
+    slide_topk()                                    # 19
+    slide_section("04", "结论与边界", "CONCLUSION", 20,
+                  "【建议用时】约 10 秒\n\n最后一部分：三条优势、局限与下一步工作。",
+                  "20 章节页 04｜结论与边界")
+    slide_summary()                                 # 21
+    slide_limits()                                  # 22
+    backup_b4()                                     # 23
+    backup_b5()                                     # 24
+    slide_ending()                                  # 25
 
 
 if __name__ == "__main__":
