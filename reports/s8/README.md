@@ -27,7 +27,8 @@
 从仓库根目录执行。先按[环境说明](../../docs/ENVIRONMENT.md)准备镜像，并确保本机已有[课程学习池](../../data/s7/pool-train-course-48.json)第 15 和第 21 关的训练文件。每次录制使用新编号。下列命令禁网运行，无需模型密钥。
 
 ```powershell
-$py = @('compose','-f','docker-compose.yml','-f','docker-compose.offline.yml',
+$py = @('compose','-p','skill-self-evolution-for-llm-agents',
+        '-f','docker-compose.yml','-f','docker-compose.offline.yml',
         'run','--rm','--no-deps','--pull','never','-T','app','python','-B','-u')
 $take = Get-Date -Format 'yyyyMMdd-HHmmss'
 $record = @('--take',$take,'--revision',(git rev-parse HEAD))

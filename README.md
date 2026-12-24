@@ -6,6 +6,8 @@
 
 [S8 结项材料](reports/s8/README.md)由赵睿哲牵头，[TASK 006](docs/TASKS/006-S8-REPORTS.md) 进行中。可直接查看[系统演示视频](reports/s8/video/alfworld-skill-evolution.mp4)、[技术创新报告](reports/s8/技术创新报告.md)、[实验结果与原因分析](reports/s8/实验结果与原因分析.md)、[结项答辩 PPT 大纲](reports/s8/结项答辩PPT大纲.md)、[论文图集](reports/s8/figures/paper/figures.pdf)、[答辩图](reports/s8/figures/)与[逐关数据](reports/s8/data/first-evaluations.csv)。
 
+课程代码交付请先读[演示操作说明](docs/submission/README.md)、[依赖环境说明](docs/submission/依赖环境说明.md)和[开源引用与创新点说明](docs/submission/开源引用与创新点说明.md)。在 `src/skillevo/` 搜索 `本项目创新点` 可从编号定位实现。两关交互数据随课程交付目录提供，Git 仓库仅跟踪任务池清单和实验归档。
+
 [S7 实验](docs/TASKS/005-S7-EXPERIMENTS.md)于 2026-12-20 合并，12 月 21 日登记验收通过，主线版本 `9cb528b`。合并后禁网回归 488 项通过。
 
 [S7 扩样实测](docs/reviews/S7-GATE-EXPANSION-RESULT-2026-12-20.md)已完成两轮 `deepseek-flash` 对照：C1/C2 首评为 32/48 对 29/48、28/48 对 29/48。两轮 C2 冻结评估用量较低，但计入学习后总用量较高。

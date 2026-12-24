@@ -6,6 +6,13 @@
 
 S8 于 2026-12-21 启动，赵睿哲负责 [TASK 006](TASKS/006-S8-REPORTS.md)。首批材料依据主线 `9cb528b` 的归档编制，已完成本地自检，待团队复核。
 
+## 2026-12-25 S8 代码交付与创新点核对
+
+- 补充[演示操作说明](submission/README.md)、[依赖与两关清单](submission/依赖环境说明.md)和[开源引用与创新点说明](submission/开源引用与创新点说明.md)。[技术创新报告](../reports/s8/技术创新报告.md)第 4 节与源码按 01 至 05 对应。保留 ALFWorld、TextWorld 和 ALFRED 上游许可。
+- 对照 `833db76`，5 个 Python 文件仅增加注释。103 个 Python 文件的语法树和去除注释后的有效词法单元均一致。现有 Linux 镜像 `pip check` 通过，禁网执行 `python -B -m unittest discover -s tests` 通过 489 项，单独按 `test_s6*.py` 筛选通过 188 项。后者包含在全量测试内。
+- 复验训练池第 15、21 关。纸巾关 20 步未胜，提案先退修再接受，双物体 Skill 从 v1 更新至 v2。报纸关复用同一快照，前 8 步相同，第 9 步获胜。`python -B reports/s8/tools/test_metrics.py -v` 通过 6 项，课程轮四组首评成功数仍为 26、38、37、37。未调用真实模型。
+- 交付目录仅附这两个训练关的游戏和元数据，仓库继续忽略本地关卡。保留既有视频与实验归档，未改变 S8 验收状态。
+
 ## 2026-12-24 S8 系统演示视频
 
 - [团队录屏](../reports/s8/video/alfworld-skill-evolution.mp4)展示仓库代码、ALFWorld 交互、门控退修与发布、运行日志和正式实验复算。[演示脚本与复现命令](../reports/s8/README.md)使用录屏时的入口和归档模型输出。
