@@ -1173,7 +1173,7 @@ def slide_appendix():
 # ---------------------------------------------------------------------------
 
 def slide_appendix_stats():
-    slide = new_page("附录：扩样实验与补充统计（答辩备查）", "参考文献与附录")
+    slide = new_page("附录：扩样实验与补充统计", "参考文献与附录")
 
     txt(slide, X0, 1.40, 5.4, 0.32, "扩样实验与发布统计", size=15, color=NAVY, bold=True)
     line(slide, X0, 1.78, X0 + 1.2, 1.78, color=NAVY, w=1.4)
